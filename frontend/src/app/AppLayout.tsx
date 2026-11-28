@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { routes } from './routes'
-import { getAuthSession } from '../auth/session'
+import { logout } from '../auth/api'
+import { clearAuthSession, getAuthSession } from '../auth/session'
 import { getCurrentStore, isMissingStore } from '../stores/api'
 import { Badge } from '../ui/primitives'
 
@@ -50,9 +51,38 @@ function useProfileSummary(): ProfileSummary {
 
 export function AppLayout({ title, path, children }: { title: string; path?: string; children: ReactNode }) {
   const profile = useProfileSummary()
+  const session = getAuthSession()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
   const avatarInitial = (profile.workspace === 'Loading workspace…' || profile.workspace === 'Store setup required' || profile.workspace === 'Workspace unavailable'
     ? profile.name
     : profile.workspace).trim().charAt(0).toUpperCase() || 'S'
+
+  useEffect(() => {
+    function closeOnOutsidePointer(event: MouseEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', closeOnOutsidePointer)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsidePointer)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [])
+
+  async function signOut() {
+    try {
+      await logout()
+    } catch {
+      // Clear this browser's session even when the service is unreachable.
+    } finally {
+      clearAuthSession()
+      window.location.assign('/login')
+    }
+  }
 
   return <div className="app-shell">
     <a className="skip-link" href="#main-content">Skip to main content</a>
@@ -71,7 +101,18 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
     <div className="app-body">
       <header className="topbar">
         <div><p className="breadcrumb">Workspace <span aria-hidden="true">/</span> {title}</p><p className="topbar-title">{title}</p></div>
-        <div className="profile" aria-label="Seller account and workspace"><span className="avatar" aria-hidden="true">{avatarInitial}</span><div><strong>{profile.name}</strong><span>{profile.workspace}</span></div></div>
+        <div className="profile-menu" ref={menuRef}>
+          <button className="profile" type="button" aria-label="Open seller account menu" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>
+            <span className="avatar" aria-hidden="true">{avatarInitial}</span><span className="profile-copy"><strong>{profile.name}</strong><span>{profile.workspace}</span></span>
+          </button>
+          {menuOpen ? <div className="profile-popover" role="menu" aria-label="Seller account menu">
+            <div className="profile-menu-summary"><strong>{profile.name}</strong><span>{profile.workspace}</span></div>
+            {session ? <>
+              <a className="profile-menu-link" href="/settings" role="menuitem" onClick={() => setMenuOpen(false)}>Store settings</a>
+              <button className="profile-sign-out" type="button" role="menuitem" onClick={() => { void signOut() }}>Sign out</button>
+            </> : <a className="profile-menu-link" href="/login" role="menuitem" onClick={() => setMenuOpen(false)}>Sign in</a>}
+          </div> : null}
+        </div>
       </header>
       <main id="main-content" tabIndex={-1}>{children}</main>
       <footer className="app-footer">SellerOS <span aria-hidden="true">·</span> Social-commerce decision support</footer>

@@ -38,6 +38,13 @@ export function register(email: string, password: string): Promise<AuthSession> 
   return authenticate('auth/register/', email, password)
 }
 
+export async function logout(): Promise<void> {
+  await getApiClient().request('auth/logout/', {
+    method: 'POST',
+    decode: () => undefined,
+  })
+}
+
 function decodeDetail(value: unknown): string {
   if (!value || typeof value !== 'object' || !('detail' in value) || typeof value.detail !== 'string') {
     throw new Error('Invalid password recovery response.')

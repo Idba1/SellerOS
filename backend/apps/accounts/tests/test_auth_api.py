@@ -101,6 +101,17 @@ class AuthenticationApiTests(APITestCase):
         self.assertEqual(authenticated.data["id"], str(account.id))
         self.assertEqual(authenticated.data["email"], account.email)
 
+    def test_logout_revokes_the_authenticated_account_token(self):
+        account = self.create_account()
+        token = Token.objects.create(user=account)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+        response = self.client.post(reverse("auth-logout"), format="json")
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Token.objects.filter(user=account).exists())
+        self.assertEqual(self.client.get(reverse("auth-current-account")).status_code, 401)
+
     def test_password_validation_rejects_short_registration_password(self):
         response = self.client.post(
             reverse("auth-register"),

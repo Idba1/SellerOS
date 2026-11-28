@@ -16,6 +16,8 @@ Auth validation errors use the established envelope. Duplicate registration is 4
 
 `POST /api/v1/auth/password-reset/confirm/` is public and accepts exactly `{"uid":"...","token":"...","password":"..."}`. A valid active account, unexpired token, and password satisfying the existing password validators return 200 with a confirmation detail. The update invalidates the link through the changed password hash and revokes all existing API tokens for that account. Invalid, expired, replayed, or inactive-account links return 400/`validation_error` without revealing account details.
 
+`POST /api/v1/auth/logout/` requires `Authorization: Token <token>` and returns 204 with no body. It revokes the current account's SellerOS API token; the frontend also clears its browser-tab session and returns to sign-in. Missing or revoked tokens return 401/`not_authenticated`.
+
 ## AUTH-02 store-profile route
 
 `POST` and `GET /api/v1/stores/current/` use the authenticated token context rather than a client-supplied store or owner ID. `POST` accepts only `name` and optional IANA `timezone`, then creates the first store for an eligible account and returns 201 with `{"id":"<opaque UUID>","name":"...","timezone":"...","currency_code":"BDT"}`. `GET` returns that same restricted profile for an owner or active staff member. It has no update operation in AUTH-02.

@@ -71,6 +71,16 @@ class CurrentAccountView(APIView):
         return Response(AccountSerializer(request.user).data)
 
 
+class LogoutView(APIView):
+    """Revoke the current account's API token before the browser clears it."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        Token.objects.filter(user=request.user).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class PasswordResetRequestView(APIView):
     """Issue a reset email without disclosing account existence or state."""
 
