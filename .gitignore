@@ -6,6 +6,7 @@
 
 # Python environments, caches and generated checks.
 .venv/
+backend/.venv-ml/
 venv/
 env/
 __pycache__/
