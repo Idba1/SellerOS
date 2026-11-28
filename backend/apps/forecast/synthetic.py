@@ -8,9 +8,11 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 from tempfile import gettempdir
+from typing import TYPE_CHECKING
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from apps.forecast.pipeline import DailyDemandPoint, DailyDemandSeries
+if TYPE_CHECKING:
+    from apps.forecast.pipeline import DailyDemandSeries
 
 
 SCHEMA_VERSION = "selleros.synthetic-historical-sales.v1"
@@ -125,13 +127,15 @@ class SyntheticDemandSeries:
         ):
             raise SyntheticDatasetError("Delivered units must be non-negative integers.")
 
-    def to_pipeline_series(self) -> DailyDemandSeries:
+    def to_pipeline_series(self) -> "DailyDemandSeries":
         """Adapt this fixture to the existing pipeline without claiming unknown is zero.
 
         The pipeline has no missing-value field. Unknown dates are zero-filled only
         as a transport value while ``coverage_complete=False`` guarantees that its
         eligibility gate refuses a numerical forecast.
         """
+
+        from apps.forecast.pipeline import DailyDemandPoint, DailyDemandSeries
 
         self.validate()
         units_by_date = {
