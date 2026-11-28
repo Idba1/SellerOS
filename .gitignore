@@ -42,6 +42,7 @@ artifacts/
 *.pkl
 *.pickle
 *.joblib
+backend/ml_research/outputs/
 
 # Operating-system and private editor files.
 .DS_Store
