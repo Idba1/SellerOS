@@ -1,0 +1,93 @@
+# SellerOS ML scope and decision register
+
+SML-01, 29 November 2026. This record defines a proposed, governed ML extension to SellerOS. It does not replace the approved deterministic product, inventory, order, analytics, profit, segmentation, Assistant, or Advisor contracts. Recording a proposal below is not approval to collect data, train a model, call a provider, expose an inference endpoint, or activate a feature.
+
+## 1. Verified starting position
+
+The current application remains Python/Django/DRF/PostgreSQL with a React/Vite/TypeScript client. Existing analytics and profit services are deterministic and store-scoped. Customer segmentation is an explainable rules service, not clustering. The Assistant has store-scoped retrieval and validation but its provider policy fails closed; the Advisor is a foundation without a registered API. No trained model, model artifact, notebook, or ML-specific Python package is tracked or installed.
+
+The forecast module contains a deterministic daily product-demand baseline. It uses delivered-order facts, evaluates chronological folds, and produces an estimate only when the caller supplies complete coverage and the series passes the current `forecast-v1-daily` gate: 56 complete days, 14 non-zero days, no duplicate delivery evidence, and no return-affected orders. This is baseline logic, not a trained ML model or a release-qualified forecast.
+
+The approved prototype data rule remains synthetic-only for demo and evaluation. The checked local database has no order, order-item, or delivered-event history, so it cannot support valid SellerOS training or real-world ML evaluation.
+
+## 2. Scope boundary and operating modes
+
+| Mode | Permitted use | Prohibited use | Release state |
+| --- | --- | --- | --- |
+| Offline research | Isolated, reproducible synthetic data; approved benchmark data only after its separate approval; no seller database writes | Real customer data, external provider calls, automatic actions, live claims | Research-only |
+| Synthetic demo | Reviewed fictional fixtures in a disposable test environment; deterministic workflow/evaluation evidence | Claims of real seller accuracy, persistent unapproved demo reset, provider activation | Demo-only |
+| Live SellerOS | Existing deterministic, store-scoped features only | ML inference, trained artifacts, provider execution, pooled tenant training, automatic actions | No ML/AI feature is live-qualified |
+
+The future ML programme must preserve current deterministic calculations as the source of truth. A trained model may explain or estimate only within a separately approved feature contract; it must not replace recorded sales, profit, stock, order, or authorization facts.
+
+## 3. Decision register
+
+Status meanings: **working rule** is an already approved project boundary; **proposed** is a design direction only; **[DECISION REQUIRED]** blocks the affected implementation.
+
+| ID | Topic and current status | Owner | Evidence and alternatives | Effect / gate |
+| --- | --- | --- | --- | --- |
+| ML-DR-01 | **Working rule:** ML extension is additive; deterministic business logic remains authoritative. | Project owner and instructor/team reviewer | Existing analytics, profit, segmentation, Assistant and forecast modules; alternatives are replacing formulas with model output (rejected) or keeping ML research isolated (selected). | All SML tasks must reuse existing contracts and store checks. |
+| ML-DR-02 | **Working rule:** demo and evaluation data are synthetic-only. | Project owner | Test-data policy and PLAN-06 data policy; alternatives are approved benchmark research or authorized seller history. | SML-02 may use isolated fictional research data. Real data is blocked. |
+| ML-DR-03 | **[DECISION REQUIRED]:** authorize each public benchmark source, intended use, licence/terms review, local storage path and deletion policy. | Project owner plus instructor/team reviewer | Candidate sources in the ML master plan are UCI Online Retail II for customer research and M5 for demand research; both are research candidates, not current project data. | Blocks SML-03 acquisition and all benchmark-based training. |
+| ML-DR-04 | **Working safety constraint:** data retrieval, features, artifacts and inference must remain store-scoped. Shared/pool training is not approved. | Project owner plus security reviewer | Existing store permission model and test isolation; alternatives are per-store artifacts or pooled/de-identified research. | Any cross-store aggregation/training blocks until explicit approval and leakage controls exist. |
+| ML-DR-05 | **Working baseline contract:** product demand means daily delivered units for one store/product, next 7 days, under `forecast-v1-daily`. | Existing forecast contract owner; reviewer required for change | Forecast pipeline and eligibility policy; alternatives include weekly or aggregate forecasts. | Baseline may be tested only on eligible isolated data. It does not authorize SML-09 training or a user-facing API. |
+| ML-DR-06 | **[DECISION REQUIRED]:** define customer snapshot cutoff, repeat-purchase horizon, inactivity/churn definition, CLV outcome window and treatment of returns/cancellations. | Project owner and instructor/team reviewer | Existing rule segments are descriptive only; alternatives must use time-purged labels and no sensitive attributes. | Blocks SML-14 through SML-19 model training/integration. |
+| ML-DR-07 | **[DECISION REQUIRED]:** set ML acceptance thresholds, holdout policy, error metrics, calibration/fairness checks where applicable, and human-review criteria. | Project owner and instructor/team reviewer | Forecast baseline currently calculates MAE/RMSE on chronological folds but no release threshold exists. | No candidate model can be called qualified or promoted. |
+| ML-DR-08 | **[DECISION REQUIRED]:** approve artifact format, trusted storage, hash/signature, retention, expiry, rollback and deletion process. | Project owner plus security reviewer | `.gitignore` excludes artifacts; no artifact registry exists. Alternatives include a reviewed local manifest/registry or no persistence. | Blocks SML-11, SML-36 and every live inference release. |
+| ML-DR-09 | **[DECISION REQUIRED]:** approve data retention, telemetry fields, redaction, monitoring access and deletion schedule. | Project owner plus privacy reviewer | Existing policy permits minimized synthetic evidence only; alternatives must not retain raw messages or cross-store data. | Blocks production-like monitoring and long-lived ML logs. |
+| ML-DR-10 | **Working rule:** external LLM execution and spend remain disabled. | Project owner plus provider/privacy/budget reviewer | Provider policy and PLAN-06; alternatives are an approved backend-only provider or a clearly labelled unavailable state. | Blocks SML-31 onward provider activation. Assistant/Advisor must not fabricate output. |
+| ML-DR-11 | **[DECISION REQUIRED]:** approve scenario inputs, deterministic formula, demand-response assumption and disclosure. | Project owner and instructor/team reviewer | Current Scenario Simulator is unavailable; alternatives are deterministic what-if only or later forecast-assisted input. | Blocks SML-24 and SML-25. |
+| ML-DR-12 | **[DECISION REQUIRED]:** define stockout target, lead-time source, stock-snapshot history and treatment of censored demand. | Project owner and instructor/team reviewer | Current stock records/movements do not establish historical stockout labels. | Blocks SML-26 through SML-28. |
+
+## 4. Proposed feature flags and release controls
+
+These are design names only; no runtime setting is created by SML-01.
+
+| Proposed control | Default | Purpose |
+| --- | --- | --- |
+| `forecast_baseline_api_enabled` | `false` | Separates existing internal baseline code from an exposed forecast response. |
+| `forecast_ml_inference_enabled` | `false` | Prevents trained demand-model loading until artifact and evaluation gates pass. |
+| `customer_prediction_enabled` | `false` | Prevents repeat, churn, or value scores before approved labels and evaluation. |
+| `scenario_simulator_enabled` | `false` | Prevents scenario claims until deterministic inputs/formula are approved. |
+| `assistant_provider_execution_enabled` | `false` | Preserves the current provider-disabled Assistant state. |
+| `advisor_provider_execution_enabled` | `false` | Prevents a future Advisor provider call without the same governance review. |
+
+Activation must be explicit, operator-controlled, store-authorized where relevant, reversible, and backed by a verified artifact/version. No flag may enable an autonomous write, message send, price change, inventory change, or provider fallback.
+
+## 5. Dependency graph and reuse boundary
+
+```text
+SML-01
+  -> SML-02 isolated synthetic historical data
+  -> SML-04 reproducible ML environment
+  -> SML-05 data adapters and quality audit
+  -> SML-06 temporal evaluation harness
+  -> SML-07 forecast contract/baseline validation
+  -> SML-08 feature engineering
+  -> SML-09 training
+  -> SML-10 qualification
+  -> SML-11 governed artifact/inference
+  -> SML-12 API and UI
+
+SML-01 -> SML-03 benchmark approval -> public-data research branches only
+SML-01 -> SML-14 customer labels -> SML-15/16/18 customer research
+SML-01 -> SML-20 RFM research -> SML-21 optional ML segmentation
+SML-01 -> SML-31 provider approval -> SML-32/34 grounded generative features
+SML-11 + qualified artifacts -> SML-36 registry -> SML-37 monitoring -> SML-38 to SML-40 release evidence
+```
+
+Existing original-task work is reused rather than replaced: forecast eligibility/baseline work informs SML-07; deterministic sales/profit/inventory/customer services inform later feature builders; segmentation rules remain the current explainable implementation; Assistant and Advisor safety contracts inform SML-31 through SML-35. The original task IDs and their data/API contracts remain authoritative when they conflict with this proposed ML track.
+
+## 6. SML-01 verification record
+
+On 29 November 2026, the focused Django system check passed. The following isolated test command created and destroyed only the configured disposable PostgreSQL `test_...` database:
+
+```powershell
+& backend/.venv/Scripts/python.exe backend/manage.py test apps.forecast.tests apps.analytics.tests tests.test_forecast_eligibility_policy --settings=config.settings.local --verbosity 1 --noinput
+```
+
+Result: **21 tests passed**. The reviewed scope includes chronological forecast baseline behavior, forecast eligibility policy, sales aggregation, dashboard composition, product performance, and query-budget tests. No dataset was downloaded, no dependency was installed, no model was trained, no external provider was called, and no seller database record was changed.
+
+## 7. Next dependency
+
+The next sequential task is **SML-02 — Build isolated synthetic historical sales dataset**. It may begin only after this register is reviewed and the team confirms the synthetic-research scope. SML-03, provider activation, public-data acquisition, live-model work, and any feature whose register item remains unresolved stay blocked.
