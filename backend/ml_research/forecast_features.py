@@ -146,7 +146,7 @@ def build_features_for_series(
         raise FeatureBuildError(";".join(eligibility.reasons))
     points = series.points
     first_origin_index = config.minimum_history_days
-    last_origin_index = len(points) - config.forecast_horizon_days - 1
+    last_origin_index = len(points) - config.forecast_horizon_days
     if last_origin_index < first_origin_index:
         raise FeatureBuildError("cold_start_insufficient_history_for_feature_window")
     rows: list[ProductDemandFeatureRow] = []
@@ -154,7 +154,7 @@ def build_features_for_series(
         history = points[:origin_index]
         origin = points[origin_index]
         for horizon_day in range(1, config.forecast_horizon_days + 1):
-            target = points[origin_index + horizon_day]
+            target = points[origin_index + horizon_day - 1]
             values = _feature_values(
                 history=history,
                 origin=origin,

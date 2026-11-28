@@ -4,7 +4,7 @@ SML-08 provides a reproducible feature builder for research-only, synthetic prod
 
 ## Forecast framing
 
-The approved forecast window remains seven days. This task uses a direct multi-step representation: for each origin date, it emits one row for each target horizon day from 1 through 7. Each row records its origin date, target date, and horizon day. It does not use recursive predictions, so an estimated earlier future day cannot be reused as input for a later future day.
+The approved forecast window remains seven days. This task uses a direct multi-step representation: the origin date is the first forecast target day, and it emits one row for each target horizon day from 1 through 7. Each row records its origin date, target date, and horizon day. Its sales features stop on the day before the origin, matching the existing weekly baseline's available history. It does not use recursive predictions, so an estimated earlier future day cannot be reused as input for a later future day.
 
 Only a complete, eligible store/product daily series can create rows. The existing v1 gate is reused: 56 complete days, 14 non-zero days, known coverage, and no duplicate-delivery or return evidence. Unknown coverage, calendar gaps, all-zero histories, and cold starts are skipped with explicit safe reason codes. The output retains store and product identifiers on every row and never pools their sales histories.
 

@@ -71,13 +71,13 @@ class ForecastFeatureTests(TestCase):
         mapping = first.as_feature_mapping(config)
 
         self.assertEqual(first.origin_date, "2026-01-29")
-        self.assertEqual(first.target_date, "2026-01-30")
+        self.assertEqual(first.target_date, "2026-01-29")
         self.assertEqual(first.horizon_day, 1)
-        self.assertEqual(first.target_units, units[29])
+        self.assertEqual(first.target_units, units[28])
         self.assertEqual(mapping["lag_1"], float(units[27]))
         self.assertEqual(mapping["lag_7"], float(units[21]))
         self.assertEqual(mapping["rolling_mean_7"], sum(units[21:28]) / 7)
-        self.assertEqual(len(rows), (70 - 28 - 7) * 7)
+        self.assertEqual(len(rows), (70 - 28 - 7 + 1) * 7)
 
     def test_future_perturbation_does_not_change_earlier_origin_features(self):
         units = [1 if index % 4 == 0 else 0 for index in range(70)]
