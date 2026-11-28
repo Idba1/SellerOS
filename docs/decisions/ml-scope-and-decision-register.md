@@ -33,7 +33,7 @@ Status meanings: **working rule** is an already approved project boundary; **pro
 | ML-DR-05 | **Working baseline contract:** product demand means daily delivered units for one store/product, next 7 days, under `forecast-v1-daily`. | Existing forecast contract owner; reviewer required for change | Forecast pipeline and eligibility policy; alternatives include weekly or aggregate forecasts. | Baseline may be tested only on eligible isolated data. It does not authorize SML-09 training or a user-facing API. |
 | ML-DR-06 | **[DECISION REQUIRED]:** define customer snapshot cutoff, repeat-purchase horizon, inactivity/churn definition, CLV outcome window and treatment of returns/cancellations. | Project owner and instructor/team reviewer | Existing rule segments are descriptive only; alternatives must use time-purged labels and no sensitive attributes. | Blocks SML-14 through SML-19 model training/integration. |
 | ML-DR-07 | **[DECISION REQUIRED]:** set ML acceptance thresholds, holdout policy, error metrics, calibration/fairness checks where applicable, and human-review criteria. | Project owner and instructor/team reviewer | Forecast baseline currently calculates MAE/RMSE on chronological folds but no release threshold exists. | No candidate model can be called qualified or promoted. |
-| ML-DR-08 | **[DECISION REQUIRED]:** approve artifact format, trusted storage, hash/signature, retention, expiry, rollback and deletion process. | Project owner plus security reviewer | `.gitignore` excludes artifacts; no artifact registry exists. Alternatives include a reviewed local manifest/registry or no persistence. | Blocks SML-11, SML-36 and every live inference release. |
+| ML-DR-08 | **Approved, 29 November 2026:** local synthetic-research artifacts use ignored `backend/var/ml-artifacts/`, signed JSON manifests and SHA-256 model hashes. Joblib is loaded only after trusted-path, HMAC, hash, provenance, expiry and compatibility verification. | Project owner | 30-day retention; explicit activation, rollback and deletion only; model binaries remain outside Git and web paths. | Authorizes SML-11 local research artifacts. It does not authorize a live API, production promotion or SML-36 registry release controls. |
 | ML-DR-09 | **[DECISION REQUIRED]:** approve data retention, telemetry fields, redaction, monitoring access and deletion schedule. | Project owner plus privacy reviewer | Existing policy permits minimized synthetic evidence only; alternatives must not retain raw messages or cross-store data. | Blocks production-like monitoring and long-lived ML logs. |
 | ML-DR-10 | **Working rule:** external LLM execution and spend remain disabled. | Project owner plus provider/privacy/budget reviewer | Provider policy and PLAN-06; alternatives are an approved backend-only provider or a clearly labelled unavailable state. | Blocks SML-31 onward provider activation. Assistant/Advisor must not fabricate output. |
 | ML-DR-11 | **[DECISION REQUIRED]:** approve scenario inputs, deterministic formula, demand-response assumption and disclosure. | Project owner and instructor/team reviewer | Current Scenario Simulator is unavailable; alternatives are deterministic what-if only or later forecast-assisted input. | Blocks SML-24 and SML-25. |
@@ -54,7 +54,13 @@ These are design names only; no runtime setting is created by SML-01.
 
 Activation must be explicit, operator-controlled, store-authorized where relevant, reversible, and backed by a verified artifact/version. No flag may enable an autonomous write, message send, price change, inventory change, or provider fallback.
 
-## 5. Dependency graph and reuse boundary
+## 5. Approved SML-11 artifact controls
+
+Artifacts are local, synthetic-research-only records. The repository writes each model under its immutable store/product UUID path and never accepts an artifact path or joblib upload from a request. A signed manifest records the model ID/version, feature schema, training cutoff, provenance, dataset fingerprint, dependency versions, evaluation evidence, artifact hash and UTC expiry. The HMAC signing key is private local configuration and must be at least 32 bytes; an unsigned, changed, expired, incompatible, symlinked or out-of-root file is rejected before deserialization.
+
+The artifact retention period is 30 days. Persisting an artifact does not activate it. An operator must explicitly activate or roll back to a verified artifact ID; an active artifact cannot be deleted until another artifact is activated. Artifact files are ignored by Git, are not served by Django, and are deleted only by the explicit local command. `forecast_ml_inference_enabled` remains false by default. SML-11 supports local synthetic research inference and deterministic baseline fallback only; ML-DR-07 still blocks qualification or production activation.
+
+## 6. Dependency graph and reuse boundary
 
 ```text
 SML-01
@@ -78,7 +84,7 @@ SML-11 + qualified artifacts -> SML-36 registry -> SML-37 monitoring -> SML-38 t
 
 Existing original-task work is reused rather than replaced: forecast eligibility/baseline work informs SML-07; deterministic sales/profit/inventory/customer services inform later feature builders; segmentation rules remain the current explainable implementation; Assistant and Advisor safety contracts inform SML-31 through SML-35. The original task IDs and their data/API contracts remain authoritative when they conflict with this proposed ML track.
 
-## 6. SML-01 verification record
+## 7. SML-01 verification record
 
 On 29 November 2026, the focused Django system check passed. The following isolated test command created and destroyed only the configured disposable PostgreSQL `test_...` database:
 
@@ -88,6 +94,6 @@ On 29 November 2026, the focused Django system check passed. The following isola
 
 Result: **21 tests passed**. The reviewed scope includes chronological forecast baseline behavior, forecast eligibility policy, sales aggregation, dashboard composition, product performance, and query-budget tests. No dataset was downloaded, no dependency was installed, no model was trained, no external provider was called, and no seller database record was changed.
 
-## 7. Next dependency
+## 8. Next dependency
 
 The next sequential task is **SML-02 — Build isolated synthetic historical sales dataset**. It may begin only after this register is reviewed and the team confirms the synthetic-research scope. SML-03, provider activation, public-data acquisition, live-model work, and any feature whose register item remains unresolved stay blocked.

@@ -18,6 +18,13 @@ if SECRET_KEY.strip() == "REPLACE_ME":
 # execution or spend; any non-disabled LLM environment configuration fails closed.
 LLM_PROVIDER_POLICY = load_llm_provider_policy(os.environ)
 
+_forecast_ml_inference_flag = os.environ.get("FORECAST_ML_INFERENCE_ENABLED", "false").strip().lower()
+if _forecast_ml_inference_flag not in {"true", "false"}:
+    raise ImproperlyConfigured("FORECAST_ML_INFERENCE_ENABLED must be true or false.")
+# SML-11 keeps this disabled by default. No view loads an artifact in this task.
+FORECAST_ML_INFERENCE_ENABLED = _forecast_ml_inference_flag == "true"
+FORECAST_ML_ARTIFACT_ROOT = BASE_DIR / "var" / "ml-artifacts"
+
 INSTALLED_APPS = [
     "core.apps.CoreConfig",
     "apps.accounts.apps.AccountsConfig",
