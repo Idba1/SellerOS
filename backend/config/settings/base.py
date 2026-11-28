@@ -24,6 +24,10 @@ if _forecast_ml_inference_flag not in {"true", "false"}:
 # SML-11 keeps this disabled by default. No view loads an artifact in this task.
 FORECAST_ML_INFERENCE_ENABLED = _forecast_ml_inference_flag == "true"
 FORECAST_ML_ARTIFACT_ROOT = BASE_DIR / "var" / "ml-artifacts"
+_forecast_baseline_api_flag = os.environ.get("FORECAST_BASELINE_API_ENABLED", "false").strip().lower()
+if _forecast_baseline_api_flag not in {"true", "false"}:
+    raise ImproperlyConfigured("FORECAST_BASELINE_API_ENABLED must be true or false.")
+FORECAST_BASELINE_API_ENABLED = _forecast_baseline_api_flag == "true"
 
 INSTALLED_APPS = [
     "core.apps.CoreConfig",

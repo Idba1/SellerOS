@@ -1,0 +1,126 @@
+"""Store-scoped seven-day forecast response with explicit unavailable states."""
+from __future__ import annotations
+
+from datetime import date, timedelta
+from zoneinfo import ZoneInfo
+
+from django.conf import settings
+from django.utils import timezone
+from rest_framework.exceptions import ValidationError
+from rest_framework.generics import get_object_or_404
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.catalog.models import Product
+from apps.forecast.core import HORIZON_DAYS, forecast_product_demand
+from apps.forecast.pipeline import build_daily_product_series
+from core.api.query import validate_query_parameters
+from core.permissions import require_authorized_store, scope_to_authorized_store
+
+
+FORECAST_QUERY_PARAMETERS = {"as_of"}
+
+
+def parse_as_of(value: str | None, store_timezone: str) -> date:
+    if value is None or len(value) != 10:
+        raise ValidationError({"as_of": ["Use an ISO YYYY-MM-DD date."]})
+    try:
+        as_of = date.fromisoformat(value)
+    except ValueError as error:
+        raise ValidationError({"as_of": ["Use an ISO YYYY-MM-DD date."]}) from error
+    local_today = timezone.localdate(timezone=ZoneInfo(store_timezone))
+    # A current partial local day could reveal later same-day events to a model.
+    if as_of >= local_today:
+        raise ValidationError({"as_of": ["Use a completed store-local day before today."]})
+    return as_of
+
+
+def build_store_product_series(*, store, product, as_of: date):
+    """Never infer completeness from sparse order rows; real histories stay unknown."""
+
+    created_on = product.created_at.astimezone(ZoneInfo(store.timezone)).date()
+    if as_of < created_on:
+        return None
+    return build_daily_product_series(
+        store=store,
+        product=product,
+        start_date=created_on,
+        end_date=as_of,
+        coverage_complete=False,
+    )
+
+
+def serialize_product_forecast(*, product, as_of: date, series):
+    history = {
+        "start_date": None if series is None else series.start_date.isoformat(),
+        "end_date": as_of.isoformat(),
+        "coverage_state": "unknown" if series is None or not series.coverage_complete else "complete",
+        "observed_day_count": 0 if series is None else len(series.points),
+    }
+    base = {
+        "product_id": str(product.pk),
+        "as_of": as_of.isoformat(),
+        "horizon_days": HORIZON_DAYS,
+        "observed_history": history,
+        "interval": None,
+        "model": {
+            "policy_version": "forecast-v1-daily",
+            "artifact_id": None,
+            "model_version": None,
+            "provenance": "server_prepared_history",
+            "ml_artifact_state": "unavailable_synthetic_research_only",
+        },
+    }
+    if series is None:
+        return {
+            **base,
+            "result_state": "unavailable",
+            "source": None,
+            "eligibility": {"eligible": False, "reasons": ["history_before_product_record"]},
+            "estimates": [],
+            "warnings": ["history_coverage_unknown", "no_calibrated_prediction_interval"],
+        }
+    result = forecast_product_demand(series)
+    eligibility = {"eligible": result.eligibility.eligible, "reasons": list(result.eligibility.reasons)}
+    if not result.eligibility.eligible:
+        return {
+            **base,
+            "result_state": "unavailable",
+            "source": None,
+            "eligibility": eligibility,
+            "estimates": [],
+            "warnings": [*result.limitations, "no_calibrated_prediction_interval"],
+        }
+    if not settings.FORECAST_BASELINE_API_ENABLED:
+        return {
+            **base,
+            "result_state": "unavailable",
+            "source": None,
+            "eligibility": eligibility,
+            "estimates": [],
+            "warnings": ["forecast_baseline_api_disabled", "no_calibrated_prediction_interval"],
+        }
+    return {
+        **base,
+        "result_state": "available",
+        "source": {"kind": "deterministic_baseline", "method": result.method, "research_only": False},
+        "eligibility": eligibility,
+        "estimates": [
+            {"horizon_day": index, "target_date": (as_of + timedelta(days=index)).isoformat(), "predicted_units": value}
+            for index, value in enumerate(result.estimates, start=1)
+        ],
+        "warnings": [*result.limitations, "no_calibrated_prediction_interval"],
+    }
+
+
+class ProductForecastView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, product_id):
+        validate_query_parameters(request.query_params, FORECAST_QUERY_PARAMETERS)
+        store = require_authorized_store(request.user)
+        product = get_object_or_404(scope_to_authorized_store(Product.objects.all(), request.user), pk=product_id)
+        as_of = parse_as_of(request.query_params.get("as_of"), store.timezone)
+        series = build_store_product_series(store=store, product=product, as_of=as_of)
+        return Response(serialize_product_forecast(product=product, as_of=as_of, series=series))

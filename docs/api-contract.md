@@ -162,6 +162,14 @@ The envelope applies to DRF-handled exceptions only. Resolver 404, middleware er
 
 `frontend/src/api/types.ts` contains prefix, pagination/query and recursive error-detail types. `contract-examples.ts` checks list/validation/permission/not-found examples with TypeScript satisfies; it is not loaded into the shell or an API client. Actual network validation and query building belong to FRONTEND-02. Future dates/decimal-money serialization need explicit resource contracts; currency/rounding, financial timestamps, return rules and forecast/scenario thresholds remain [DECISION REQUIRED] in earlier planning records. No numeric money/ID/date type is silently imposed on business models.
 
+## SML-12 product-demand forecast
+
+`GET /api/v1/forecasts/products/{product_id}/?as_of=YYYY-MM-DD` requires token authentication and resolves the store solely from the authenticated account. `product_id` is looked up through the scoped catalogue queryset, so a missing or foreign ID returns the standard 404 envelope. The route accepts exactly one required `as_of` query parameter. It must be an ISO date for a completed store-local day before today; current/future dates, malformed/missing values, repeats, and unknown parameters return 400/`validation_error`.
+
+The direct response contains `product_id`, `as_of`, fixed `horizon_days: 7`, observed-history start/end/coverage metadata, `eligibility`, `model` provenance, nullable `interval`, warnings, source, and estimates. It returns no number for unknown/incomplete coverage, ineligible history, unavailable artifacts, or a disabled baseline. Existing order rows do not establish complete demand coverage: absent order records are never treated as zero demand. Synthetic-trained ML artifacts are research-only and always reported unavailable for seller requests.
+
+The only numeric response currently allowed is the already approved deterministic `forecast-v1-daily` baseline, and only after the server has complete history, passed its existing eligibility gate, and an operator explicitly enables `FORECAST_BASELINE_API_ENABLED`. It is not an ML artifact, confidence interval, recommendation, stock adjustment, or automated business action.
+
 ## Verification evidence
 
 Initial branch backend; pre-existing changes to docs/setup/environment.md and untracked postgresql.md were preserved. Inspected DRF handler/settings/tests and frontend tsconfig; no existing business contract or business routes found. New test views are not registered publicly.

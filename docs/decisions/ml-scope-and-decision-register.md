@@ -60,7 +60,13 @@ Artifacts are local, synthetic-research-only records. The repository writes each
 
 The artifact retention period is 30 days. Persisting an artifact does not activate it. An operator must explicitly activate or roll back to a verified artifact ID; an active artifact cannot be deleted until another artifact is activated. Artifact files are ignored by Git, are not served by Django, and are deleted only by the explicit local command. `forecast_ml_inference_enabled` remains false by default. SML-11 supports local synthetic research inference and deterministic baseline fallback only; ML-DR-07 still blocks qualification or production activation.
 
-## 6. Dependency graph and reuse boundary
+## 6. Approved SML-12 forecast transport contract
+
+`GET /api/v1/forecasts/products/{product_id}/?as_of=YYYY-MM-DD` is authenticated and resolves the sole authorized store on the server. It accepts no store, model, artifact, feature, or synthetic/live selector. `as_of` must be a completed store-local day before today, preventing same-day future-event leakage. A foreign or missing product receives the normal indistinguishable 404 response.
+
+The response is read-only and always declares the seven-day horizon, observed-history coverage state, eligibility, source/model metadata, warnings, and null interval. It returns numbers only when server-prepared history is complete, the established forecast-v1 gate passes, and the separately disabled deterministic-baseline API flag is explicitly enabled. Current order-ledger coverage remains unknown by approval; it is never inferred from missing orders or zero-filled dates. Synthetic research artifacts are never used for seller responses and are labelled unavailable. No route creates stock, purchases, messages, or other business action.
+
+## 7. Dependency graph and reuse boundary
 
 ```text
 SML-01
@@ -84,7 +90,7 @@ SML-11 + qualified artifacts -> SML-36 registry -> SML-37 monitoring -> SML-38 t
 
 Existing original-task work is reused rather than replaced: forecast eligibility/baseline work informs SML-07; deterministic sales/profit/inventory/customer services inform later feature builders; segmentation rules remain the current explainable implementation; Assistant and Advisor safety contracts inform SML-31 through SML-35. The original task IDs and their data/API contracts remain authoritative when they conflict with this proposed ML track.
 
-## 7. SML-01 verification record
+## 8. SML-01 verification record
 
 On 29 November 2026, the focused Django system check passed. The following isolated test command created and destroyed only the configured disposable PostgreSQL `test_...` database:
 
@@ -94,6 +100,6 @@ On 29 November 2026, the focused Django system check passed. The following isola
 
 Result: **21 tests passed**. The reviewed scope includes chronological forecast baseline behavior, forecast eligibility policy, sales aggregation, dashboard composition, product performance, and query-budget tests. No dataset was downloaded, no dependency was installed, no model was trained, no external provider was called, and no seller database record was changed.
 
-## 8. Next dependency
+## 9. Next dependency
 
 The next sequential task is **SML-02 — Build isolated synthetic historical sales dataset**. It may begin only after this register is reviewed and the team confirms the synthetic-research scope. SML-03, provider activation, public-data acquisition, live-model work, and any feature whose register item remains unresolved stay blocked.
