@@ -261,7 +261,7 @@ def _evaluate_candidate(*, specification, rows, folds, random_seed: int) -> Cand
         validation_rows = _rows_for_dates(rows, fold.validation_dates)
         if not train_rows or not validation_rows:
             raise ForecastTrainingError("Temporal fold does not contain feature rows.")
-        estimator = _new_estimator(
+        estimator = new_candidate_estimator(
             model_family=model_family,
             configuration=configuration,
             random_seed=random_seed + fold_index,
@@ -335,7 +335,7 @@ def _select_validation_strategy(*, candidates, baselines) -> str:
     return f"baseline:{best_baseline.method}"
 
 
-def _new_estimator(*, model_family, configuration, random_seed: int):
+def new_candidate_estimator(*, model_family, configuration, random_seed: int):
     parameters = dict(configuration)
     if model_family == "ridge":
         return Pipeline(
