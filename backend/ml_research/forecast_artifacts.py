@@ -314,6 +314,45 @@ class ForecastArtifactRepository:
 
         return self.activate(store_id=store_id, product_id=product_id, artifact_id=artifact_id)
 
+    def deactivate(self, *, store_id: UUID, product_id: UUID) -> None:
+        """Remove only the signed local pointer; keep the verified artifact intact."""
+
+        pointer = self._read_active_optional(store_id, product_id)
+        if pointer is None:
+            raise ForecastArtifactError("No active artifact is configured for this store product.")
+        self._active_path(store_id, product_id).unlink(missing_ok=False)
+
+    def verify_artifact(
+        self,
+        *,
+        store_id: UUID,
+        product_id: UUID,
+        artifact_id: UUID,
+    ) -> ForecastArtifactManifest:
+        """Verify metadata, scope, expiry and content hash without deserializing."""
+
+        manifest = self.load_manifest(
+            store_id=store_id,
+            product_id=product_id,
+            artifact_id=artifact_id,
+        )
+        self._verified_artifact_bytes(manifest)
+        return manifest
+
+    def active_manifest(
+        self, *, store_id: UUID, product_id: UUID
+    ) -> ForecastArtifactManifest | None:
+        """Return a verified active manifest without loading its joblib payload."""
+
+        pointer = self._read_active_optional(store_id, product_id)
+        if pointer is None:
+            return None
+        return self.verify_artifact(
+            store_id=store_id,
+            product_id=product_id,
+            artifact_id=pointer.artifact_id,
+        )
+
     def delete(self, *, store_id: UUID, product_id: UUID, artifact_id: UUID) -> None:
         self.load_manifest(store_id=store_id, product_id=product_id, artifact_id=artifact_id, enforce_expiry=False)
         pointer = self._read_active_optional(store_id, product_id)
