@@ -105,6 +105,29 @@ def generate_advisor_response(
     return validate_advisor_output(context, candidate)
 
 
+def generate_deterministic_advisor_response(
+    context: AdvisorContext,
+) -> ValidatedAdvisorResponse:
+    """Render the approved evidence templates without any provider call.
+
+    This is the public SML-34 path while provider execution is disabled. The
+    fixed selection merely chooses documented templates; all values, warnings,
+    citations, and periods remain server-derived through ``context``.
+    """
+
+    insight_types = [
+        "base_delivered_sales_snapshot",
+        "estimated_profit_completeness_snapshot",
+        "low_stock_threshold_snapshot",
+    ]
+    if context.product is not None:
+        insight_types.append("product_delivery_snapshot")
+    return validate_advisor_output(
+        context,
+        {"state": "explain", "insight_types": insight_types},
+    )
+
+
 def _money(value: Decimal | None) -> str | None:
     return None if value is None else format(value, ".2f")
 

@@ -206,6 +206,12 @@ Current tenant data lack verified inbound supply, supplier lead time, complete d
 
 No qualified in-domain recommendation artifact is active. SellerOS therefore uses the explicit `delivered_product_popularity_baseline_v1` fallback only: active products with positive recorded stock are ranked by delivered units, then delivered-order count, then case-insensitive product name and UUID. It includes the evidence type/timestamp, rank, and availability; it returns an explicit unavailable state when eligible delivery evidence or eligible current catalogue candidates are missing. It is not a purchase-intent prediction, causal claim, customer message, cart modification, price/discount change, or automated action.
 
+## SML-34 deterministic Business Advisor
+
+`GET /api/v1/advisor/summary/?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD[&product_id=UUID]` requires token authentication and derives the one authorized store from the requester. It accepts no store selector, customer identifier, free-text request, model selector, forecast input, or mutation. `start_date` and `end_date` are required inclusive store-local dates subject to the existing profit-period validation; `product_id`, when present, must be a same-store UUID or returns the standard indistinguishable 404 response.
+
+The route reuses the verified sales, profit, product-performance, and inventory services and returns `state`, fixed `method: deterministic_evidence_templates_v1`, `provider_state: disabled`, the requested period, nullable explanation, evidence sources/fields/scopes, warnings, and limitations. It calls no provider or LLM. The response may describe base delivered sales, an optional product delivery snapshot, estimated-profit completeness, and current configured-threshold stock state only. It does not produce a forecast, recommendation, ranking, causal explanation, customer-specific claim, mutation, or autonomous action. If required deterministic evidence cannot be obtained, it returns an `unavailable` body with no numeric advisor claim and no provider diagnostic.
+
 ## Verification evidence
 
 Initial branch backend; pre-existing changes to docs/setup/environment.md and untracked postgresql.md were preserved. Inspected DRF handler/settings/tests and frontend tsconfig; no existing business contract or business routes found. New test views are not registered publicly.

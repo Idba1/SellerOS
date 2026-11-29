@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.segmentation.apps.SegmentationConfig",
     "apps.forecast.apps.ForecastConfig",
     "apps.assistant.apps.AssistantConfig",
+    "apps.advisor.apps.AdvisorConfig",
     "rest_framework",
     "rest_framework.authtoken",
 ]
