@@ -28,6 +28,9 @@ class CustomerPredictionResearchDemoApiTests(APITestCase):
         first = response.data["predictions"][0]
         self.assertEqual(first["repeat_purchase"]["horizon_days"], 30)
         self.assertEqual(first["inactivity_risk"]["horizon_days"], 90)
+        self.assertEqual(first["estimated_90_day_revenue"]["currency_code"], "BDT")
+        self.assertEqual(first["estimated_90_day_revenue"]["horizon_days"], 90)
+        self.assertGreaterEqual(float(first["estimated_90_day_revenue"]["estimated_revenue_bdt"]), 0)
         self.assertEqual(first["repeat_purchase"]["qualification_state"], "research_unqualified")
         self.assertGreaterEqual(first["repeat_purchase"]["probability"], 0)
         self.assertLessEqual(first["repeat_purchase"]["probability"], 1)

@@ -127,6 +127,30 @@ def run_fixed_horizon_value_research(*, snapshot_dataset: CustomerSnapshotDatase
     )
 
 
+def fit_fixed_horizon_value_candidate(*, snapshots: Iterable[CustomerSnapshot], strategy_key: str, config: CustomerValueTrainingConfig = CustomerValueTrainingConfig()):
+    """Fit one allowlisted same-store regression for in-memory research inference."""
+
+    config.validate()
+    records = tuple(snapshots)
+    if not records or len({item.store_id for item in records}) != 1:
+        raise CustomerValueTrainingError("A candidate fit requires one non-empty store cohort.")
+    features, targets = _matrix(records)
+    specifications = {key: (family, values) for key, family, values in _specifications(config)}
+    if strategy_key not in specifications:
+        raise CustomerValueTrainingError("Candidate strategy is not allowlisted.")
+    family, configuration = specifications[strategy_key]
+    estimator = _new_estimator(family, configuration, config.random_seed)
+    estimator.fit(features, targets)
+    return estimator
+
+
+def predict_fixed_horizon_value_bdt(*, estimator, snapshot: CustomerSnapshot) -> Decimal:
+    """Return one nonnegative finite BDT estimate from the approved feature schema."""
+
+    features, _ = _matrix((snapshot,))
+    return Decimal(str(round(float(_predict(estimator, features)[0]), 2))).quantize(Decimal("0.01"))
+
+
 def _run_store(store_id, snapshots, split, config):
     train, validation, test = _split(snapshots, split)
     if len(train) < config.minimum_training_rows or not validation or not test:

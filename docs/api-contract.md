@@ -176,6 +176,8 @@ The only numeric response currently allowed is the already approved deterministi
 
 When the separately scoped `CUSTOMER_PREDICTION_RESEARCH_DEMO_ENABLED` flag is enabled, the route trains approved synthetic per-store research methods in memory and returns generic fictional subjects. Each score provides numeric probability, `synthetic_research_estimate` probability type, horizon (30-day repeat purchase or 90-day inactivity risk), model/baseline identity, and `research_unqualified` state. The top-level response declares `synthetic_research` provenance, fixed-fixture freshness/as-of metadata, in-memory/not-persisted artifact state, eligibility, and limitations. It explicitly states that output is not seller customer data, not live-qualified/calibrated for seller use, and cannot trigger targeting or outreach.
 
+The same synthetic response also contains an `estimated_90_day_revenue` field. It is an actual nonnegative in-memory SML-18 prediction or retained baseline result, represented as a two-decimal BDT string with fixed 90-day horizon, target definition `estimated_90_day_eligible_delivered_revenue`, model identity, and `research_unqualified` state. It is never labelled lifetime value, profit, margin, actual historical spend, or a seller-customer prediction.
+
 `CUSTOMER_PREDICTION_ENABLED` remains false: this route does not expose live customer scores. If the research-demo flag is off, it returns 503/`customer_prediction_research_demo_disabled` with no customer data. Larger noisy approved datasets, independent evaluation, signed generic customer artifacts, calibration and ML-DR-07 release qualification are required before live inference.
 
 ## Verification evidence

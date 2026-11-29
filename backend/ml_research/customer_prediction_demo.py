@@ -25,6 +25,12 @@ from ml_research.repeat_purchase_training import (
     predict_repeat_purchase_probability,
     run_repeat_purchase_research,
 )
+from ml_research.customer_value_training import (
+    CustomerValueTrainingConfig,
+    fit_fixed_horizon_value_candidate,
+    predict_fixed_horizon_value_bdt,
+    run_fixed_horizon_value_research,
+)
 
 
 DEMO_AS_OF = date(2026, 8, 1)
@@ -50,12 +56,27 @@ def build_store_synthetic_prediction_demo(*, store_id: UUID) -> dict[str, object
         code_revision="sml17-synthetic-demo",
         config=inactivity_config,
     ).stores[0]
+    value_config = CustomerValueTrainingConfig(minimum_training_rows=12)
+    value_report = run_fixed_horizon_value_research(
+        snapshot_dataset=dataset,
+        temporal_split=split,
+        code_revision="sml19-synthetic-demo",
+        config=value_config,
+    ).stores[0]
     pretest = tuple(item for item in dataset.snapshots if item.cutoff_date in split.train_cutoffs + split.validation_cutoffs)
     repeat_model = fit_repeat_purchase_candidate(
         snapshots=pretest,
         strategy_key=repeat_report.selected_strategy or "",
         config=repeat_config,
     )
+    value_identity = value_report.selected_strategy or "unavailable"
+    value_model = None
+    if not value_identity.endswith("_baseline_retained"):
+        value_model = fit_fixed_horizon_value_candidate(
+            snapshots=pretest,
+            strategy_key=value_identity,
+            config=value_config,
+        )
 
     inactivity_identity = inactivity_report.selected_strategy or "unavailable"
     inactivity_model = None
@@ -88,6 +109,10 @@ def build_store_synthetic_prediction_demo(*, store_id: UUID) -> dict[str, object
             },
             "repeat_purchase": _score(repeat_probability, REPEAT_HORIZON_DAYS, repeat_report.selected_strategy or "unavailable"),
             "inactivity_risk": _score(inactivity_probability, INACTIVITY_HORIZON_DAYS, inactivity_identity),
+            "estimated_90_day_revenue": _value_score(
+                predict_fixed_horizon_value_bdt(estimator=value_model, snapshot=target) if value_model is not None else _baseline_value(value_identity, target, pretest),
+                value_identity,
+            ),
         })
     return {
         "state": "synthetic_research_demo",
@@ -97,6 +122,7 @@ def build_store_synthetic_prediction_demo(*, store_id: UUID) -> dict[str, object
         "models": {
             "repeat_purchase": {"identity": repeat_report.selected_strategy, "version": "research-v1", "artifact_state": "in_memory_not_persisted"},
             "inactivity_risk": {"identity": inactivity_identity, "version": "research-v1", "artifact_state": "in_memory_not_persisted"},
+            "estimated_90_day_revenue": {"identity": value_identity, "version": "research-v1", "artifact_state": "in_memory_not_persisted"},
         },
         "predictions": predictions,
         "limitations": [
@@ -117,6 +143,31 @@ def _score(probability: float, horizon_days: int, identity: str) -> dict[str, ob
         "model_identity": identity,
         "qualification_state": "research_unqualified",
     }
+
+
+def _value_score(value_bdt: Decimal, identity: str) -> dict[str, object]:
+    if not value_bdt.is_finite() or value_bdt < 0:
+        raise ValueError("Synthetic value estimate is invalid.")
+    return {
+        "estimated_revenue_bdt": f"{value_bdt:.2f}",
+        "target_definition": "estimated_90_day_eligible_delivered_revenue",
+        "currency_code": "BDT",
+        "horizon_days": 90,
+        "model_identity": identity,
+        "estimate_type": "synthetic_research_estimate",
+        "qualification_state": "research_unqualified",
+    }
+
+
+def _baseline_value(identity: str, target: CustomerSnapshot, pretest: tuple[CustomerSnapshot, ...]) -> Decimal:
+    if identity == "cohort_mean_baseline_retained":
+        value = sum((item.fixed_horizon_delivered_revenue_90_days_bdt for item in pretest), Decimal("0.00")) / len(pretest)
+    elif identity == "cohort_median_baseline_retained":
+        values = sorted(item.fixed_horizon_delivered_revenue_90_days_bdt for item in pretest)
+        value = values[len(values) // 2]
+    else:
+        value = target.prior_delivered_revenue_bdt * Decimal("90") / Decimal("365")
+    return max(value, Decimal("0.00")).quantize(Decimal("0.01"))
 
 
 def _build_fixture(store_id: UUID):
