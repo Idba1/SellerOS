@@ -40,6 +40,7 @@ Status meanings: **working rule** is an already approved project boundary; **pro
 | ML-DR-12 | **[DECISION REQUIRED]:** define stockout target, lead-time source, stock-snapshot history and treatment of censored demand. | Project owner and instructor/team reviewer | Current stock records/movements do not establish historical stockout labels. | Blocks SML-26 through SML-28. |
 | ML-DR-13 | **Approved, 29 November 2026:** SML-15 may compare synthetic, per-store repeat-purchase classifiers against a historical-rate baseline with train/validation-only tuning and a single final chronological holdout. | Project owner | Evaluation includes PR-AUC, ROC-AUC when defined, precision, recall, F1, Brier score, and calibration. Class imbalance controls and point-in-time/purged snapshots are mandatory. | No operational customer-targeting threshold, customer action, API, UI score, or production promotion is approved. |
 | ML-DR-14 | **Approved, 29 November 2026:** SML-16 may train synthetic, per-store 90-day inactivity-risk models using validation-derived diagnostic thresholds for research evaluation only. | Project owner | Compare rate/recency baselines, logistic regression and a bounded tree under chronological/purged cohorts; report classification, calibration, drift and error evidence. | Inactivity risk is not permanent churn. Operational targeting, outreach, pricing, restrictions, score API/UI and production promotion remain disabled. |
+| ML-DR-15 | **Approved, 29 November 2026:** SML-17 may expose a store-authorized, clearly labelled synthetic research demonstration with genuine in-memory predictions for fictional subjects. | Project owner | The route trains only deterministic synthetic fixture models/baselines in process; it never reads or labels SellerOS customers. | `CUSTOMER_PREDICTION_ENABLED` remains false. The separate research-demo flag never authorizes live scores, targeting, outreach, or production claims. |
 
 ## 4. Proposed feature flags and release controls
 
@@ -116,7 +117,13 @@ Inactivity-risk research predicts the approved 90-day no-eligible-purchase outco
 
 The validation F1-maximizing cutoff is diagnostic evidence only. Evaluation must include PR-AUC, ROC-AUC where defined, precision, recall, F1, Brier score, calibration, period drift and a confusion matrix. Outputs explain feature associations rather than causes. No operational threshold, customer outreach, price/restriction action, API, UI score, binary artifact or production claim is approved.
 
-## 12. SML-01 verification record
+## 12. Approved SML-17 synthetic integration policy
+
+The customer-prediction research demo is a read-only authenticated store route that uses the authorized store only to bind an isolated deterministic synthetic fixture. It returns generic fictional subjects, never actual customer IDs, names, profiles, contacts, orders, segments, or customer-derived scores. Each request trains/evaluates the approved in-memory synthetic methods and returns only an explicitly unqualified research estimate with model/baseline identity, horizon, provenance, eligibility, fixture freshness and limitations.
+
+Live customer prediction remains disabled by `CUSTOMER_PREDICTION_ENABLED=false`. The separately configured `CUSTOMER_PREDICTION_RESEARCH_DEMO_ENABLED` may enable the labelled local demonstration; it never grants live inference, artifact promotion, automated outreach, targeting, price/restriction action, or a real-world performance claim. Larger noisy approved data, independent evaluation, generic signed customer artifacts, calibration and ML-DR-07 qualification are required before any release decision.
+
+## 13. SML-01 verification record
 
 On 29 November 2026, the focused Django system check passed. The following isolated test command created and destroyed only the configured disposable PostgreSQL `test_...` database:
 
@@ -126,6 +133,6 @@ On 29 November 2026, the focused Django system check passed. The following isola
 
 Result: **21 tests passed**. The reviewed scope includes chronological forecast baseline behavior, forecast eligibility policy, sales aggregation, dashboard composition, product performance, and query-budget tests. No dataset was downloaded, no dependency was installed, no model was trained, no external provider was called, and no seller database record was changed.
 
-## 13. Next dependency
+## 14. Next dependency
 
 The next sequential task is **SML-02 — Build isolated synthetic historical sales dataset**. It may begin only after this register is reviewed and the team confirms the synthetic-research scope. SML-03, provider activation, public-data acquisition, live-model work, and any feature whose register item remains unresolved stay blocked.

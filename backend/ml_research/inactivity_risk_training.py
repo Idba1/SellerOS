@@ -176,6 +176,32 @@ def run_inactivity_risk_research(
     )
 
 
+def fit_inactivity_risk_candidate(*, snapshots: Iterable[CustomerSnapshot], strategy_key: str, config: InactivityRiskTrainingConfig = InactivityRiskTrainingConfig()):
+    """Fit one allowlisted same-store candidate for in-memory research inference."""
+
+    config.validate()
+    records = tuple(snapshots)
+    if not records or len({item.store_id for item in records}) != 1:
+        raise InactivityRiskTrainingError("A candidate fit requires one non-empty store cohort.")
+    values, labels = _feature_matrix(records)
+    if len(set(labels)) != 2:
+        raise InactivityRiskTrainingError("A candidate fit requires both label classes.")
+    specifications = {key: (family, options) for key, family, options in _candidate_specifications(config)}
+    if strategy_key not in specifications:
+        raise InactivityRiskTrainingError("Candidate strategy is not allowlisted.")
+    family, configuration = specifications[strategy_key]
+    estimator = _new_estimator(family, configuration, config.random_seed)
+    estimator.fit(values, labels)
+    return estimator
+
+
+def predict_inactivity_risk_probability(*, estimator, snapshot: CustomerSnapshot) -> float:
+    """Return one finite [0, 1] research probability from approved features."""
+
+    values, _ = _feature_matrix((snapshot,))
+    return float(_predict(estimator, values)[0])
+
+
 def _run_store(*, store_id, snapshots, temporal_split, config, fingerprint, code_revision):
     train, validation, test = _split_snapshots(snapshots, temporal_split)
     failures = _failure_reasons(train, validation, test, config.minimum_training_rows)

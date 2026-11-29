@@ -187,6 +187,36 @@ def run_repeat_purchase_research(
     )
 
 
+def fit_repeat_purchase_candidate(*, snapshots: Iterable[CustomerSnapshot], strategy_key: str, config: RepeatPurchaseTrainingConfig = RepeatPurchaseTrainingConfig()):
+    """Fit one allowlisted, same-store research candidate for in-memory inference.
+
+    This helper never serializes a model and refuses raw feature vectors, so
+    callers retain feature-schema parity with the approved snapshot contract.
+    """
+
+    config.validate()
+    records = tuple(snapshots)
+    if not records or len({item.store_id for item in records}) != 1:
+        raise RepeatPurchaseTrainingError("A candidate fit requires one non-empty store cohort.")
+    x_values, labels = _feature_matrix(records)
+    if len(set(labels)) != 2:
+        raise RepeatPurchaseTrainingError("A candidate fit requires both label classes.")
+    specifications = {key: (family, options) for key, family, options in _candidate_specifications(config)}
+    if strategy_key not in specifications:
+        raise RepeatPurchaseTrainingError("Candidate strategy is not allowlisted.")
+    family, configuration = specifications[strategy_key]
+    estimator = _new_estimator(family=family, configuration=configuration, random_seed=config.random_seed)
+    estimator.fit(x_values, labels)
+    return estimator
+
+
+def predict_repeat_purchase_probability(*, estimator, snapshot: CustomerSnapshot) -> float:
+    """Return one finite [0, 1] research probability from approved features."""
+
+    values, _ = _feature_matrix((snapshot,))
+    return float(_predict_probabilities(estimator, values)[0])
+
+
 def _run_store_research(*, store_id, snapshots, temporal_split, config, fingerprint, code_revision):
     cohorts = _split_snapshots(snapshots, temporal_split)
     train, validation, test = cohorts

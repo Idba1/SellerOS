@@ -3,7 +3,7 @@ import { ApiClientError } from '../api/client'
 import { getApiClient } from '../api/config'
 import { getAuthSession } from '../auth/session'
 import { Badge, Card } from '../ui/primitives'
-import { decodeCustomer, decodeCustomerHistory, decodeCustomerPage, type Customer, type CustomerHistory, type CustomerPayload } from './api'
+import { decodeCustomer, decodeCustomerHistory, decodeCustomerPage, decodeCustomerPredictionResearchDemo, type Customer, type CustomerHistory, type CustomerPayload, type CustomerPredictionResearchDemo } from './api'
 
 const PAGE_SIZE = 20
 const money = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -30,6 +30,8 @@ export function Customers() {
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
   const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null)
+  const [researchDemo, setResearchDemo] = useState<CustomerPredictionResearchDemo | null>(null)
+  const [researchDemoError, setResearchDemoError] = useState<string | null>(null)
 
   async function loadCustomers(nextPage: number) {
     if (!hasSession) return
@@ -41,6 +43,19 @@ export function Customers() {
     finally { setLoading(false) }
   }
   useEffect(() => { void loadCustomers(1) }, [])
+
+  async function loadResearchDemo() {
+    if (!hasSession) return
+    setResearchDemoError(null)
+    try {
+      const demo = await getApiClient().request('customers/ml-research/predictions/', { decode: decodeCustomerPredictionResearchDemo })
+      setResearchDemo(demo ?? null)
+    } catch (requestError) {
+      setResearchDemo(null)
+      setResearchDemoError(errorMessage(requestError, 'details'))
+    }
+  }
+  useEffect(() => { void loadResearchDemo() }, [])
 
   async function inspectCustomer(customerId: string) {
     setDetailLoading(true); setDetailError(null); setSelected(null); setHistory(null)
@@ -65,8 +80,13 @@ export function Customers() {
       {!loading && !error && total === 0 ? <CustomersState title="No customer records yet" description="Add a customer when you need a store-owned profile for an order or follow-up." action={<button className="button" onClick={() => setFormMode('create')}>Add customer</button>} /> : null}
       {!loading && !error && total !== null && total > 0 ? <section className="customers-layout"><Card className="customers-table-card"><div className="section-heading"><div><p className="eyebrow">CUSTOMER DIRECTORY</p><h2>{total} {total === 1 ? 'customer' : 'customers'}</h2><p>Page {page} of {Math.ceil(total / PAGE_SIZE)}. The API does not provide search or segmentation filters.</p></div><Badge>Store scoped</Badge></div><div className="table-wrap" tabIndex={0}><table className="customers-table"><caption className="sr-only">Customers in the authorized SellerOS store</caption><thead><tr><th scope="col">Customer</th><th scope="col">Primary contact</th><th scope="col">Phone</th><th scope="col">Added</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead><tbody>{customers.map(customer => <tr key={customer.id}><th scope="row"><span className="product-name">{customer.display_name}</span><small>{customer.id}</small></th><td>{contactLabel(customer)}</td><td>{customer.phone || '—'}</td><td>{shortDate.format(new Date(customer.created_at))}</td><td><button className="table-action" onClick={() => void inspectCustomer(customer.id)}>Review</button></td></tr>)}</tbody></table></div><div className="products-pagination"><span>Page {page}</span><div><button className="button button-secondary" disabled={loading || page === 1} onClick={() => changePage(page - 1)}>Previous</button><button className="button button-secondary" disabled={loading || customers.length < PAGE_SIZE} onClick={() => changePage(page + 1)}>Next</button></div></div></Card><CustomerPanel customer={selected} history={history} loading={detailLoading} error={detailError} onEdit={() => setFormMode('edit')} /></section> : null}
       <Card className="customer-contract-note"><p className="eyebrow">PRIVACY & DATA SCOPE</p><p>This directory displays only seller-entered contact details and order-derived purchase facts for the current authorized store. It does not infer customer traits, segment customers, or expose another store’s data.</p></Card>
+      <CustomerPredictionResearchDemo demo={researchDemo} error={researchDemoError} onRetry={() => void loadResearchDemo()} />
     </>}
   </>
+}
+
+function CustomerPredictionResearchDemo({ demo, error, onRetry }: { demo: CustomerPredictionResearchDemo | null; error: string | null; onRetry: () => void }) {
+  return <Card className="customer-contract-note" aria-labelledby="prediction-research-title"><div className="section-heading"><div><p className="eyebrow">ML RESEARCH DEMONSTRATION</p><h2 id="prediction-research-title">Synthetic customer predictions</h2></div><Badge tone="accent">Research only</Badge></div><p>These are computed from a fictional synthetic fixture, not your customer records. They cannot trigger outreach, targeting, pricing, or account decisions.</p>{error ? <div role="alert"><p>{error}</p><button className="button button-secondary" onClick={onRetry}>Retry demonstration</button></div> : null}{demo ? <><p><strong>Fixture as of:</strong> {demo.as_of}. Models: repeat <code>{demo.models.repeat_purchase.identity}</code>; inactivity <code>{demo.models.inactivity_risk.identity}</code>.</p><div className="table-wrap" tabIndex={0}><table className="customers-table"><caption className="sr-only">Synthetic research prediction demonstration</caption><thead><tr><th scope="col">Synthetic subject</th><th scope="col">Repeat purchase (30 days)</th><th scope="col">Inactivity risk (90 days)</th><th scope="col">Eligibility</th></tr></thead><tbody>{demo.predictions.map(item => <tr key={item.synthetic_subject}><th scope="row">{item.synthetic_subject}</th><td>{(item.repeat_purchase.probability * 100).toFixed(1)}% <small>{item.repeat_purchase.model_identity}</small></td><td>{(item.inactivity_risk.probability * 100).toFixed(1)}% <small>{item.inactivity_risk.model_identity}</small></td><td>{item.eligibility.state}</td></tr>)}</tbody></table></div><p className="customer-history-note">Limitations: {demo.limitations.join('; ')}.</p></> : !error ? <p aria-live="polite">Loading computed synthetic research predictions…</p> : null}</Card>
 }
 
 function CustomerPanel({ customer, history, loading, error, onEdit }: { customer: Customer | null; history: CustomerHistory | null; loading: boolean; error: string | null; onEdit: () => void }) {

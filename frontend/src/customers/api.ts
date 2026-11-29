@@ -17,6 +17,29 @@ export type CustomerHistory = {
 
 export type CustomerPayload = Pick<Customer, 'display_name' | 'phone' | 'email'>
 
+export type ResearchPredictionScore = {
+  probability: number
+  probability_type: 'synthetic_research_estimate'
+  horizon_days: number
+  model_identity: string
+  qualification_state: 'research_unqualified'
+}
+
+export type CustomerPredictionResearchDemo = {
+  state: 'synthetic_research_demo'
+  as_of: string
+  provenance: 'synthetic_research'
+  models: Record<'repeat_purchase' | 'inactivity_risk', { identity: string; version: string; artifact_state: string }>
+  predictions: Array<{
+    synthetic_subject: string
+    eligibility: { state: string; reason: string }
+    feature_summary: { prior_purchase_count: number; prior_delivered_revenue_bdt: string; recency_days: number }
+    repeat_purchase: ResearchPredictionScore
+    inactivity_risk: ResearchPredictionScore
+  }>
+  limitations: string[]
+}
+
 function isCustomer(value: unknown): value is Customer {
   return value !== null && typeof value === 'object'
     && 'id' in value && typeof value.id === 'string'
@@ -40,4 +63,19 @@ export function decodeCustomerHistory(value: unknown): CustomerHistory {
     || !('last_purchase_at' in value) || (typeof value.last_purchase_at !== 'string' && value.last_purchase_at !== null)
     || !('total_spend' in value) || typeof value.total_spend !== 'string') throw new Error('Invalid customer purchase history response.')
   return value as CustomerHistory
+}
+export function decodeCustomerPredictionResearchDemo(value: unknown): CustomerPredictionResearchDemo {
+  if (value === null || typeof value !== 'object' || !('state' in value) || value.state !== 'synthetic_research_demo'
+    || !('provenance' in value) || value.provenance !== 'synthetic_research' || !('predictions' in value) || !Array.isArray(value.predictions)
+    || !('limitations' in value) || !Array.isArray(value.limitations) || !value.limitations.every(item => typeof item === 'string')) throw new Error('Invalid customer-prediction research response.')
+  for (const prediction of value.predictions) {
+    if (prediction === null || typeof prediction !== 'object' || !('synthetic_subject' in prediction) || typeof prediction.synthetic_subject !== 'string'
+      || !('repeat_purchase' in prediction) || !('inactivity_risk' in prediction)) throw new Error('Invalid customer-prediction research row.')
+    for (const score of [prediction.repeat_purchase, prediction.inactivity_risk]) {
+      if (score === null || typeof score !== 'object' || !('probability' in score) || typeof score.probability !== 'number' || score.probability < 0 || score.probability > 1
+        || !('horizon_days' in score) || typeof score.horizon_days !== 'number' || !('model_identity' in score) || typeof score.model_identity !== 'string'
+        || !('qualification_state' in score) || score.qualification_state !== 'research_unqualified') throw new Error('Invalid customer-prediction research score.')
+    }
+  }
+  return value as CustomerPredictionResearchDemo
 }

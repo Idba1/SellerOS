@@ -29,6 +29,15 @@ if _forecast_baseline_api_flag not in {"true", "false"}:
     raise ImproperlyConfigured("FORECAST_BASELINE_API_ENABLED must be true or false.")
 FORECAST_BASELINE_API_ENABLED = _forecast_baseline_api_flag == "true"
 
+# Live customer scores stay disabled pending independent qualification. The
+# separate synthetic demo never reads SellerOS customer records.
+_customer_prediction_live_flag = os.environ.get("CUSTOMER_PREDICTION_ENABLED", "false").strip().lower()
+_customer_prediction_demo_flag = os.environ.get("CUSTOMER_PREDICTION_RESEARCH_DEMO_ENABLED", "true").strip().lower()
+if _customer_prediction_live_flag not in {"true", "false"} or _customer_prediction_demo_flag not in {"true", "false"}:
+    raise ImproperlyConfigured("Customer prediction flags must be true or false.")
+CUSTOMER_PREDICTION_ENABLED = _customer_prediction_live_flag == "true"
+CUSTOMER_PREDICTION_RESEARCH_DEMO_ENABLED = _customer_prediction_demo_flag == "true"
+
 INSTALLED_APPS = [
     "core.apps.CoreConfig",
     "apps.accounts.apps.AccountsConfig",
@@ -68,6 +77,7 @@ REST_FRAMEWORK = {
         "auth_login": "5/min",
         "auth_password_reset": "3/hour",
         "assistant_draft": "10/hour",
+        "customer_prediction_research_demo": "10/hour",
     },
 }
 PASSWORD_RESET_FRONTEND_URL = os.environ.get(

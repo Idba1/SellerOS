@@ -170,6 +170,14 @@ The direct response contains `product_id`, `as_of`, fixed `horizon_days: 7`, obs
 
 The only numeric response currently allowed is the already approved deterministic `forecast-v1-daily` baseline, and only after the server has complete history, passed its existing eligibility gate, and an operator explicitly enables `FORECAST_BASELINE_API_ENABLED`. It is not an ML artifact, confidence interval, recommendation, stock adjustment, or automated business action.
 
+## SML-17 synthetic customer-prediction research demonstration
+
+`GET /api/v1/customers/ml-research/predictions/` requires token authentication and resolves the current owner/active-staff store server-side. It accepts no query parameters, customer ID, store selector, artifact ID, feature vector, date, or mutation payload. An unauthenticated caller receives 401; unknown query parameters receive 400. The server never reads a customer profile, order, segment, contact field, or another store record for this route.
+
+When the separately scoped `CUSTOMER_PREDICTION_RESEARCH_DEMO_ENABLED` flag is enabled, the route trains approved synthetic per-store research methods in memory and returns generic fictional subjects. Each score provides numeric probability, `synthetic_research_estimate` probability type, horizon (30-day repeat purchase or 90-day inactivity risk), model/baseline identity, and `research_unqualified` state. The top-level response declares `synthetic_research` provenance, fixed-fixture freshness/as-of metadata, in-memory/not-persisted artifact state, eligibility, and limitations. It explicitly states that output is not seller customer data, not live-qualified/calibrated for seller use, and cannot trigger targeting or outreach.
+
+`CUSTOMER_PREDICTION_ENABLED` remains false: this route does not expose live customer scores. If the research-demo flag is off, it returns 503/`customer_prediction_research_demo_disabled` with no customer data. Larger noisy approved datasets, independent evaluation, signed generic customer artifacts, calibration and ML-DR-07 release qualification are required before live inference.
+
 ## Verification evidence
 
 Initial branch backend; pre-existing changes to docs/setup/environment.md and untracked postgresql.md were preserved. Inspected DRF handler/settings/tests and frontend tsconfig; no existing business contract or business routes found. New test views are not registered publicly.
