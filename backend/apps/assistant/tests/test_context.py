@@ -103,6 +103,24 @@ class AssistantContextBuilderTests(TestCase):
         self.assertIn("[phone removed]", context.message_for_provider)
         self.assertEqual(len(context.facts), 1)
 
+    def test_high_confidence_free_text_identifiers_are_redacted_before_future_transfer(self):
+        context = build_assistant_reply_context(
+            self.graph_a.owner,
+            customer_message=(
+                "My name is Rina Sultana. Address: House 7 Road 3. "
+                "Call +1 (202) 555-0167; customer ID: CUST-12345. "
+                "Is Harbor Canvas Tote available?"
+            ),
+        )
+
+        self.assertTrue(context.contact_identifiers_redacted)
+        for value in ("Rina Sultana", "House 7 Road 3", "+1 (202) 555-0167", "CUST-12345"):
+            self.assertNotIn(value, context.message_for_provider)
+        self.assertIn("[name removed]", context.message_for_provider)
+        self.assertIn("[address removed]", context.message_for_provider)
+        self.assertIn("[phone removed]", context.message_for_provider)
+        self.assertIn("[identifier removed]", context.message_for_provider)
+
     def test_foreign_product_name_cannot_enter_context(self):
         context = build_assistant_reply_context(
             self.graph_a.owner,
