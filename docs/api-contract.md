@@ -188,6 +188,12 @@ The response may include `rfm_clustering` synthetic research evidence: neutral e
 
 The response is always `state: "hypothetical"`, with two-decimal BDT `revenue_bdt = price × volume − discount`, `cost_bdt = unit_cost × volume + delivery_cost + operating_expense`, and `estimated_profit_bdt = revenue − cost`. It is fixed-volume sensitivity arithmetic—not a demand forecast, actual result, accounting statement, persistence operation, or automated action.
 
+## SML-25 forecast-assisted scenario input
+
+The scenario request may additionally contain a `forecast_reference` with exactly `product_id`, `as_of`, `policy_version: "forecast-v1-daily"`, and `horizon_days: 7`; it may contain an optional nonnegative `forecast_volume_override`. The server resolves the product only within the authorized store, checks the completed local `as_of` date, requires the exact policy and horizon, and accepts only a fresh (at most seven days old), eligible, available deterministic-baseline response. It never accepts a client-supplied estimate, artifact, model path, or store selector.
+
+When verified, `input_mode` is `forecast_assisted`; the response provides the forecast provenance, derived seven-day volume, editable assumed volume, manual baseline, and calculated comparison. Price and cost changes leave that volume fixed: SellerOS makes no demand, price-elasticity, conversion, or causal claim. An unavailable or stale verified reference produces `input_mode: "manual_fallback"` using the submitted manual volume and safe warning codes; a foreign product remains 404. Neither mode creates or changes any record.
+
 ## Verification evidence
 
 Initial branch backend; pre-existing changes to docs/setup/environment.md and untracked postgresql.md were preserved. Inspected DRF handler/settings/tests and frontend tsconfig; no existing business contract or business routes found. New test views are not registered publicly.
