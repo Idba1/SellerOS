@@ -35,6 +35,7 @@ class CustomerPredictionResearchDemoApiTests(APITestCase):
         self.assertGreaterEqual(first["repeat_purchase"]["probability"], 0)
         self.assertLessEqual(first["repeat_purchase"]["probability"], 1)
         self.assertIn("synthetic_demo_not_seller_customer_data", response.data["limitations"])
+        self.assertEqual(response.data["rfm_clustering"]["assignment_state"], "synthetic_research_unqualified")
 
     def test_route_requires_authentication_rejects_selector_and_discloses_no_other_store(self):
         unauthenticated = self.client.get(self.url)

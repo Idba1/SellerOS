@@ -45,8 +45,10 @@ export type CustomerPredictionResearchDemo = {
       estimate_type: 'synthetic_research_estimate'
       qualification_state: 'research_unqualified'
     }
+    exploratory_rfm_cluster: string
   }>
   limitations: string[]
+  rfm_clustering: { model_identity: string; selected_k: number; provenance: 'synthetic_research'; evaluation: { silhouette: number; davies_bouldin: number; seed_stability_ari: number; temporal_stability_ari: number }; profiles: Array<{ label: string; customer_count: number; mean_recency_days: number; mean_purchase_count: number; mean_delivered_revenue_bdt: string }>; assignment_state: 'synthetic_research_unqualified' }
 }
 
 function isCustomer(value: unknown): value is Customer {
@@ -79,7 +81,7 @@ export function decodeCustomerPredictionResearchDemo(value: unknown): CustomerPr
     || !('limitations' in value) || !Array.isArray(value.limitations) || !value.limitations.every(item => typeof item === 'string')) throw new Error('Invalid customer-prediction research response.')
   for (const prediction of value.predictions) {
     if (prediction === null || typeof prediction !== 'object' || !('synthetic_subject' in prediction) || typeof prediction.synthetic_subject !== 'string'
-      || !('repeat_purchase' in prediction) || !('inactivity_risk' in prediction) || !('estimated_90_day_revenue' in prediction)) throw new Error('Invalid customer-prediction research row.')
+      || !('repeat_purchase' in prediction) || !('inactivity_risk' in prediction) || !('estimated_90_day_revenue' in prediction) || !('exploratory_rfm_cluster' in prediction) || typeof prediction.exploratory_rfm_cluster !== 'string') throw new Error('Invalid customer-prediction research row.')
     for (const score of [prediction.repeat_purchase, prediction.inactivity_risk]) {
       if (score === null || typeof score !== 'object' || !('probability' in score) || typeof score.probability !== 'number' || score.probability < 0 || score.probability > 1
         || !('horizon_days' in score) || typeof score.horizon_days !== 'number' || !('model_identity' in score) || typeof score.model_identity !== 'string'
@@ -90,5 +92,6 @@ export function decodeCustomerPredictionResearchDemo(value: unknown): CustomerPr
       || !('currency_code' in value) || value.currency_code !== 'BDT' || !('horizon_days' in value) || value.horizon_days !== 90
       || !('qualification_state' in value) || value.qualification_state !== 'research_unqualified') throw new Error('Invalid customer-value research estimate.')
   }
+  if (!('rfm_clustering' in value) || value.rfm_clustering === null || typeof value.rfm_clustering !== 'object' || !('selected_k' in value.rfm_clustering) || typeof value.rfm_clustering.selected_k !== 'number' || !('profiles' in value.rfm_clustering) || !Array.isArray(value.rfm_clustering.profiles)) throw new Error('Invalid RFM research response.')
   return value as CustomerPredictionResearchDemo
 }

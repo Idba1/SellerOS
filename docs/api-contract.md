@@ -178,6 +178,8 @@ When the separately scoped `CUSTOMER_PREDICTION_RESEARCH_DEMO_ENABLED` flag is e
 
 The same synthetic response also contains an `estimated_90_day_revenue` field. It is an actual nonnegative in-memory SML-18 prediction or retained baseline result, represented as a two-decimal BDT string with fixed 90-day horizon, target definition `estimated_90_day_eligible_delivered_revenue`, model identity, and `research_unqualified` state. It is never labelled lifetime value, profit, margin, actual historical spend, or a seller-customer prediction.
 
+The response may include `rfm_clustering` synthetic research evidence: neutral exploratory A–D labels, selected K-Means k, original-scale profiles, cluster counts, silhouette, Davies–Bouldin and seed/temporal stability. Assignments concern only fictional fixture subjects and are stable only within the response's model version. They do not replace `segment-v1`, describe real customers, or authorize customer actions.
+
 `CUSTOMER_PREDICTION_ENABLED` remains false: this route does not expose live customer scores. If the research-demo flag is off, it returns 503/`customer_prediction_research_demo_disabled` with no customer data. Larger noisy approved datasets, independent evaluation, signed generic customer artifacts, calibration and ML-DR-07 release qualification are required before live inference.
 
 ## Verification evidence

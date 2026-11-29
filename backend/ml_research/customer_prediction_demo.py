@@ -31,6 +31,7 @@ from ml_research.customer_value_training import (
     predict_fixed_horizon_value_bdt,
     run_fixed_horizon_value_research,
 )
+from ml_research.rfm_clustering import RfmClusteringConfig, assign_rfm_cluster, fit_rfm_clusterer, run_rfm_clustering_research
 
 
 DEMO_AS_OF = date(2026, 8, 1)
@@ -63,6 +64,12 @@ def build_store_synthetic_prediction_demo(*, store_id: UUID) -> dict[str, object
         code_revision="sml19-synthetic-demo",
         config=value_config,
     ).stores[0]
+    rfm_config = RfmClusteringConfig()
+    rfm_result = run_rfm_clustering_research(snapshot_dataset=dataset, temporal_split=split, config=rfm_config)[0]
+    selected_rfm = next(item for item in rfm_result.candidates if item.k == rfm_result.selected_k)
+    rfm_train = tuple(item for item in dataset.snapshots if item.cutoff_date in split.train_cutoffs)
+    rfm_scaler, rfm_model = fit_rfm_clusterer(snapshots=rfm_train, k=selected_rfm.k, config=rfm_config)
+    label_map = {raw: f"Exploratory RFM cluster {chr(65 + rank)}" for rank, raw in enumerate(sorted(range(selected_rfm.k), key=lambda index: tuple(getattr(selected_rfm.profiles[index], field) for field in ("centroid_recency_days", "centroid_purchase_count", "centroid_delivered_revenue_bdt"))))}
     pretest = tuple(item for item in dataset.snapshots if item.cutoff_date in split.train_cutoffs + split.validation_cutoffs)
     repeat_model = fit_repeat_purchase_candidate(
         snapshots=pretest,
@@ -113,6 +120,7 @@ def build_store_synthetic_prediction_demo(*, store_id: UUID) -> dict[str, object
                 predict_fixed_horizon_value_bdt(estimator=value_model, snapshot=target) if value_model is not None else _baseline_value(value_identity, target, pretest),
                 value_identity,
             ),
+            "exploratory_rfm_cluster": label_map[assign_rfm_cluster(scaler=rfm_scaler, model=rfm_model, snapshot=target)],
         })
     return {
         "state": "synthetic_research_demo",
@@ -123,6 +131,14 @@ def build_store_synthetic_prediction_demo(*, store_id: UUID) -> dict[str, object
             "repeat_purchase": {"identity": repeat_report.selected_strategy, "version": "research-v1", "artifact_state": "in_memory_not_persisted"},
             "inactivity_risk": {"identity": inactivity_identity, "version": "research-v1", "artifact_state": "in_memory_not_persisted"},
             "estimated_90_day_revenue": {"identity": value_identity, "version": "research-v1", "artifact_state": "in_memory_not_persisted"},
+        },
+        "rfm_clustering": {
+            "model_identity": f"kmeans-rfm-v1-k{selected_rfm.k}",
+            "selected_k": selected_rfm.k,
+            "provenance": "synthetic_research",
+            "evaluation": {"silhouette": selected_rfm.silhouette, "davies_bouldin": selected_rfm.davies_bouldin, "seed_stability_ari": selected_rfm.seed_stability_ari, "temporal_stability_ari": selected_rfm.temporal_stability_ari},
+            "profiles": [{"label": label_map[index], "customer_count": profile.size, "mean_recency_days": profile.mean_recency_days, "mean_purchase_count": profile.mean_purchase_count, "mean_delivered_revenue_bdt": f"{profile.mean_delivered_revenue_bdt:.2f}"} for index, profile in enumerate(selected_rfm.profiles)],
+            "assignment_state": "synthetic_research_unqualified",
         },
         "predictions": predictions,
         "limitations": [

@@ -93,6 +93,23 @@ def run_rfm_clustering_research(*, snapshot_dataset: CustomerSnapshotDataset, te
     return tuple(results)
 
 
+def fit_rfm_clusterer(*, snapshots: Iterable[CustomerSnapshot], k: int, config: RfmClusteringConfig = RfmClusteringConfig()):
+    """Fit one same-store train-only RFM scaler/K-Means pair for research inference."""
+    config.validate()
+    records = tuple(item for item in snapshots if item.prior_purchase_count > 0)
+    if k not in config.k_values or len({item.store_id for item in records}) != 1 or len(records) < k * config.minimum_cluster_size:
+        raise RfmClusteringError("RFM clusterer input is not eligible.")
+    values = _matrix(records)
+    if np.any(np.ptp(values, axis=0) == 0): raise RfmClusteringError("RFM clusterer has a constant feature.")
+    scaler = StandardScaler().fit(_transform(values))
+    return scaler, KMeans(n_clusters=k, random_state=config.random_seed, n_init=20).fit(scaler.transform(_transform(values)))
+
+
+def assign_rfm_cluster(*, scaler, model, snapshot: CustomerSnapshot) -> int:
+    values = _matrix((snapshot,))
+    return int(model.predict(scaler.transform(_transform(values)))[0])
+
+
 def _candidate(k, train, validation, train_x, scaled_train, scaler, config):
     first = KMeans(n_clusters=k, random_state=config.random_seed, n_init=20).fit(scaled_train)
     labels = first.labels_
