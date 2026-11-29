@@ -160,7 +160,7 @@ The envelope applies to DRF-handled exceptions only. Resolver 404, middleware er
 
 ## Frontend consumption and business boundaries
 
-`frontend/src/api/types.ts` contains prefix, pagination/query and recursive error-detail types. `contract-examples.ts` checks list/validation/permission/not-found examples with TypeScript satisfies; it is not loaded into the shell or an API client. Actual network validation and query building belong to FRONTEND-02. Future dates/decimal-money serialization need explicit resource contracts; currency/rounding, financial timestamps, return rules and forecast/scenario thresholds remain [DECISION REQUIRED] in earlier planning records. No numeric money/ID/date type is silently imposed on business models.
+`frontend/src/api/types.ts` contains prefix, pagination/query and recursive error-detail types. `contract-examples.ts` checks list/validation/permission/not-found examples with TypeScript satisfies; it is not loaded into the shell or an API client. Actual network validation and query building belong to FRONTEND-02. Future dates/decimal-money serialization need explicit resource contracts; financial timestamps, return rules and forecast thresholds remain [DECISION REQUIRED] in earlier planning records. SML-24 separately approves its fixed-volume BDT scenario inputs and rounding. No numeric money/ID/date type is silently imposed on business models.
 
 ## SML-12 product-demand forecast
 
@@ -181,6 +181,12 @@ The same synthetic response also contains an `estimated_90_day_revenue` field. I
 The response may include `rfm_clustering` synthetic research evidence: neutral exploratory A–D labels, selected K-Means k, original-scale profiles, cluster counts, silhouette, Davies–Bouldin and seed/temporal stability. Assignments concern only fictional fixture subjects and are stable only within the response's model version. They do not replace `segment-v1`, describe real customers, or authorize customer actions.
 
 `CUSTOMER_PREDICTION_ENABLED` remains false: this route does not expose live customer scores. If the research-demo flag is off, it returns 503/`customer_prediction_research_demo_disabled` with no customer data. Larger noisy approved datasets, independent evaluation, signed generic customer artifacts, calibration and ML-DR-07 release qualification are required before live inference.
+
+## SML-24 deterministic what-if scenario
+
+`POST /api/v1/analytics/scenario/` requires token authentication and resolves an authorized store server-side. It accepts no store selector and creates, updates, or deletes no record. The JSON body requires nonnegative finite `price_bdt`, `unit_cost_bdt`, and `volume`; optional nonnegative `discount_bdt`, `delivery_cost_bdt`, and `operating_expense_bdt` default to zero. Discount may not exceed `price_bdt * volume`.
+
+The response is always `state: "hypothetical"`, with two-decimal BDT `revenue_bdt = price × volume − discount`, `cost_bdt = unit_cost × volume + delivery_cost + operating_expense`, and `estimated_profit_bdt = revenue − cost`. It is fixed-volume sensitivity arithmetic—not a demand forecast, actual result, accounting statement, persistence operation, or automated action.
 
 ## Verification evidence
 

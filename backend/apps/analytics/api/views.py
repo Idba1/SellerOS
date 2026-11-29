@@ -1,10 +1,73 @@
 """Store-scoped public analytics endpoints using deterministic service results."""
+from decimal import Decimal, InvalidOperation
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from datetime import datetime, time, timedelta
-from zoneinfo import ZoneInfo
+
+from core.permissions import require_authorized_store
+from ml_research.scenario import simulate
+
+from .periods import ANALYTICS_PERIOD_QUERY_PARAMETERS, parse_aware_timestamp
+from .serializers import serialize_product_performance, serialize_sales_summary
+
+
+class ScenarioView(APIView):
+    """Calculate a read-only fixed-volume what-if scenario for an authorized store."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        require_authorized_store(request.user)
+        allowed = {
+            "price_bdt",
+            "unit_cost_bdt",
+            "volume",
+            "discount_bdt",
+            "delivery_cost_bdt",
+            "operating_expense_bdt",
+        }
+        unknown_fields = set(request.data) - allowed
+        if unknown_fields:
+            raise ValidationError(
+                {field: ["This field is not allowed."] for field in unknown_fields}
+            )
+        try:
+            required_fields = {"price_bdt", "unit_cost_bdt", "volume"}
+            if not required_fields.issubset(request.data):
+                raise InvalidOperation
+            values = {
+                field: Decimal(str(request.data.get(field, "0"))) for field in allowed
+            }
+            result = simulate(
+                values["price_bdt"],
+                values["unit_cost_bdt"],
+                values["volume"],
+                values["discount_bdt"],
+                values["delivery_cost_bdt"],
+                values["operating_expense_bdt"],
+            )
+        except (InvalidOperation, ValueError) as error:
+            raise ValidationError(
+                {
+                    "non_field_errors": [
+                        "Use finite, nonnegative BDT values and a discount no greater than gross revenue."
+                    ]
+                }
+            ) from error
+        return Response(
+            {
+                **{field: f"{value:.2f}" for field, value in result.items()},
+                "state": "hypothetical",
+                "warning": (
+                    "Fixed-volume arithmetic, not a demand forecast. "
+                    "No business record was changed."
+                ),
+            }
+        )
 
 from apps.analytics.services.products import summarize_product_performance
 from apps.analytics.services.sales import SalesAggregationError, summarize_base_delivered_sales
@@ -12,10 +75,6 @@ from apps.inventory.services import summarize_stock_thresholds
 from apps.profit.services.period_profit import summarize_period_profit
 from core.api.query import validate_query_parameters
 from core.permissions import require_authorized_store
-
-from .periods import ANALYTICS_PERIOD_QUERY_PARAMETERS, parse_aware_timestamp
-from .serializers import serialize_product_performance, serialize_sales_summary
-
 
 class SalesSummaryView(APIView):
     permission_classes = [IsAuthenticated]
