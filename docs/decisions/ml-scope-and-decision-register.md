@@ -38,6 +38,7 @@ Status meanings: **working rule** is an already approved project boundary; **pro
 | ML-DR-10 | **Working rule:** external LLM execution and spend remain disabled. | Project owner plus provider/privacy/budget reviewer | Provider policy and PLAN-06; alternatives are an approved backend-only provider or a clearly labelled unavailable state. | Blocks SML-31 onward provider activation. Assistant/Advisor must not fabricate output. |
 | ML-DR-11 | **[DECISION REQUIRED]:** approve scenario inputs, deterministic formula, demand-response assumption and disclosure. | Project owner and instructor/team reviewer | Current Scenario Simulator is unavailable; alternatives are deterministic what-if only or later forecast-assisted input. | Blocks SML-24 and SML-25. |
 | ML-DR-12 | **[DECISION REQUIRED]:** define stockout target, lead-time source, stock-snapshot history and treatment of censored demand. | Project owner and instructor/team reviewer | Current stock records/movements do not establish historical stockout labels. | Blocks SML-26 through SML-28. |
+| ML-DR-13 | **Approved, 29 November 2026:** SML-15 may compare synthetic, per-store repeat-purchase classifiers against a historical-rate baseline with train/validation-only tuning and a single final chronological holdout. | Project owner | Evaluation includes PR-AUC, ROC-AUC when defined, precision, recall, F1, Brier score, and calibration. Class imbalance controls and point-in-time/purged snapshots are mandatory. | No operational customer-targeting threshold, customer action, API, UI score, or production promotion is approved. |
 
 ## 4. Proposed feature flags and release controls
 
@@ -102,7 +103,13 @@ SML-11 + qualified artifacts -> SML-36 registry -> SML-37 monitoring -> SML-38 t
 
 Existing original-task work is reused rather than replaced: forecast eligibility/baseline work informs SML-07; deterministic sales/profit/inventory/customer services inform later feature builders; segmentation rules remain the current explainable implementation; Assistant and Advisor safety contracts inform SML-31 through SML-35. The original task IDs and their data/API contracts remain authoritative when they conflict with this proposed ML track.
 
-## 10. SML-01 verification record
+## 10. Approved SML-15 repeat-purchase research policy
+
+Repeat-purchase research uses only SML-14 synthetic snapshots and trains each fictional store independently. Candidate selection is performed on the chronological validation cohort, after which the selected classifier is retrained on the pre-test cohort and evaluated once on the final chronological holdout. A historical repeat-rate baseline, class-balanced logistic regression, and a bounded decision tree are compared. Ranking/calibration evidence is reported only when its class support permits it; one-class or incomplete cohorts abstain.
+
+No cost-based seller-review threshold has been approved. A validation F1-maximizing diagnostic cutoff may appear solely with offline evaluation metrics; it must not be persisted, exposed, or used to target a customer. SML-11 governance permits only a non-persisted research manifest at this stage. The future customer artifact/API path remains blocked by ML-DR-07 qualification criteria and separate SML-17 approval.
+
+## 11. SML-01 verification record
 
 On 29 November 2026, the focused Django system check passed. The following isolated test command created and destroyed only the configured disposable PostgreSQL `test_...` database:
 
@@ -112,6 +119,6 @@ On 29 November 2026, the focused Django system check passed. The following isola
 
 Result: **21 tests passed**. The reviewed scope includes chronological forecast baseline behavior, forecast eligibility policy, sales aggregation, dashboard composition, product performance, and query-budget tests. No dataset was downloaded, no dependency was installed, no model was trained, no external provider was called, and no seller database record was changed.
 
-## 11. Next dependency
+## 12. Next dependency
 
 The next sequential task is **SML-02 — Build isolated synthetic historical sales dataset**. It may begin only after this register is reviewed and the team confirms the synthetic-research scope. SML-03, provider activation, public-data acquisition, live-model work, and any feature whose register item remains unresolved stay blocked.
