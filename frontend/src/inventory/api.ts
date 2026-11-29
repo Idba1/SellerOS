@@ -23,6 +23,19 @@ export type InventoryMovement = {
   occurred_at: string
 }
 
+export type InventoryRisk = {
+  stock_unit_id: string
+  horizon_days: number
+  estimated_demand_units: string | null
+  risk_type: string
+  risk_probability: null
+  days_of_cover: number | null
+  projected_stockout_day: number | null
+  model_source: { kind: string; policy_version: string | null; live_model_state: string }
+  uncertainty: string
+  unavailable_reasons: string[]
+}
+
 function isStockUnit(value: unknown): value is StockUnit {
   return value !== null && typeof value === 'object'
     && 'id' in value && typeof value.id === 'string'
@@ -66,3 +79,9 @@ function decodePage<T>(value: unknown, isItem: (item: unknown) => item is T, lab
 export function decodeStockUnitPage(value: unknown) { return decodePage(value, isStockUnit, 'inventory list') }
 export function decodeMovementPage(value: unknown) { return decodePage(value, isMovement, 'inventory movement list') }
 export function decodeMovement(value: unknown): InventoryMovement { if (!isMovement(value)) throw new Error('Invalid inventory adjustment response.'); return value }
+export function decodeInventoryRisk(value: unknown): InventoryRisk {
+  if (value === null || typeof value !== 'object') throw new Error('Invalid inventory risk response.')
+  const item = value as Record<string, unknown>
+  if (typeof item.stock_unit_id !== 'string' || typeof item.horizon_days !== 'number' || (typeof item.estimated_demand_units !== 'string' && item.estimated_demand_units !== null) || typeof item.risk_type !== 'string' || item.risk_probability !== null || (typeof item.days_of_cover !== 'number' && item.days_of_cover !== null) || (typeof item.projected_stockout_day !== 'number' && item.projected_stockout_day !== null) || !Array.isArray(item.unavailable_reasons) || item.unavailable_reasons.some(reason => typeof reason !== 'string') || item.model_source === null || typeof item.model_source !== 'object' || typeof item.uncertainty !== 'string') throw new Error('Invalid inventory risk response.')
+  return value as InventoryRisk
+}

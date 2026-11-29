@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from apps.inventory.models import InventoryMovement, StockUnit
 from apps.inventory.services import apply_stock_adjustment
+from apps.inventory.risk import build_inventory_risk_insight
 from core.api.pagination import StandardPagination
 from core.api.query import validate_query_parameters
 from core.permissions import scope_to_authorized_store
@@ -62,6 +63,17 @@ class InventoryMovementListView(APIView):
         return paginator.get_paginated_response(
             InventoryMovementSerializer(page, many=True).data
         )
+
+
+class InventoryRiskView(APIView):
+    """Human-review-only coverage insight with no inventory mutation route."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, stock_unit_id):
+        validate_query_parameters(request.query_params, set())
+        stock_unit = get_store_stock_unit_or_404(request.user, stock_unit_id)
+        return Response(build_inventory_risk_insight(store=stock_unit.store, stock_unit=stock_unit))
 
 
 class ManualStockAdjustmentView(APIView):

@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     InventoryListView,
     InventoryMovementListView,
+    InventoryRiskView,
     ManualStockAdjustmentView,
     OpeningBalanceView,
     StockUnitDetailView,
@@ -16,6 +17,7 @@ urlpatterns = [
         InventoryMovementListView.as_view(),
         name="inventory-movement-list",
     ),
+    path("<uuid:stock_unit_id>/risk/", InventoryRiskView.as_view(), name="inventory-risk"),
     path(
         "<uuid:stock_unit_id>/adjustments/",
         ManualStockAdjustmentView.as_view(),

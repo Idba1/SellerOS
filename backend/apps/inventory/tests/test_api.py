@@ -1,4 +1,5 @@
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.urls import reverse
 from rest_framework.authtoken.models import Token
@@ -198,6 +199,32 @@ class InventoryApiTests(APITestCase):
         self.stock_unit_b.refresh_from_db()
         self.assertEqual(self.stock_unit_b.quantity_on_hand, 7)
         self.assertFalse(self.stock_unit_b.movements.exists())
+
+    def test_inventory_risk_is_read_only_store_scoped_and_fails_safe(self):
+        self.authenticate(self.graph_a.owner)
+        before_quantity = self.stock_unit_a.quantity_on_hand
+
+        response = self.client.get(reverse("inventory-risk", args=[self.stock_unit_a.pk]))
+        foreign = self.client.get(reverse("inventory-risk", args=[self.stock_unit_b.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["stock_unit_id"], str(self.stock_unit_a.pk))
+        self.assertIsNone(response.data["risk_probability"])
+        self.assertEqual(response.data["model_source"]["live_model_state"], "disabled_pending_eligible_tenant_data_and_acceptance_gate")
+        self.assertEqual(foreign.status_code, 404)
+        self.stock_unit_a.refresh_from_db()
+        self.assertEqual(self.stock_unit_a.quantity_on_hand, before_quantity)
+
+    @patch("apps.inventory.risk.build_store_product_series", return_value=object())
+    @patch("apps.inventory.risk.forecast_product_demand", side_effect=RuntimeError("unavailable"))
+    def test_inventory_risk_model_failure_does_not_leak_or_write(self, _forecast, _series):
+        self.authenticate(self.graph_a.owner)
+
+        response = self.client.get(reverse("inventory-risk", args=[self.stock_unit_a.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("forecast_service_unavailable", response.data["unavailable_reasons"])
+        self.assertNotIn("RuntimeError", str(response.data))
 
     def test_query_and_authentication_rules_fail_closed(self):
         unauthenticated_response = self.client.get(reverse("inventory-list"))

@@ -194,6 +194,12 @@ The scenario request may additionally contain a `forecast_reference` with exactl
 
 When verified, `input_mode` is `forecast_assisted`; the response provides the forecast provenance, derived seven-day volume, editable assumed volume, manual baseline, and calculated comparison. Price and cost changes leave that volume fixed: SellerOS makes no demand, price-elasticity, conversion, or causal claim. An unavailable or stale verified reference produces `input_mode: "manual_fallback"` using the submitted manual volume and safe warning codes; a foreign product remains 404. Neither mode creates or changes any record.
 
+## SML-28 inventory risk insight
+
+`GET /api/v1/inventory/{stock_unit_id}/risk/` requires token authentication and resolves the stock unit within the authorized store. It is read-only and returns actual cached stock separately from read-only reconstructed-stock evidence, fixed seven-day horizon, nullable estimated demand/days-of-cover/stockout day, risk type, source identity, uncertainty and unavailable reason codes. `risk_probability` is always `null`; no deterministic flag is presented as a probability.
+
+Current tenant data lack verified inbound supply, supplier lead time, complete demand coverage and mature stockout labels. The response therefore reports unavailable evidence rather than assuming zero inbound supply or loading a live model. It never mutates stock, places an order, contacts a supplier, or triggers replenishment.
+
 ## Verification evidence
 
 Initial branch backend; pre-existing changes to docs/setup/environment.md and untracked postgresql.md were preserved. Inspected DRF handler/settings/tests and frontend tsconfig; no existing business contract or business routes found. New test views are not registered publicly.
