@@ -1,6 +1,6 @@
 # SellerOS LLM Safety and Provider Contract
 
-**Task:** SML-31  
+**Task:** SML-31
 **Status:** approved fail-closed synthetic-only contract; no live provider activation
 
 ## Runtime provider decision
