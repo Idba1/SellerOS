@@ -39,6 +39,7 @@ Status meanings: **working rule** is an already approved project boundary; **pro
 | ML-DR-11 | **[DECISION REQUIRED]:** approve scenario inputs, deterministic formula, demand-response assumption and disclosure. | Project owner and instructor/team reviewer | Current Scenario Simulator is unavailable; alternatives are deterministic what-if only or later forecast-assisted input. | Blocks SML-24 and SML-25. |
 | ML-DR-12 | **[DECISION REQUIRED]:** define stockout target, lead-time source, stock-snapshot history and treatment of censored demand. | Project owner and instructor/team reviewer | Current stock records/movements do not establish historical stockout labels. | Blocks SML-26 through SML-28. |
 | ML-DR-13 | **Approved, 29 November 2026:** SML-15 may compare synthetic, per-store repeat-purchase classifiers against a historical-rate baseline with train/validation-only tuning and a single final chronological holdout. | Project owner | Evaluation includes PR-AUC, ROC-AUC when defined, precision, recall, F1, Brier score, and calibration. Class imbalance controls and point-in-time/purged snapshots are mandatory. | No operational customer-targeting threshold, customer action, API, UI score, or production promotion is approved. |
+| ML-DR-14 | **Approved, 29 November 2026:** SML-16 may train synthetic, per-store 90-day inactivity-risk models using validation-derived diagnostic thresholds for research evaluation only. | Project owner | Compare rate/recency baselines, logistic regression and a bounded tree under chronological/purged cohorts; report classification, calibration, drift and error evidence. | Inactivity risk is not permanent churn. Operational targeting, outreach, pricing, restrictions, score API/UI and production promotion remain disabled. |
 
 ## 4. Proposed feature flags and release controls
 
@@ -109,7 +110,13 @@ Repeat-purchase research uses only SML-14 synthetic snapshots and trains each fi
 
 No cost-based seller-review threshold has been approved. A validation F1-maximizing diagnostic cutoff may appear solely with offline evaluation metrics; it must not be persisted, exposed, or used to target a customer. SML-11 governance permits only a non-persisted research manifest at this stage. The future customer artifact/API path remains blocked by ML-DR-07 qualification criteria and separate SML-17 approval.
 
-## 11. SML-01 verification record
+## 11. Approved SML-16 inactivity-risk research policy
+
+Inactivity-risk research predicts the approved 90-day no-eligible-purchase outcome from SML-14 snapshots. It is not permanent churn and never replaces the currently inactive rule-based segment. Each synthetic store is trained and evaluated separately. Research compares inactivity-rate and train-fitted recency baselines with class-balanced logistic and bounded-tree candidates; validation-only selection precedes a single final chronological holdout.
+
+The validation F1-maximizing cutoff is diagnostic evidence only. Evaluation must include PR-AUC, ROC-AUC where defined, precision, recall, F1, Brier score, calibration, period drift and a confusion matrix. Outputs explain feature associations rather than causes. No operational threshold, customer outreach, price/restriction action, API, UI score, binary artifact or production claim is approved.
+
+## 12. SML-01 verification record
 
 On 29 November 2026, the focused Django system check passed. The following isolated test command created and destroyed only the configured disposable PostgreSQL `test_...` database:
 
@@ -119,6 +126,6 @@ On 29 November 2026, the focused Django system check passed. The following isola
 
 Result: **21 tests passed**. The reviewed scope includes chronological forecast baseline behavior, forecast eligibility policy, sales aggregation, dashboard composition, product performance, and query-budget tests. No dataset was downloaded, no dependency was installed, no model was trained, no external provider was called, and no seller database record was changed.
 
-## 12. Next dependency
+## 13. Next dependency
 
 The next sequential task is **SML-02 — Build isolated synthetic historical sales dataset**. It may begin only after this register is reviewed and the team confirms the synthetic-research scope. SML-03, provider activation, public-data acquisition, live-model work, and any feature whose register item remains unresolved stay blocked.
