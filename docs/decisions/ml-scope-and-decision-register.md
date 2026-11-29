@@ -31,7 +31,7 @@ Status meanings: **working rule** is an already approved project boundary; **pro
 | ML-DR-03 | **[DECISION REQUIRED]:** authorize each public benchmark source, intended use, licence/terms review, local storage path and deletion policy. | Project owner plus instructor/team reviewer | Candidate sources in the ML master plan are UCI Online Retail II for customer research and M5 for demand research; both are research candidates, not current project data. | Blocks SML-03 acquisition and all benchmark-based training. |
 | ML-DR-04 | **Working safety constraint:** data retrieval, features, artifacts and inference must remain store-scoped. Shared/pool training is not approved. | Project owner plus security reviewer | Existing store permission model and test isolation; alternatives are per-store artifacts or pooled/de-identified research. | Any cross-store aggregation/training blocks until explicit approval and leakage controls exist. |
 | ML-DR-05 | **Working baseline contract:** product demand means daily delivered units for one store/product, next 7 days, under `forecast-v1-daily`. | Existing forecast contract owner; reviewer required for change | Forecast pipeline and eligibility policy; alternatives include weekly or aggregate forecasts. | Baseline may be tested only on eligible isolated data. It does not authorize SML-09 training or a user-facing API. |
-| ML-DR-06 | **[DECISION REQUIRED]:** define customer snapshot cutoff, repeat-purchase horizon, inactivity/churn definition, CLV outcome window and treatment of returns/cancellations. | Project owner and instructor/team reviewer | Existing rule segments are descriptive only; alternatives must use time-purged labels and no sensitive attributes. | Blocks SML-14 through SML-19 model training/integration. |
+| ML-DR-06 | **Approved, 29 November 2026:** customer snapshots use completed store-local cutoff day `T`, 365-day past-only purchase features, 30-day repeat target, 90-day inactivity-risk target, and 90-day fixed-horizon delivered-revenue target. | Project owner | Exact point-in-time `DELIVERED` status and delivery evidence required; cancelled/return-requested/returned/refunded excluded at the relevant cutoff. | Authorizes synthetic SML-14 labels. It does not authorize real customer ML, churn claims, or lifetime-value/profit claims. |
 | ML-DR-07 | **[DECISION REQUIRED]:** set ML acceptance thresholds, holdout policy, error metrics, calibration/fairness checks where applicable, and human-review criteria. | Project owner and instructor/team reviewer | Forecast baseline currently calculates MAE/RMSE on chronological folds but no release threshold exists. | No candidate model can be called qualified or promoted. |
 | ML-DR-08 | **Approved, 29 November 2026:** local synthetic-research artifacts use ignored `backend/var/ml-artifacts/`, signed JSON manifests and SHA-256 model hashes. Joblib is loaded only after trusted-path, HMAC, hash, provenance, expiry and compatibility verification. | Project owner | 30-day retention; explicit activation, rollback and deletion only; model binaries remain outside Git and web paths. | Authorizes SML-11 local research artifacts. It does not authorize a live API, production promotion or SML-36 registry release controls. |
 | ML-DR-09 | **[DECISION REQUIRED]:** approve data retention, telemetry fields, redaction, monitoring access and deletion schedule. | Project owner plus privacy reviewer | Existing policy permits minimized synthetic evidence only; alternatives must not retain raw messages or cross-store data. | Blocks production-like monitoring and long-lived ML logs. |
@@ -72,7 +72,13 @@ Aggregate sales means total delivered units for the next seven completed store-l
 
 Every product series is required for a complete bottom-up aggregate. Unknown coverage, any failed product eligibility gate, misaligned calendars, or an excluded product blocks the aggregate result; a partial sum is never labelled a store forecast. Synthetic research selection is not release qualification. ML-DR-07 still blocks a live aggregate model, artifact promotion, API route, or UI chart.
 
-## 8. Dependency graph and reuse boundary
+## 8. Approved SML-14 customer-label contract
+
+Features are reconstructed only from information available at the end of completed store-local day `T`. The research population contains customers with at least one eligible prior purchase. A purchase is a recorded delivery whose status as of the relevant cutoff is exactly `DELIVERED`; later status changes never alter earlier snapshot features. A 30-day repeat label is any eligible delivery in `(T, T+30]`. A 90-day inactivity-risk label is no eligible delivery in `(T, T+90]`. Fixed-horizon customer value is the already prepared delivered-revenue snapshot total in `(T, T+90]`; it is neither lifetime value nor profit.
+
+Feature coverage must include the prior 365 days and outcome coverage must include the complete future 90 days. Missing/reconstructed-unsafe status history, incomplete coverage, or censored future windows exclude the snapshot with a reason code. Split boundaries purge 90-day outcome overlap between train, validation, and test. Only synthetic research records with store/customer identifiers and delivery timing/value are accepted; no name, email, phone, address, or sensitive inference is included. Existing rule-based segmentation remains unchanged.
+
+## 9. Dependency graph and reuse boundary
 
 ```text
 SML-01
@@ -96,7 +102,7 @@ SML-11 + qualified artifacts -> SML-36 registry -> SML-37 monitoring -> SML-38 t
 
 Existing original-task work is reused rather than replaced: forecast eligibility/baseline work informs SML-07; deterministic sales/profit/inventory/customer services inform later feature builders; segmentation rules remain the current explainable implementation; Assistant and Advisor safety contracts inform SML-31 through SML-35. The original task IDs and their data/API contracts remain authoritative when they conflict with this proposed ML track.
 
-## 9. SML-01 verification record
+## 10. SML-01 verification record
 
 On 29 November 2026, the focused Django system check passed. The following isolated test command created and destroyed only the configured disposable PostgreSQL `test_...` database:
 
@@ -106,6 +112,6 @@ On 29 November 2026, the focused Django system check passed. The following isola
 
 Result: **21 tests passed**. The reviewed scope includes chronological forecast baseline behavior, forecast eligibility policy, sales aggregation, dashboard composition, product performance, and query-budget tests. No dataset was downloaded, no dependency was installed, no model was trained, no external provider was called, and no seller database record was changed.
 
-## 10. Next dependency
+## 11. Next dependency
 
 The next sequential task is **SML-02 — Build isolated synthetic historical sales dataset**. It may begin only after this register is reviewed and the team confirms the synthetic-research scope. SML-03, provider activation, public-data acquisition, live-model work, and any feature whose register item remains unresolved stay blocked.
