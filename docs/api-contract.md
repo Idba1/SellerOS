@@ -200,6 +200,12 @@ When verified, `input_mode` is `forecast_assisted`; the response provides the fo
 
 Current tenant data lack verified inbound supply, supplier lead time, complete demand coverage and mature stockout labels. The response therefore reports unavailable evidence rather than assuming zero inbound supply or loading a live model. It never mutates stock, places an order, contacts a supplier, or triggers replenishment.
 
+## SML-30 eligible product suggestions
+
+`GET /api/v1/products/suggestions/` requires token authentication and resolves the current store server-side. It accepts no query parameters, store selector, customer identifier, cart input, or mutation body. The response is read-only and returns only products from that authorized store.
+
+No qualified in-domain recommendation artifact is active. SellerOS therefore uses the explicit `delivered_product_popularity_baseline_v1` fallback only: active products with positive recorded stock are ranked by delivered units, then delivered-order count, then case-insensitive product name and UUID. It includes the evidence type/timestamp, rank, and availability; it returns an explicit unavailable state when eligible delivery evidence or eligible current catalogue candidates are missing. It is not a purchase-intent prediction, causal claim, customer message, cart modification, price/discount change, or automated action.
+
 ## Verification evidence
 
 Initial branch backend; pre-existing changes to docs/setup/environment.md and untracked postgresql.md were preserved. Inspected DRF handler/settings/tests and frontend tsconfig; no existing business contract or business routes found. New test views are not registered publicly.
