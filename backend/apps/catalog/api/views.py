@@ -14,6 +14,7 @@ from core.permissions import require_authorized_store, scope_to_authorized_store
 from apps.inventory.models import StockUnit
 
 from ..models import Product, ProductVariant
+from ..recommendations import build_product_suggestions
 from ..serializers import (
     ProductDetailSerializer,
     ProductSerializer,
@@ -95,6 +96,17 @@ class ProductListView(APIView):
             if not product.has_variants:
                 StockUnit.objects.create(store=store, product=product)
         return Response(ProductSerializer(product).data, status=201)
+
+
+class ProductSuggestionsView(APIView):
+    """Read-only seller-review suggestions using only the authorized store."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        validate_query_parameters(request.query_params, set())
+        store = require_authorized_store(request.user)
+        return Response(build_product_suggestions(store=store).as_dict())
 
 
 class ProductDetailView(APIView):

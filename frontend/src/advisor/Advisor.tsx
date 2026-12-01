@@ -1,5 +1,109 @@
+import { useState, type FormEvent, type ReactNode } from 'react'
+
+import { ApiClientError } from '../api/client'
+import { getApiClient } from '../api/config'
+import { getAuthSession } from '../auth/session'
 import { Badge, Card } from '../ui/primitives'
+import { decodeAdvisorSummary, type AdvisorSummary } from './api'
+
+function dateDaysAgo(days: number) {
+  const date = new Date()
+  date.setDate(date.getDate() - days)
+  return date.toISOString().slice(0, 10)
+}
+
+function errorMessage(error: unknown) {
+  if (error instanceof ApiClientError && error.isAuthError) return 'Your session is no longer authorized. Sign in again to continue.'
+  if (error instanceof ApiClientError && error.status === 404) return 'Finish store setup or select a product from your authorized store.'
+  if (error instanceof ApiClientError && error.kind === 'network') return 'SellerOS could not reach the service. Check your connection and try again.'
+  if (error instanceof Error && error.message.includes('VITE_API_BASE_URL')) return 'Advisor data is unavailable until the frontend API URL is configured.'
+  return 'SellerOS could not load advisor evidence for this period. Please try again.'
+}
 
 export function Advisor() {
-  return <><div className="advisor-hero"><div><p className="eyebrow">BUSINESS ADVISOR</p><h1>Evidence-backed advice</h1><p className="page-description">Plain-language summaries must remain linked to verified store metrics and their limits.</p></div><Badge tone="accent">Not connected</Badge></div><Card className="advisor-unavailable"><Badge>Unavailable</Badge><h2>Business Advisor is not available yet</h2><p>SellerOS has no approved public advisor API, so this workspace does not display generated advice, recommendations, or business claims.</p><div className="advisor-grid"><section><h3>Required evidence</h3><p>Authorized sales, profit, stock, and customer-service outputs for a declared period.</p></section><section><h3>Required response</h3><p>Metric sources, applicable dates, completeness warnings, and an abstention when evidence is insufficient.</p></section><section><h3>Not permitted</h3><p>Invented figures, unsupported causal claims, autonomous actions, or implied business outcomes.</p></section></div><a className="button" href="/analytics">View verified analytics</a></Card><Card className="advisor-note"><p className="eyebrow">IMPLEMENTATION DEPENDENCY</p><p>A future Advisor API must expose validated explanation text together with its source metrics and warnings. Until that contract exists, this screen intentionally has no prompt, model call, or sample advice.</p></Card></>
+  const signedIn = Boolean(getAuthSession())
+  const [startDate, setStartDate] = useState(() => dateDaysAgo(29))
+  const [endDate, setEndDate] = useState(() => dateDaysAgo(1))
+  const [summary, setSummary] = useState<AdvisorSummary | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const invalid = Boolean(startDate && endDate && startDate > endDate)
+
+  async function load() {
+    if (!signedIn || !startDate || !endDate || invalid) return
+    setLoading(true)
+    setError(null)
+    setSummary(null)
+    try {
+      const response = await getApiClient().request('advisor/summary/', {
+        query: { start_date: startDate, end_date: endDate },
+        decode: decodeAdvisorSummary,
+      })
+      setSummary(response ?? null)
+    } catch (requestError) {
+      setError(errorMessage(requestError))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void load()
+  }
+
+  return <>
+    <div className="advisor-hero">
+      <div>
+        <p className="eyebrow">BUSINESS ADVISOR</p>
+        <h1>Evidence-backed advisor</h1>
+        <p className="page-description">Read concise, seller-reviewable descriptions generated only from verified store metrics.</p>
+      </div>
+      <Badge tone="accent">Provider disabled</Badge>
+    </div>
+    {!signedIn ? <State title="Sign in to view advisor evidence" description="Advisor summaries are available only to an authenticated SellerOS account." action={<a className="button" href="/login">Go to sign in</a>} /> : <>
+      <Card className="advisor-policy">
+        <p className="eyebrow">GROUNDING BOUNDARY</p>
+        <h2>Deterministic, source-linked summaries</h2>
+        <p>This screen does not call an LLM. It does not forecast, recommend actions, or change data; it only renders approved templates from current authorized sales, profit, and stock evidence.</p>
+      </Card>
+      <form className="card advisor-controls" onSubmit={submit} noValidate>
+        <label>Start date<input className="input" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required /></label>
+        <label>End date<input className="input" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} aria-invalid={invalid || undefined} required /></label>
+        <button className="button" type="submit" disabled={loading || !startDate || !endDate || invalid}>{loading ? 'Loading…' : 'Load summary'}</button>
+      </form>
+      {invalid ? <p className="date-error" role="alert">Start date must be on or before end date.</p> : null}
+      {loading ? <State title="Loading advisor evidence" description="Retrieving authorized deterministic store metrics." loading /> : null}
+      {error ? <State title="Advisor evidence unavailable" description={error} action={<button className="button" onClick={() => void load()}>Retry</button>} /> : null}
+      {!loading && !error && !summary ? <State title="Choose a reporting period" description="Select inclusive store-local dates to view evidence-backed metric descriptions." /> : null}
+      {summary ? <AdvisorResult summary={summary} /> : null}
+    </>}
+  </>
+}
+
+function AdvisorResult({ summary }: { summary: AdvisorSummary }) {
+  const unavailable = summary.state === 'unavailable'
+  return <>
+    <Card className={`advisor-result${unavailable ? ' advisor-result-unavailable' : ''}`}>
+      <div className="section-heading"><div><p className="eyebrow">{unavailable ? 'UNAVAILABLE' : 'GROUNDED SUMMARY'}</p><h2>{unavailable ? 'Required evidence is unavailable' : 'Reviewed metric description'}</h2></div><Badge>{summary.provider_state === 'disabled' ? 'No provider call' : summary.provider_state}</Badge></div>
+      <p className="advisor-period">{summary.period.start_date} to {summary.period.end_date}{summary.period.store_timezone ? ` · ${summary.period.store_timezone}` : ''}</p>
+      {summary.explanation ? <p className="advisor-explanation">{summary.explanation}</p> : <p>No numeric advisor claim is shown because required deterministic evidence is unavailable.</p>}
+      <NoticeList title="Warnings" values={summary.warnings} />
+      <NoticeList title="Limitations" values={summary.limitations} />
+    </Card>
+    {summary.evidence.length > 0 ? <Card className="advisor-evidence">
+      <p className="eyebrow">TRACEABLE EVIDENCE</p>
+      <h2>Sources used</h2>
+      <ul>{summary.evidence.map((item) => <li key={`${item.source_endpoint}-${item.scope}`}><strong>{item.source_endpoint}</strong><span>{item.metric_fields.join(', ')}</span><span>{item.scope}{item.timezone ? ` · ${item.timezone}` : ''}</span></li>)}</ul>
+    </Card> : null}
+  </>
+}
+
+function NoticeList({ title, values }: { title: string; values: string[] }) {
+  if (values.length === 0) return null
+  return <section className="advisor-notices" aria-label={title}><h3>{title}</h3><ul>{values.map((value) => <li key={value}>{value}</li>)}</ul></section>
+}
+
+function State({ title, description, action, loading = false }: { title: string; description: string; action?: ReactNode; loading?: boolean }) {
+  return <Card className="products-state" aria-busy={loading || undefined}><span className={loading ? 'status-spinner' : 'products-state-mark'} aria-hidden="true">{loading ? '' : '□'}</span><h2>{title}</h2><p>{description}</p>{action ? <div>{action}</div> : null}</Card>
 }

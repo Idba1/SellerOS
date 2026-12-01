@@ -59,7 +59,7 @@ All transformations, feature selection and tuning use training periods only. Do 
 
 ## 6. Scenario candidates and assumptions
 
-**[DECISION REQUIRED] AC-07:** select supported variables (new selling price or discount), allowable range, order-level versus single-product scenario representation, historical baseline period/quantity, whether quantity is entered by the seller or derived from verified history, and exact cost/expense completeness contract. Preserve PLAN-03 order-level discount; do not silently invent production line-level discounts for the simulator.
+**Approved for SML-24:** the scenario simulator accepts seller-entered fixed volume, BDT selling price, unit cost, order-level discount, delivery cost and operating expense. It is stateless fixed-volume arithmetic with two-decimal rounding; it has no historical baseline, product selector, demand response, price elasticity, persistence, or automatic business action. A future product-specific or forecast-assisted scenario still requires a separate decision.
 
 Recommended candidate is fixed-quantity arithmetic with disclosed baseline. Changing price while holding quantity constant explores arithmetic sensitivity; it does not predict that sales volume stays constant. A demand-response model or elasticity coefficient is not approved and must not be inferred from correlation. A forecast-based baseline quantity requires the approved forecast gate and must carry its limitations into the scenario. Price/discount changes never mutate the product/order or send messages.
 

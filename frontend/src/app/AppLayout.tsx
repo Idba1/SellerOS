@@ -1,5 +1,8 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { routes } from './routes'
+import { logout } from '../auth/api'
+import { clearAuthSession, getAuthSession } from '../auth/session'
+import { getCurrentStore, isMissingStore } from '../stores/api'
 import { Badge } from '../ui/primitives'
 
 const groups = [
@@ -10,7 +13,77 @@ const groups = [
 function NavMark({ intelligence }: { intelligence: boolean }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6">{intelligence ? <path d="M4 19V13m8 6V5m8 14V9M2 21h20" /> : <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M4 10h16M10 10v10" /></>}</svg>
 }
+
+type ProfileSummary = {
+  name: string
+  workspace: string
+}
+
+function accountDisplayName(email: string): string {
+  return email.split('@')[0] || email
+}
+
+function useProfileSummary(): ProfileSummary {
+  const session = getAuthSession()
+  const [workspace, setWorkspace] = useState(() => session ? 'Loading workspace…' : 'Sign in required')
+
+  useEffect(() => {
+    if (!session) return
+
+    let active = true
+    getCurrentStore()
+      .then(store => {
+        if (active) setWorkspace(store?.name || 'Store setup required')
+      })
+      .catch(error => {
+        if (!active) return
+        setWorkspace(isMissingStore(error) ? 'Store setup required' : 'Workspace unavailable')
+      })
+
+    return () => { active = false }
+  }, [session?.account.id])
+
+  return {
+    name: session ? accountDisplayName(session.account.email) : 'Guest seller',
+    workspace,
+  }
+}
+
 export function AppLayout({ title, path, children }: { title: string; path?: string; children: ReactNode }) {
+  const profile = useProfileSummary()
+  const session = getAuthSession()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const avatarInitial = (profile.workspace === 'Loading workspace…' || profile.workspace === 'Store setup required' || profile.workspace === 'Workspace unavailable'
+    ? profile.name
+    : profile.workspace).trim().charAt(0).toUpperCase() || 'S'
+
+  useEffect(() => {
+    function closeOnOutsidePointer(event: MouseEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', closeOnOutsidePointer)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsidePointer)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [])
+
+  async function signOut() {
+    try {
+      await logout()
+    } catch {
+      // Clear this browser's session even when the service is unreachable.
+    } finally {
+      clearAuthSession()
+      window.location.assign('/login')
+    }
+  }
+
   return <div className="app-shell">
     <a className="skip-link" href="#main-content">Skip to main content</a>
     <aside className="sidebar" aria-label="SellerOS workspace">
@@ -28,7 +101,18 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
     <div className="app-body">
       <header className="topbar">
         <div><p className="breadcrumb">Workspace <span aria-hidden="true">/</span> {title}</p><p className="topbar-title">{title}</p></div>
-        <div className="profile" aria-label="Demo profile placeholder"><span className="avatar" aria-hidden="true">S</span><div><strong>Seller profile</strong><span>Demo workspace</span></div></div>
+        <div className="profile-menu" ref={menuRef}>
+          <button className="profile" type="button" aria-label="Open seller account menu" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>
+            <span className="avatar" aria-hidden="true">{avatarInitial}</span><span className="profile-copy"><strong>{profile.name}</strong><span>{profile.workspace}</span></span>
+          </button>
+          {menuOpen ? <div className="profile-popover" role="menu" aria-label="Seller account menu">
+            <div className="profile-menu-summary"><strong>{profile.name}</strong><span>{profile.workspace}</span></div>
+            {session ? <>
+              <a className="profile-menu-link" href="/settings" role="menuitem" onClick={() => setMenuOpen(false)}>Store settings</a>
+              <button className="profile-sign-out" type="button" role="menuitem" onClick={() => { void signOut() }}>Sign out</button>
+            </> : <a className="profile-menu-link" href="/login" role="menuitem" onClick={() => setMenuOpen(false)}>Sign in</a>}
+          </div> : null}
+        </div>
       </header>
       <main id="main-content" tabIndex={-1}>{children}</main>
       <footer className="app-footer">SellerOS <span aria-hidden="true">·</span> Social-commerce decision support</footer>

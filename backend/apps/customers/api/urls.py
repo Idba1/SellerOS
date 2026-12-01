@@ -2,10 +2,16 @@ from django.urls import path
 
 from apps.segmentation.api.views import CustomerSegmentView
 
+from .research_views import CustomerPredictionResearchDemoView
 from .views import CustomerDetailView, CustomerListView, CustomerPurchaseHistoryView
 
 urlpatterns = [
     path("", CustomerListView.as_view(), name="customer-list"),
+    path(
+        "ml-research/predictions/",
+        CustomerPredictionResearchDemoView.as_view(),
+        name="customer-prediction-research-demo",
+    ),
     path(
         "<uuid:customer_id>/purchase-history/",
         CustomerPurchaseHistoryView.as_view(),

@@ -3,7 +3,7 @@ import { ApiClientError } from '../api/client'
 import { getApiClient } from '../api/config'
 import { getAuthSession } from '../auth/session'
 import { Badge, Card } from '../ui/primitives'
-import { decodeProduct, decodeProductDetail, decodeProductPage, decodeProductVariant, type Product, type ProductDetail, type ProductPayload } from './api'
+import { decodeProduct, decodeProductDetail, decodeProductPage, decodeProductSuggestions, decodeProductVariant, type Product, type ProductDetail, type ProductPayload, type ProductSuggestions } from './api'
 
 const money = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const PAGE_SIZE = 20
@@ -32,6 +32,8 @@ export function Products() {
   const [detailsError, setDetailsError] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
   const [editing, setEditing] = useState<ProductDetail | null>(null)
+  const [suggestions, setSuggestions] = useState<ProductSuggestions | null>(null)
+  const [suggestionsError, setSuggestionsError] = useState<string | null>(null)
 
   async function loadProducts(nextFilters: Filters) {
     if (!hasSession) return
@@ -48,6 +50,13 @@ export function Products() {
   }
 
   useEffect(() => { void loadProducts(initialFilters) }, [])
+  useEffect(() => {
+    if (!hasSession) return
+    void (async () => {
+      try { setSuggestions(await getApiClient().request('products/suggestions/', { decode: decodeProductSuggestions }) ?? null) }
+      catch { setSuggestionsError('Suggestions are unavailable right now. Catalogue records remain available.') }
+    })()
+  }, [hasSession])
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -69,6 +78,7 @@ export function Products() {
       <form className="card product-controls" onSubmit={applyFilters}><label>Category<input className="input" type="search" value={categoryDraft} onChange={event => setCategoryDraft(event.target.value)} placeholder="Exact category name" /></label><label>Product status<select className="input" value={filters.isActive} onChange={event => setFilters(current => ({ ...current, isActive: event.target.value as Filters['isActive'] }))}><option value="all">All products</option><option value="true">Active</option><option value="false">Inactive</option></select></label><label>Sort by<select className="input" value={filters.ordering} onChange={event => setFilters(current => ({ ...current, ordering: event.target.value as Filters['ordering'] }))}><option value="name">Name: A–Z</option><option value="-name">Name: Z–A</option><option value="-created_at">Newest created</option><option value="created_at">Oldest created</option></select></label><button className="button" type="submit" disabled={loading}>{loading ? 'Loading…' : 'Apply filters'}</button><button className="button button-secondary" type="button" onClick={resetFilters} disabled={loading}>Reset</button></form>
       {showCreate ? <CreateProduct onCancel={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); void loadProducts(filters) }} /> : null}
       {editing ? <EditProduct product={editing} onCancel={() => setEditing(null)} onSaved={(product) => { setEditing(null); setSelected(product); void loadProducts(filters) }} /> : null}
+      <ProductSuggestionsCard data={suggestions} error={suggestionsError} onReview={(productId) => void openProduct(productId)} />
       {loading ? <ProductsState title="Loading products" description="Retrieving authorized catalogue records." loading /> : null}
       {error ? <ProductsState title="Unable to load products" description={error} action={<button className="button" onClick={() => void loadProducts(filters)}>Retry</button>} /> : null}
       {!loading && !error && total === 0 ? <ProductsState title="Your catalogue is empty" description="Create your first product to start maintaining product records." action={<button className="button" onClick={() => setShowCreate(true)}>Add product</button>} /> : null}
@@ -76,6 +86,13 @@ export function Products() {
       <Card className="product-contract-note"><p className="eyebrow">CATALOGUE SCOPE</p><p>Category filtering is an exact match as defined by the API. Product stock and low-stock state are not included in product records; use the inventory workspace for approved stock data.</p><a className="text-link" href="/inventory">Open inventory <span aria-hidden="true">→</span></a></Card>
     </>}
   </>
+}
+
+function ProductSuggestionsCard({ data, error, onReview }: { data: ProductSuggestions | null; error: string | null; onReview: (productId: string) => void }) {
+  if (error) return <Card className="product-suggestions"><p className="eyebrow">SELLER REVIEW</p><h2>Product suggestions unavailable</h2><p>{error}</p></Card>
+  if (!data) return <Card className="product-suggestions" aria-busy="true"><p className="eyebrow">SELLER REVIEW</p><h2>Loading eligible suggestions</h2><p>Checking delivered-order evidence and current catalogue availability.</p></Card>
+  if (data.result_state === 'unavailable') return <Card className="product-suggestions"><p className="eyebrow">SELLER REVIEW</p><h2>Suggestions need more eligible evidence</h2><p>No active, in-stock catalogue match could be ranked from delivered-order history. Nothing is inferred from browsing, carts, or synthetic research data.</p></Card>
+  return <Card className="product-suggestions"><div className="section-heading"><div><p className="eyebrow">SELLER REVIEW · FALLBACK RANKING</p><h2>Eligible product suggestions</h2><p>Delivered-product popularity only; it is not a purchase-intent prediction or causal recommendation.</p></div><Badge>{data.suggestions.length} eligible</Badge></div><ol className="product-suggestion-list">{data.suggestions.map(item => <li key={item.product_id}><div><strong>{item.product_name}</strong><span>Rank {item.rank} · {item.delivered_units} delivered units across {item.delivered_order_count} orders · In stock</span></div><button className="table-action" type="button" onClick={() => onReview(item.product_id)}>Review</button></li>)}</ol><p className="product-suggestion-footnote">Evidence through {data.evidence_as_of ? new Date(data.evidence_as_of).toLocaleDateString('en-BD') : 'an unknown date'}. No qualified in-domain ML artifact is active.</p></Card>
 }
 
 function CreateProduct({ onCancel, onCreated }: { onCancel: () => void; onCreated: () => void }) {

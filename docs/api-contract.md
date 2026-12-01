@@ -1,6 +1,6 @@
 # SellerOS API conventions — BACKEND-05
 
-10 October 2026, updated for AUTH-01. This contract defines transport conventions, not business fields/endpoints. Existing public `/health/` and `/ready/` retain their separate probe payloads. AUTH-01 registers only account registration, token login, and current-account validation routes; no product or order route exists. Existing direct-success and error-envelope behavior is preserved.
+10 October 2026, updated for authentication and password recovery. This contract defines transport conventions, not business fields/endpoints. Existing public `/health/` and `/ready/` retain their separate probe payloads. Existing direct-success and error-envelope behavior is preserved.
 
 ## Version and naming
 
@@ -11,6 +11,12 @@ Future business APIs use `/api/v1/`, trailing slash, lowercase plural resource n
 `POST /api/v1/auth/register/` and `POST /api/v1/auth/login/` are public JSON-only endpoints. Successful responses directly return `{"account":{"id":"<opaque UUID>","email":"..."},"token":"<opaque bearer token>"}` with 201 or 200 respectively. `GET /api/v1/auth/me/` requires `Authorization: Token <token>` and directly returns `{"id":"<opaque UUID>","email":"..."}`. These endpoints do not create stores or confer store access.
 
 Auth validation errors use the established envelope. Duplicate registration is 400/`validation_error`; unknown email, wrong password, and inactive account are 401/`authentication_failed` with the same generic detail; missing token on `/me/` is 401/`not_authenticated`. AUTH-01's IP/cache-backed limits are registration 3/hour and login 5/minute; see [authentication setup](setup/authentication.md) for validation and token-lifecycle boundaries.
+
+`POST /api/v1/auth/password-reset/` is public and accepts `{"email":"..."}`. It always returns 202 with `{"detail":"If an active account matches this email, a reset link has been sent."}` after valid email syntax, whether or not the account exists. This prevents account enumeration. It is throttled to 3/hour. For a matching active account, the server sends a time-limited Django-signed link to the configured `/reset-password` frontend URL. In local development, that link is printed to the backend terminal; approved production deployment must configure SMTP through environment variables.
+
+`POST /api/v1/auth/password-reset/confirm/` is public and accepts exactly `{"uid":"...","token":"...","password":"..."}`. A valid active account, unexpired token, and password satisfying the existing password validators return 200 with a confirmation detail. The update invalidates the link through the changed password hash and revokes all existing API tokens for that account. Invalid, expired, replayed, or inactive-account links return 400/`validation_error` without revealing account details.
+
+`POST /api/v1/auth/logout/` requires `Authorization: Token <token>` and returns 204 with no body. It revokes the current account's SellerOS API token; the frontend also clears its browser-tab session and returns to sign-in. Missing or revoked tokens return 401/`not_authenticated`.
 
 ## AUTH-02 store-profile route
 
@@ -154,7 +160,57 @@ The envelope applies to DRF-handled exceptions only. Resolver 404, middleware er
 
 ## Frontend consumption and business boundaries
 
-`frontend/src/api/types.ts` contains prefix, pagination/query and recursive error-detail types. `contract-examples.ts` checks list/validation/permission/not-found examples with TypeScript satisfies; it is not loaded into the shell or an API client. Actual network validation and query building belong to FRONTEND-02. Future dates/decimal-money serialization need explicit resource contracts; currency/rounding, financial timestamps, return rules and forecast/scenario thresholds remain [DECISION REQUIRED] in earlier planning records. No numeric money/ID/date type is silently imposed on business models.
+`frontend/src/api/types.ts` contains prefix, pagination/query and recursive error-detail types. `contract-examples.ts` checks list/validation/permission/not-found examples with TypeScript satisfies; it is not loaded into the shell or an API client. Actual network validation and query building belong to FRONTEND-02. Future dates/decimal-money serialization need explicit resource contracts; financial timestamps, return rules and forecast thresholds remain [DECISION REQUIRED] in earlier planning records. SML-24 separately approves its fixed-volume BDT scenario inputs and rounding. No numeric money/ID/date type is silently imposed on business models.
+
+## SML-12 product-demand forecast
+
+`GET /api/v1/forecasts/products/{product_id}/?as_of=YYYY-MM-DD` requires token authentication and resolves the store solely from the authenticated account. `product_id` is looked up through the scoped catalogue queryset, so a missing or foreign ID returns the standard 404 envelope. The route accepts exactly one required `as_of` query parameter. It must be an ISO date for a completed store-local day before today; current/future dates, malformed/missing values, repeats, and unknown parameters return 400/`validation_error`.
+
+The direct response contains `product_id`, `as_of`, fixed `horizon_days: 7`, observed-history start/end/coverage metadata, `eligibility`, `model` provenance, nullable `interval`, warnings, source, and estimates. It returns no number for unknown/incomplete coverage, ineligible history, unavailable artifacts, or a disabled baseline. Existing order rows do not establish complete demand coverage: absent order records are never treated as zero demand. Synthetic-trained ML artifacts are research-only and always reported unavailable for seller requests.
+
+The only numeric response currently allowed is the already approved deterministic `forecast-v1-daily` baseline, and only after the server has complete history, passed its existing eligibility gate, and an operator explicitly enables `FORECAST_BASELINE_API_ENABLED`. It is not an ML artifact, confidence interval, recommendation, stock adjustment, or automated business action.
+
+## SML-17 synthetic customer-prediction research demonstration
+
+`GET /api/v1/customers/ml-research/predictions/` requires token authentication and resolves the current owner/active-staff store server-side. It accepts no query parameters, customer ID, store selector, artifact ID, feature vector, date, or mutation payload. An unauthenticated caller receives 401; unknown query parameters receive 400. The server never reads a customer profile, order, segment, contact field, or another store record for this route.
+
+When the separately scoped `CUSTOMER_PREDICTION_RESEARCH_DEMO_ENABLED` flag is enabled, the route trains approved synthetic per-store research methods in memory and returns generic fictional subjects. Each score provides numeric probability, `synthetic_research_estimate` probability type, horizon (30-day repeat purchase or 90-day inactivity risk), model/baseline identity, and `research_unqualified` state. The top-level response declares `synthetic_research` provenance, fixed-fixture freshness/as-of metadata, in-memory/not-persisted artifact state, eligibility, and limitations. It explicitly states that output is not seller customer data, not live-qualified/calibrated for seller use, and cannot trigger targeting or outreach.
+
+The same synthetic response also contains an `estimated_90_day_revenue` field. It is an actual nonnegative in-memory SML-18 prediction or retained baseline result, represented as a two-decimal BDT string with fixed 90-day horizon, target definition `estimated_90_day_eligible_delivered_revenue`, model identity, and `research_unqualified` state. It is never labelled lifetime value, profit, margin, actual historical spend, or a seller-customer prediction.
+
+The response may include `rfm_clustering` synthetic research evidence: neutral exploratory A–D labels, selected K-Means k, original-scale profiles, cluster counts, silhouette, Davies–Bouldin and seed/temporal stability. Assignments concern only fictional fixture subjects and are stable only within the response's model version. They do not replace `segment-v1`, describe real customers, or authorize customer actions.
+
+`CUSTOMER_PREDICTION_ENABLED` remains false: this route does not expose live customer scores. If the research-demo flag is off, it returns 503/`customer_prediction_research_demo_disabled` with no customer data. Larger noisy approved datasets, independent evaluation, signed generic customer artifacts, calibration and ML-DR-07 release qualification are required before live inference.
+
+## SML-24 deterministic what-if scenario
+
+`POST /api/v1/analytics/scenario/` requires token authentication and resolves an authorized store server-side. It accepts no store selector and creates, updates, or deletes no record. The JSON body requires nonnegative finite `price_bdt`, `unit_cost_bdt`, and `volume`; optional nonnegative `discount_bdt`, `delivery_cost_bdt`, and `operating_expense_bdt` default to zero. Discount may not exceed `price_bdt * volume`.
+
+The response is always `state: "hypothetical"`, with two-decimal BDT `revenue_bdt = price × volume − discount`, `cost_bdt = unit_cost × volume + delivery_cost + operating_expense`, and `estimated_profit_bdt = revenue − cost`. It is fixed-volume sensitivity arithmetic—not a demand forecast, actual result, accounting statement, persistence operation, or automated action.
+
+## SML-25 forecast-assisted scenario input
+
+The scenario request may additionally contain a `forecast_reference` with exactly `product_id`, `as_of`, `policy_version: "forecast-v1-daily"`, and `horizon_days: 7`; it may contain an optional nonnegative `forecast_volume_override`. The server resolves the product only within the authorized store, checks the completed local `as_of` date, requires the exact policy and horizon, and accepts only a fresh (at most seven days old), eligible, available deterministic-baseline response. It never accepts a client-supplied estimate, artifact, model path, or store selector.
+
+When verified, `input_mode` is `forecast_assisted`; the response provides the forecast provenance, derived seven-day volume, editable assumed volume, manual baseline, and calculated comparison. Price and cost changes leave that volume fixed: SellerOS makes no demand, price-elasticity, conversion, or causal claim. An unavailable or stale verified reference produces `input_mode: "manual_fallback"` using the submitted manual volume and safe warning codes; a foreign product remains 404. Neither mode creates or changes any record.
+
+## SML-28 inventory risk insight
+
+`GET /api/v1/inventory/{stock_unit_id}/risk/` requires token authentication and resolves the stock unit within the authorized store. It is read-only and returns actual cached stock separately from read-only reconstructed-stock evidence, fixed seven-day horizon, nullable estimated demand/days-of-cover/stockout day, risk type, source identity, uncertainty and unavailable reason codes. `risk_probability` is always `null`; no deterministic flag is presented as a probability.
+
+Current tenant data lack verified inbound supply, supplier lead time, complete demand coverage and mature stockout labels. The response therefore reports unavailable evidence rather than assuming zero inbound supply or loading a live model. It never mutates stock, places an order, contacts a supplier, or triggers replenishment.
+
+## SML-30 eligible product suggestions
+
+`GET /api/v1/products/suggestions/` requires token authentication and resolves the current store server-side. It accepts no query parameters, store selector, customer identifier, cart input, or mutation body. The response is read-only and returns only products from that authorized store.
+
+No qualified in-domain recommendation artifact is active. SellerOS therefore uses the explicit `delivered_product_popularity_baseline_v1` fallback only: active products with positive recorded stock are ranked by delivered units, then delivered-order count, then case-insensitive product name and UUID. It includes the evidence type/timestamp, rank, and availability; it returns an explicit unavailable state when eligible delivery evidence or eligible current catalogue candidates are missing. It is not a purchase-intent prediction, causal claim, customer message, cart modification, price/discount change, or automated action.
+
+## SML-34 deterministic Business Advisor
+
+`GET /api/v1/advisor/summary/?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD[&product_id=UUID]` requires token authentication and derives the one authorized store from the requester. It accepts no store selector, customer identifier, free-text request, model selector, forecast input, or mutation. `start_date` and `end_date` are required inclusive store-local dates subject to the existing profit-period validation; `product_id`, when present, must be a same-store UUID or returns the standard indistinguishable 404 response.
+
+The route reuses the verified sales, profit, product-performance, and inventory services and returns `state`, fixed `method: deterministic_evidence_templates_v1`, `provider_state: disabled`, the requested period, nullable explanation, evidence sources/fields/scopes, warnings, and limitations. It calls no provider or LLM. The response may describe base delivered sales, an optional product delivery snapshot, estimated-profit completeness, and current configured-threshold stock state only. It does not produce a forecast, recommendation, ranking, causal explanation, customer-specific claim, mutation, or autonomous action. If required deterministic evidence cannot be obtained, it returns an `unavailable` body with no numeric advisor claim and no provider diagnostic.
 
 ## Verification evidence
 

@@ -27,6 +27,17 @@ export type ProductVariant = ProductDetail['variants'][number]
 
 export type ProductPayload = Pick<Product, 'name' | 'category' | 'selling_price' | 'unit_cost' | 'has_variants' | 'is_active'>
 
+export type ProductSuggestions = {
+  result_state: 'available' | 'unavailable'
+  method: string
+  model_state: string
+  evidence_type: string
+  evidence_as_of: string | null
+  suggestions: Array<{ product_id: string; product_name: string; category: string | null; rank: number; delivered_units: number; delivered_order_count: number; availability: 'in_stock' }>
+  limitations: string[]
+  unavailable_reason: string | null
+}
+
 function isProduct(value: unknown): value is Product {
   return value !== null && typeof value === 'object'
     && 'id' in value && typeof value.id === 'string'
@@ -78,4 +89,26 @@ export function decodeProductPage(value: unknown): PaginatedResponse<Product> {
     throw new Error('Invalid products list response.')
   }
   return value as PaginatedResponse<Product>
+}
+
+export function decodeProductSuggestions(value: unknown): ProductSuggestions {
+  if (value === null || typeof value !== 'object'
+    || !('result_state' in value) || (value.result_state !== 'available' && value.result_state !== 'unavailable')
+    || !('method' in value) || typeof value.method !== 'string'
+    || !('model_state' in value) || typeof value.model_state !== 'string'
+    || !('evidence_type' in value) || typeof value.evidence_type !== 'string'
+    || !('evidence_as_of' in value) || (typeof value.evidence_as_of !== 'string' && value.evidence_as_of !== null)
+    || !('suggestions' in value) || !Array.isArray(value.suggestions)
+    || !value.suggestions.every(row => row !== null && typeof row === 'object'
+      && 'product_id' in row && typeof row.product_id === 'string'
+      && 'product_name' in row && typeof row.product_name === 'string'
+      && 'rank' in row && typeof row.rank === 'number'
+      && 'delivered_units' in row && typeof row.delivered_units === 'number'
+      && 'delivered_order_count' in row && typeof row.delivered_order_count === 'number'
+      && 'availability' in row && row.availability === 'in_stock')
+    || !('limitations' in value) || !Array.isArray(value.limitations) || !value.limitations.every(item => typeof item === 'string')
+    || !('unavailable_reason' in value) || (typeof value.unavailable_reason !== 'string' && value.unavailable_reason !== null)) {
+    throw new Error('Invalid product suggestions response.')
+  }
+  return value as ProductSuggestions
 }

@@ -14,7 +14,11 @@ from apps.advisor.context import (
     AdvisorSalesContext,
 )
 from apps.advisor.schemas import validate_advisor_output
-from apps.advisor.service import build_advisor_selection_prompt, generate_advisor_response
+from apps.advisor.service import (
+    build_advisor_selection_prompt,
+    generate_advisor_response,
+    generate_deterministic_advisor_response,
+)
 from apps.ai.providers.adapter import ProviderTransportError
 from apps.ai.providers.configuration import LLMProviderPolicy
 from apps.inventory.services import StockThresholdSummary
@@ -160,6 +164,15 @@ class AdvisorGenerationAndValidationTests(SimpleTestCase):
         self.assertEqual(failure_result.state, "unavailable")
         self.assertEqual(failure_result.warnings, ("provider_unavailable",))
         self.assertNotIn(secret, str(failure_result))
+
+    def test_deterministic_public_summary_never_uses_a_provider(self):
+        result = generate_deterministic_advisor_response(self.context)
+
+        self.assertEqual(result.state, "explanation")
+        self.assertIn("BDT 2090.00", result.explanation)
+        self.assertIn("BDT 125.00", result.explanation)
+        self.assertEqual(len(result.evidence), 4)
+        self.assertNotIn("forecast", result.explanation.casefold())
 
     def test_prompt_contains_metrics_but_not_customer_identifiers(self):
         prompt = build_advisor_selection_prompt(self.context)

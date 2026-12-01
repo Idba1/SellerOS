@@ -20,6 +20,21 @@ from .retrieval import ProductStockFact, retrieve_relevant_product_stock_facts
 
 _EMAIL_PATTERN = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b", re.IGNORECASE)
 _BANGLADESH_PHONE_PATTERN = re.compile(r"(?<!\w)(?:\+?88)?01[3-9]\d{8}(?!\w)")
+_INTERNATIONAL_PHONE_PATTERN = re.compile(
+    r"(?<![\w+])(?:\+?\d[\d\s().-]{6,}\d)(?!\w)"
+)
+_NAMED_ID_PATTERN = re.compile(
+    r"\b(?:order|invoice|customer|account|national\s*id|nid|passport)\s*"
+    r"(?:id|number|no\.?)?\s*[:#-]\s*[a-z0-9][a-z0-9-]{3,}\b",
+    re.IGNORECASE,
+)
+_ADDRESS_LABEL_PATTERN = re.compile(
+    r"(?:\baddress|ঠিকানা)\s*[:=-]\s*[^\n.!?]{3,180}", re.IGNORECASE
+)
+_NAME_DECLARATION_PATTERN = re.compile(
+    r"\b(?:My\s+name\s+is|I\s+am|I['’]m|[Nn]ame|নাম)\s*[:=-]?\s*"
+    r"[A-Z][a-z]{1,40}(?:\s+[A-Z][a-z]{1,40}){0,2}\b"
+)
 
 
 @dataclass(frozen=True)
@@ -85,13 +100,37 @@ def build_assistant_reply_context(
 
 
 def _redact_contact_identifiers(message: str) -> tuple[str, bool]:
-    """Remove common email and Bangladesh phone values without claiming completeness."""
+    """Redact high-confidence free-text identifiers before any future transfer.
+
+    This is defence in depth, not a claim that arbitrary free text is fully
+    anonymized. A future external-provider path remains blocked unless its
+    separate privacy-transfer review approves an additional transfer gate.
+    """
 
     redacted_message, email_count = _EMAIL_PATTERN.subn("[email removed]", message)
-    redacted_message, phone_count = _BANGLADESH_PHONE_PATTERN.subn(
+    redacted_message, bangladesh_phone_count = _BANGLADESH_PHONE_PATTERN.subn(
         "[phone removed]", redacted_message
     )
-    return redacted_message, bool(email_count or phone_count)
+    redacted_message, international_phone_count = _INTERNATIONAL_PHONE_PATTERN.subn(
+        "[phone removed]", redacted_message
+    )
+    redacted_message, identifier_count = _NAMED_ID_PATTERN.subn(
+        "[identifier removed]", redacted_message
+    )
+    redacted_message, address_count = _ADDRESS_LABEL_PATTERN.subn(
+        "[address removed]", redacted_message
+    )
+    redacted_message, name_count = _NAME_DECLARATION_PATTERN.subn(
+        "[name removed]", redacted_message
+    )
+    return redacted_message, bool(
+        email_count
+        or bangladesh_phone_count
+        or international_phone_count
+        or identifier_count
+        or address_count
+        or name_count
+    )
 
 
 def _build_context_fact(fact: ProductStockFact) -> AssistantContextFact:

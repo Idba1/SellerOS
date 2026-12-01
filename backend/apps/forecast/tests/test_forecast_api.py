@@ -1,0 +1,87 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from apps.catalog.models import Product
+from apps.forecast.core import DailyDemandPoint, DailyDemandSeries
+from tests.factories import FactoryContext, create_store_graph
+
+
+class ProductForecastApiTests(TestCase):
+    def setUp(self):
+        self.graph = create_store_graph(FactoryContext(namespace="forecast-api-owner"))
+        self.foreign = create_store_graph(FactoryContext(namespace="forecast-api-foreign"))
+        self.product = Product.objects.create(store=self.graph.store, name="Forecast API product", selling_price=10)
+        self.foreign_product = Product.objects.create(store=self.foreign.store, name="Foreign forecast product", selling_price=10)
+        self.client = APIClient()
+        self.client.force_authenticate(self.graph.owner)
+        self.as_of = timezone.localdate(timezone=timezone.get_current_timezone()) - timedelta(days=1)
+
+    def path(self, product_id=None, as_of=None):
+        identifier = product_id or self.product.pk
+        return f"/api/v1/forecasts/products/{identifier}/?as_of={(as_of or self.as_of).isoformat()}"
+
+    def synthetic_series(self, count=70, coverage_complete=True):
+        start = self.as_of - timedelta(days=count - 1)
+        return DailyDemandSeries(
+            store_id=self.graph.store.pk,
+            product_id=self.product.pk,
+            start_date=start,
+            end_date=self.as_of,
+            points=tuple(DailyDemandPoint(start + timedelta(days=index), (index % 5) + 1) for index in range(count)),
+            coverage_complete=coverage_complete,
+            duplicate_delivery_order_count=0,
+            return_affected_order_count=0,
+        )
+
+    @override_settings(FORECAST_BASELINE_API_ENABLED=True)
+    @patch("apps.forecast.api.views.build_store_product_series")
+    def test_eligible_isolated_synthetic_history_returns_baseline_response(self, builder):
+        builder.return_value = self.synthetic_series()
+
+        response = self.client.get(self.path())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["result_state"], "available")
+        self.assertEqual(response.data["source"]["kind"], "deterministic_baseline")
+        self.assertEqual(len(response.data["estimates"]), 7)
+        self.assertTrue(response.data["eligibility"]["eligible"])
+        self.assertEqual(response.data["model"]["ml_artifact_state"], "unavailable_synthetic_research_only")
+
+    def test_real_order_ledger_coverage_remains_unknown_and_returns_no_numbers(self):
+        response = self.client.get(self.path())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["result_state"], "unavailable")
+        self.assertEqual(response.data["estimates"], [])
+        self.assertEqual(response.data["observed_history"]["coverage_state"], "unknown")
+
+    def test_unauthenticated_and_cross_store_product_requests_disclose_no_forecast(self):
+        anonymous = APIClient().get(self.path())
+        foreign = self.client.get(self.path(product_id=self.foreign_product.pk))
+
+        self.assertEqual(anonymous.status_code, 401)
+        self.assertEqual(foreign.status_code, 404)
+
+    def test_invalid_future_and_repeated_as_of_are_validation_errors(self):
+        future = self.client.get(self.path(as_of=self.as_of + timedelta(days=3)))
+        missing = self.client.get(f"/api/v1/forecasts/products/{self.product.pk}/")
+        repeated = self.client.get(f"/api/v1/forecasts/products/{self.product.pk}/?as_of={self.as_of.isoformat()}&as_of={self.as_of.isoformat()}")
+
+        self.assertEqual(future.status_code, 400)
+        self.assertEqual(missing.status_code, 400)
+        self.assertEqual(repeated.status_code, 400)
+
+    @patch("apps.forecast.api.views.build_store_product_series")
+    def test_insufficient_history_and_disabled_baseline_return_unavailable(self, builder):
+        builder.return_value = self.synthetic_series(count=10)
+
+        response = self.client.get(self.path())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["result_state"], "unavailable")
+        self.assertEqual(response.data["estimates"], [])
+        self.assertIn("fewer_than_56_complete_days", response.data["eligibility"]["reasons"])
