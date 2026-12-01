@@ -1,0 +1,21 @@
+
+public class BankLogin {
+    public static void main(String[] args) {
+
+        String username = "admin";
+        String password = "admin123";
+
+        String inputUser = "admin";
+        String inputPass = "admin123";
+
+        if (inputUser.equals(username) &&
+            inputPass.equals(password)) {
+
+            System.out.println("Login Successful");
+        } else {
+            System.out.println("Login Failed");
+        }
+
+        System.out.println("Password: " + password);
+    }
+}
