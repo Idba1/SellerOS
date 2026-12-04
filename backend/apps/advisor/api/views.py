@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 
 from apps.advisor.context import AdvisorContextError, build_advisor_context
 from apps.advisor.service import generate_deterministic_advisor_response
+from apps.advisor.recommendations import build_advisor_recommendations
 from apps.analytics.services.sales import SalesAggregationError
 from apps.profit.api.periods import parse_profit_period
 from apps.profit.services.order_profit import OrderProfitCalculationError
@@ -78,6 +79,7 @@ class AdvisorSummaryView(APIView):
                     "No LLM or external provider generated this summary.",
                     "This is a seller-reviewable metric description, not a recommendation, forecast, or autonomous action.",
                 ],
+                "recommendations": build_advisor_recommendations(context),
             }
         )
 

@@ -17,6 +17,7 @@ export type AdvisorSummary = {
   evidence: AdvisorEvidence[]
   warnings: string[]
   limitations: string[]
+  recommendations?: Array<{ title: string; category: string; priority: string; finding: string; metrics: Record<string, string | number>; suggested_action: string; evidence_source: string; limitation: string; href: string }>
 }
 
 function isStringList(value: unknown): value is string[] {

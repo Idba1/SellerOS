@@ -91,6 +91,7 @@ function AdvisorResult({ summary }: { summary: AdvisorSummary }) {
       <NoticeList title="Warnings" values={summary.warnings} />
       <NoticeList title="Limitations" values={summary.limitations} />
     </Card>
+    {summary.recommendations?.length ? <section className="advisor-recommendations" aria-label="Seller-reviewable recommendations"><div className="section-heading"><div><p className="eyebrow">ACTIONABLE REVIEW</p><h2>Recommendations from verified evidence</h2></div><Badge tone="accent">No automatic actions</Badge></div><div className="advisor-recommendation-grid">{summary.recommendations.map(item => <Card className="advisor-recommendation" key={`${item.category}-${item.title}`}><div className="advisor-recommendation-top"><Badge>{item.category}</Badge><span className={`advisor-priority advisor-priority-${item.priority}`}>{item.priority}</span></div><h3>{item.title}</h3><p><strong>Finding:</strong> {item.finding}</p><p><strong>Suggested review:</strong> {item.suggested_action}</p><p className="advisor-recommendation-meta">Source: {item.evidence_source}. {item.limitation}</p><a className="text-link" href={item.href}>Review details <span aria-hidden="true">→</span></a></Card>)}</div></section> : null}
     {summary.evidence.length > 0 ? <Card className="advisor-evidence">
       <p className="eyebrow">TRACEABLE EVIDENCE</p>
       <h2>Sources used</h2>
