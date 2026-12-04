@@ -196,6 +196,14 @@ These are read-only projections; stock quantity remains ledger-backed and can on
 | `currency_code` | `char(3)` / `CharField` | required; default `BDT` | Immutable BDT snapshot for this order. |
 | `order_discount` | `numeric(12,2)` / `DecimalField` | required; default `0.00` | BDT; `>= 0.00` and `<=` sum of line gross before transition from `DRAFT`. |
 | `seller_delivery_cost` | `numeric(12,2)` / `DecimalField` | nullable; default `NULL` | BDT; when recorded, `>= 0.00`. `NULL` is unknown and differs from explicit `0.00`. |
+| `order_channel` | `varchar(32)` / `CharField` | required; default `NOT_RECORDED` | Bounded seller-entered source channel: `FACEBOOK`, `INSTAGRAM`, `WHATSAPP`, `MARKETPLACE`, `OTHER`, or `NOT_RECORDED`. |
+| `external_order_reference` | `varchar(80)` / `CharField` | optional; default blank | Seller-entered non-sensitive marketplace/order reference; no remote lookup. |
+| `order_internal_note` | `varchar(500)` / `CharField` | optional; default blank | Plain-text operational note; no secrets or payment credentials. |
+| `courier_name` | `varchar(80)` / `CharField` | optional; default blank | Manual courier label; no courier integration. |
+| `tracking_reference` | `varchar(80)` / `CharField` | optional; default blank | Manual tracking label; no automatic shipment update. |
+| `payment_method` | `varchar(32)` / `CharField` | required; default `NOT_RECORDED` | Manual metadata only: cash on delivery, bank transfer, mobile wallet, other, or not recorded. |
+| `payment_status` | `varchar(24)` / `CharField` | required; default `NOT_RECORDED` | Seller-entered `UNPAID`, `PAID`, or `NOT_RECORDED`; partial/refunded states are deferred until a recorded policy exists and this is not gateway verified. |
+| `payment_reference` | `varchar(120)` / `CharField` | optional; default blank | Manual non-secret reference; never a card number, credential, or gateway token. |
 | `confirmed_at` | `timestamptz` / `DateTimeField` | nullable; default `NULL` | First successful confirmation time; immutable once set. |
 | `delivered_at` | `timestamptz` / `DateTimeField` | nullable; default `NULL` | Original delivery time; never overwritten by later return/refund handling. |
 | `cancelled_at` | `timestamptz` / `DateTimeField` | nullable; default `NULL` | Set once for an allowed cancellation. |
@@ -205,7 +213,7 @@ These are read-only projections; stock quantity remains ledger-backed and can on
 | `created_at` | `timestamptz` / `DateTimeField` | required; server-set | Draft creation time. |
 | `updated_at` | `timestamptz` / `DateTimeField` | required; server-set | UTC latest allowed update/transition time. |
 
-**Constraints:** status transition validation follows the approved lifecycle; a confirmed-or-later order has one or more items; all related catalogue/customer/movement rows must be same-store. No payment status, payment amount, customer-paid delivery charge, tax calculation, or gateway reference is stored. Order gross/net totals are derived from item snapshots and `order_discount`, not separately writable fields.
+**Constraints:** status transition validation follows the approved lifecycle; a confirmed-or-later order has one or more items; all related catalogue/customer/movement rows must be same-store. Payment fields are informational seller metadata and never authorize a charge, refund, or status transition. No payment amount, customer-paid delivery charge, tax calculation, or gateway credential is stored. Order gross/net totals are derived from item snapshots and `order_discount`, not separately writable fields.
 
 **Delete policy:** no ordinary physical deletion after confirmation. A draft may be deleted only before it has an inventory movement; no confirmation/history cascade is allowed.
 

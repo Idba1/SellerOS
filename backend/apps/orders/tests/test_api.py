@@ -100,6 +100,24 @@ class OrderReadApiTests(APITestCase):
         self.assertNotIn("store", row)
         self.assertNotIn(str(self.foreign.pk), str(response.data))
 
+    def test_list_search_matches_customer_or_external_reference(self):
+        self.pending.external_order_reference = "MARKET-1001"
+        self.pending.save(update_fields={"external_order_reference"})
+        self.authenticate(self.graph_a.owner)
+
+        customer_response = self.client.get(f"{self.list_url}?search=Buyer A")
+        reference_response = self.client.get(f"{self.list_url}?search=MARKET-1001")
+
+        self.assertEqual(customer_response.status_code, 200)
+        self.assertEqual(customer_response.data["count"], 2)
+        self.assertEqual(
+            {row["id"] for row in customer_response.data["results"]},
+            {str(self.pending.pk), str(self.delivered.pk)},
+        )
+        self.assertEqual(reference_response.status_code, 200)
+        self.assertEqual(reference_response.data["count"], 1)
+        self.assertEqual(reference_response.data["results"][0]["id"], str(self.pending.pk))
+
     def test_active_staff_can_read_same_store_detail_with_item_snapshots(self):
         self.authenticate(self.graph_a.staff)
 
@@ -157,12 +175,20 @@ class OrderReadApiTests(APITestCase):
                 "customer_id": str(self.customer_a.pk),
                 "items": [{"product_id": str(self.product_a.pk), "quantity": 2}],
                 "order_discount": "5.00",
+                "order_channel": SalesOrder.Channel.WHATSAPP,
+                "payment_method": SalesOrder.PaymentMethod.CASH_ON_DELIVERY,
+                "payment_status": SalesOrder.PaymentStatus.PAID,
+                "external_order_reference": " DEMO-ORDER-1 ",
             },
             format="json",
         )
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["status"], SalesOrder.Status.CONFIRMED)
+        self.assertEqual(response.data["order_channel"], SalesOrder.Channel.WHATSAPP)
+        self.assertEqual(response.data["payment_method"], SalesOrder.PaymentMethod.CASH_ON_DELIVERY)
+        self.assertEqual(response.data["payment_status"], SalesOrder.PaymentStatus.PAID)
+        self.assertEqual(response.data["external_order_reference"], "DEMO-ORDER-1")
         self.assertEqual(response.data["items"][0]["quantity"], 2)
         stock = StockUnit.objects.get(store=self.graph_a.store, product=self.product_a)
         self.assertEqual(stock.quantity_on_hand, 1)

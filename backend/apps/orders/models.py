@@ -26,6 +26,26 @@ class SalesOrder(UUIDTimeStampedModel):
         RETURNED = "RETURNED", "Returned"
         REFUNDED = "REFUNDED", "Refunded"
 
+    class Channel(models.TextChoices):
+        FACEBOOK = "FACEBOOK", "Facebook"
+        INSTAGRAM = "INSTAGRAM", "Instagram"
+        WHATSAPP = "WHATSAPP", "WhatsApp"
+        MARKETPLACE = "MARKETPLACE", "Marketplace"
+        OTHER = "OTHER", "Other"
+        NOT_RECORDED = "NOT_RECORDED", "Not recorded"
+
+    class PaymentMethod(models.TextChoices):
+        CASH_ON_DELIVERY = "CASH_ON_DELIVERY", "Cash on delivery"
+        BANK_TRANSFER = "BANK_TRANSFER", "Bank transfer"
+        MOBILE_WALLET = "MOBILE_WALLET", "Mobile wallet"
+        OTHER = "OTHER", "Other"
+        NOT_RECORDED = "NOT_RECORDED", "Not recorded"
+
+    class PaymentStatus(models.TextChoices):
+        UNPAID = "UNPAID", "Unpaid"
+        PAID = "PAID", "Paid"
+        NOT_RECORDED = "NOT_RECORDED", "Not recorded"
+
     store = models.ForeignKey(
         Store,
         on_delete=models.PROTECT,
@@ -55,6 +75,24 @@ class SalesOrder(UUIDTimeStampedModel):
         default=None,
         validators=[MinValueValidator(Decimal("0.00"))],
     )
+    order_channel = models.CharField(
+        max_length=32, choices=Channel.choices, default=Channel.NOT_RECORDED
+    )
+    external_order_reference = models.CharField(max_length=80, blank=True, default="")
+    order_internal_note = models.CharField(max_length=500, blank=True, default="")
+    courier_name = models.CharField(max_length=80, blank=True, default="")
+    tracking_reference = models.CharField(max_length=80, blank=True, default="")
+    payment_method = models.CharField(
+        max_length=32,
+        choices=PaymentMethod.choices,
+        default=PaymentMethod.NOT_RECORDED,
+    )
+    payment_status = models.CharField(
+        max_length=24,
+        choices=PaymentStatus.choices,
+        default=PaymentStatus.NOT_RECORDED,
+    )
+    payment_reference = models.CharField(max_length=120, blank=True, default="")
     confirmed_at = models.DateTimeField(null=True, blank=True, default=None)
     delivered_at = models.DateTimeField(null=True, blank=True, default=None)
     cancelled_at = models.DateTimeField(null=True, blank=True, default=None)
@@ -86,8 +124,30 @@ class SalesOrder(UUIDTimeStampedModel):
         super().clean()
         if isinstance(self.currency_code, str):
             self.currency_code = self.currency_code.strip().upper()
+        for field in (
+            "external_order_reference",
+            "order_internal_note",
+            "courier_name",
+            "tracking_reference",
+            "payment_reference",
+        ):
+            value = getattr(self, field, "")
+            if isinstance(value, str):
+                setattr(self, field, value.strip())
+        if isinstance(self.order_channel, str):
+            self.order_channel = self.order_channel.strip().upper() or self.Channel.NOT_RECORDED
+        if isinstance(self.payment_method, str):
+            self.payment_method = self.payment_method.strip().upper() or self.PaymentMethod.NOT_RECORDED
+        if isinstance(self.payment_status, str):
+            self.payment_status = self.payment_status.strip().upper() or self.PaymentStatus.NOT_RECORDED
         if self.currency_code != "BDT":
             raise ValidationError({"currency_code": "SellerOS uses BDT in this prototype."})
+        if self.order_channel not in self.Channel.values:
+            raise ValidationError({"order_channel": "Choose a supported order channel."})
+        if self.payment_method not in self.PaymentMethod.values:
+            raise ValidationError({"payment_method": "Choose a supported payment method."})
+        if self.payment_status not in self.PaymentStatus.values:
+            raise ValidationError({"payment_status": "Choose a supported payment status."})
         if (
             self.customer_id
             and self.store_id

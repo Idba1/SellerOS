@@ -56,6 +56,26 @@ class OrderCreateSerializer(StrictPayloadSerializer):
         default=None,
         min_value=Decimal("0.00"),
     )
+    order_channel = serializers.ChoiceField(
+        choices=SalesOrder.Channel.choices,
+        required=False,
+        default=SalesOrder.Channel.NOT_RECORDED,
+    )
+    external_order_reference = serializers.CharField(max_length=80, required=False, allow_blank=True, default="")
+    order_internal_note = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    courier_name = serializers.CharField(max_length=80, required=False, allow_blank=True, default="")
+    tracking_reference = serializers.CharField(max_length=80, required=False, allow_blank=True, default="")
+    payment_method = serializers.ChoiceField(
+        choices=SalesOrder.PaymentMethod.choices,
+        required=False,
+        default=SalesOrder.PaymentMethod.NOT_RECORDED,
+    )
+    payment_status = serializers.ChoiceField(
+        choices=SalesOrder.PaymentStatus.choices,
+        required=False,
+        default=SalesOrder.PaymentStatus.NOT_RECORDED,
+    )
+    payment_reference = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
 
     def validate(self, attrs):
         store = self.context.get("store")

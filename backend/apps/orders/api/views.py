@@ -2,6 +2,7 @@
 from datetime import date
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Q
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
@@ -24,7 +25,7 @@ from .serializers import (
 )
 
 
-ORDER_LIST_QUERY_PARAMETERS = {"status", "created_from", "created_to", "page", "page_size"}
+ORDER_LIST_QUERY_PARAMETERS = {"status", "created_from", "created_to", "search", "page", "page_size"}
 ORDER_STATUSES = {choice for choice, _ in SalesOrder.Status.choices}
 
 
@@ -62,6 +63,16 @@ class OrderListView(APIView):
             orders = orders.filter(created_at__date__gte=start_date)
         if end_date:
             orders = orders.filter(created_at__date__lte=end_date)
+        search = request.query_params.get("search")
+        if search is not None:
+            search = search.strip()
+            if not search:
+                raise ValidationError({"search": ["Use a non-blank search term."]})
+            orders = orders.filter(
+                Q(customer__display_name__icontains=search)
+                | Q(external_order_reference__icontains=search)
+                | Q(id__icontains=search)
+            )
         orders = orders.order_by("-created_at", "-id")
 
         paginator = StandardPagination()

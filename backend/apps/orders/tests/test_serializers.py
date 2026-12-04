@@ -83,6 +83,32 @@ class OrderCreateSerializerTests(TestCase):
             first.discount_allocation + second.discount_allocation, Decimal("10.00")
         )
 
+    def test_optional_operational_metadata_is_normalized_and_persisted(self):
+        payload = self.valid_payload() | {
+            "order_channel": SalesOrder.Channel.INSTAGRAM,
+            "external_order_reference": "  IG-1001  ",
+            "order_internal_note": "  Call before dispatch  ",
+            "courier_name": "  Synthetic Courier  ",
+            "tracking_reference": "  TRACK-001  ",
+            "payment_method": SalesOrder.PaymentMethod.MOBILE_WALLET,
+            "payment_status": SalesOrder.PaymentStatus.PAID,
+            "payment_reference": "  DEMO-PAY-001  ",
+        }
+
+        serializer = self.serializer(payload)
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        order = serializer.save()
+
+        self.assertEqual(order.order_channel, SalesOrder.Channel.INSTAGRAM)
+        self.assertEqual(order.external_order_reference, "IG-1001")
+        self.assertEqual(order.order_internal_note, "Call before dispatch")
+        self.assertEqual(order.courier_name, "Synthetic Courier")
+        self.assertEqual(order.tracking_reference, "TRACK-001")
+        self.assertEqual(order.payment_method, SalesOrder.PaymentMethod.MOBILE_WALLET)
+        self.assertEqual(order.payment_status, SalesOrder.PaymentStatus.PAID)
+        self.assertEqual(order.payment_reference, "DEMO-PAY-001")
+
     def test_foreign_and_inactive_references_are_rejected(self):
         inactive_product = Product.objects.create(
             store=self.graph_a.store,
