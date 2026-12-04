@@ -170,9 +170,9 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
           <a className="mobile-brand" href="/">SellerOS</a>
           <div><p className="breadcrumb">Workspace <span aria-hidden="true">/</span> {title}</p><p className="topbar-title">{title}</p></div>
         </div>
-        <div className="topbar-actions"><a className="notification-bell" href="/notifications" aria-label={unreadCount ? `${unreadCount} unread notifications` : 'Notifications'}><span aria-hidden="true">♧</span>{unreadCount > 0 ? <b>{unreadCount > 99 ? '99+' : unreadCount}</b> : null}</a><div className="profile-menu" ref={menuRef}>
+        <div className="topbar-actions"><a className="notification-bell" href="/notifications" aria-label={unreadCount ? `${unreadCount} unread notifications` : 'Notifications'}><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadCount > 0 ? <b>{unreadCount > 99 ? '99+' : unreadCount}</b> : null}</a><div className="profile-menu" ref={menuRef}>
           <button ref={profileButtonRef} className="profile" type="button" aria-label="Open seller account menu" aria-haspopup="menu" aria-controls="seller-account-menu" aria-expanded={menuOpen} onClick={() => menuOpen ? setMenuOpen(false) : openProfileMenu()}>
-            <span className="avatar" aria-hidden="true">{avatarInitial}</span><span className="profile-copy"><strong>{profile.name}</strong><span>{profile.workspace}</span></span>
+            <span className="avatar" aria-hidden="true">{avatarInitial}</span><span className="profile-copy"><strong>{profile.name}</strong><span>{profile.workspace}</span></span><svg className="profile-caret" aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m4 6 4 4 4-4" /></svg>
           </button>
           {menuOpen ? <div id="seller-account-menu" className="profile-popover" role="menu" aria-label="Seller account menu">
             <div className="profile-menu-summary"><strong>{profile.name}</strong><span>{profile.workspace}</span></div>
