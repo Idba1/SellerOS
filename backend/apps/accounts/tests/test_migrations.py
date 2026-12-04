@@ -17,14 +17,18 @@ class AccountsMigrationSmokeTests(TransactionTestCase):
             return connection.introspection.get_constraints(cursor, "accounts_store")
 
     def test_currency_constraint_rolls_back_and_reapplies(self):
-        self.migrate_to(("accounts", "0001_initial"))
-        self.assertNotIn("accounts_store_currency_bdt", self.store_constraints())
+        try:
+            self.migrate_to(("accounts", "0001_initial"))
+            self.assertNotIn("accounts_store_currency_bdt", self.store_constraints())
 
-        self.migrate_to(("accounts", "0002_store_currency_bdt"))
-        self.assertIn("accounts_store_currency_bdt", self.store_constraints())
+            self.migrate_to(("accounts", "0002_store_currency_bdt"))
+            self.assertIn("accounts_store_currency_bdt", self.store_constraints())
 
-        self.migrate_to(("accounts", "0001_initial"))
-        self.assertNotIn("accounts_store_currency_bdt", self.store_constraints())
+            self.migrate_to(("accounts", "0001_initial"))
+            self.assertNotIn("accounts_store_currency_bdt", self.store_constraints())
 
-        self.migrate_to(("accounts", "0002_store_currency_bdt"))
-        self.assertIn("accounts_store_currency_bdt", self.store_constraints())
+            self.migrate_to(("accounts", "0002_store_currency_bdt"))
+            self.assertIn("accounts_store_currency_bdt", self.store_constraints())
+        finally:
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes())
