@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Badge, Card } from '../ui/primitives'
 import { getApiClient } from '../api/config'
+import { decodeProductPage, type Product } from '../products/api'
 
 type ScenarioResult = {
   revenue_bdt: string
@@ -40,6 +41,8 @@ function completedLocalDate() {
 }
 
 export function Simulator() {
+  const [products, setProducts] = useState<Product[]>([])
+  const [productsLoading, setProductsLoading] = useState(false)
   const [values, setValues] = useState({
     price_bdt: '100',
     unit_cost_bdt: '40',
@@ -54,10 +57,22 @@ export function Simulator() {
   const [forecastProductId, setForecastProductId] = useState('')
   const [forecastAsOf, setForecastAsOf] = useState(completedLocalDate)
   const [forecastVolumeOverride, setForecastVolumeOverride] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    setProductsLoading(true)
+    getApiClient().request('products/', { query: { page: 1, page_size: 100, is_active: 'true', ordering: 'name' }, decode: decodeProductPage })
+      .then(page => setProducts(page?.results ?? []))
+      .catch(() => setProducts([]))
+      .finally(() => setProductsLoading(false))
+  }, [])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     setError('')
+    if (useForecast && !forecastProductId) { setError('Choose an authorized product before using forecast-assisted mode.'); return }
+    if (!Object.values(values).every(value => Number.isFinite(Number(value)) && Number(value) >= 0)) { setError('Enter finite, nonnegative values for every scenario input.'); return }
+    setSubmitting(true)
     try {
       const response = await getApiClient().request('analytics/scenario/', {
         method: 'POST',
@@ -79,7 +94,7 @@ export function Simulator() {
     } catch {
       setResult(null)
       setError('Enter finite, nonnegative values and a valid forecast reference for your authorized store.')
-    }
+    } finally { setSubmitting(false) }
   }
 
   return <>
@@ -103,12 +118,12 @@ export function Simulator() {
           <legend><label><input type="checkbox" checked={useForecast} onChange={event => setUseForecast(event.target.checked)} /> Use an eligible seven-day demand forecast</label></legend>
           <p>SellerOS validates the product, forecast version, seven-day horizon, freshness, and eligibility. It falls back to manual volume when no approved estimate is available.</p>
           {useForecast ? <div className="simulator-forecast-fields">
-            <label>Forecast product ID<input className="input" value={forecastProductId} onChange={event => setForecastProductId(event.target.value)} placeholder="Product UUID" required /></label>
+            <label>Forecast product<select className="input" value={forecastProductId} onChange={event => setForecastProductId(event.target.value)} disabled={productsLoading || products.length === 0} required><option value="">{productsLoading ? 'Loading products…' : products.length ? 'Choose product' : 'No active products'}</option>{products.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>
             <label>Forecast as-of date<input className="input" type="date" value={forecastAsOf} onChange={event => setForecastAsOf(event.target.value)} required /></label>
             <label>Optional volume override<input className="input" type="number" min="0" step="0.01" inputMode="decimal" value={forecastVolumeOverride} onChange={event => setForecastVolumeOverride(event.target.value)} placeholder="Use derived forecast volume" /></label>
           </div> : null}
         </fieldset>
-        <button className="button" type="submit">Calculate scenario</button>
+        <button className="button" type="submit" disabled={submitting || (useForecast && !forecastProductId)}>{submitting ? 'Calculating…' : 'Calculate scenario'}</button>
       </form>
       {error ? <p role="alert">{error}</p> : null}
       {result ? <section aria-live="polite" className="simulator-result">
