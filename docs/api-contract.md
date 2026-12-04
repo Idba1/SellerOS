@@ -1,6 +1,6 @@
-# SellerOS API conventions — BACKEND-05
+# SellerOS API conventions — BACKEND-05 / OPS-02
 
-10 October 2026, updated for authentication and password recovery. This contract defines transport conventions, not business fields/endpoints. Existing public `/health/` and `/ready/` retain their separate probe payloads. Existing direct-success and error-envelope behavior is preserved.
+10 October 2026, updated for authentication, password recovery, and owner/store profile metadata. This contract defines transport conventions and the approved account/store fields. Existing public `/health/` and `/ready/` retain their separate probe payloads. Existing direct-success and error-envelope behavior is preserved.
 
 ## Version and naming
 
@@ -8,7 +8,7 @@ Future business APIs use `/api/v1/`, trailing slash, lowercase plural resource n
 
 ## AUTH-01 authentication routes
 
-`POST /api/v1/auth/register/` and `POST /api/v1/auth/login/` are public JSON-only endpoints. Successful responses directly return `{"account":{"id":"<opaque UUID>","email":"..."},"token":"<opaque bearer token>"}` with 201 or 200 respectively. `GET /api/v1/auth/me/` requires `Authorization: Token <token>` and directly returns `{"id":"<opaque UUID>","email":"..."}`. These endpoints do not create stores or confer store access.
+`POST /api/v1/auth/register/` and `POST /api/v1/auth/login/` are public JSON-only endpoints. Registration accepts optional `display_name` (120 chars) and `contact_phone` (normalized local or +880 form); login keeps the existing email/password payload. Successful responses directly return `{"account":{"id":"<opaque UUID>","email":"...","display_name":"...","contact_phone":"..."},"token":"<opaque bearer token>"}` with 201 or 200 respectively. `GET /api/v1/auth/me/` requires `Authorization: Token <token>` and returns the same account profile. `PATCH /api/v1/auth/me/` allows only `display_name` and `contact_phone`; email identity, password, role, store and token fields are read-only. These endpoints do not create stores or confer store access.
 
 Auth validation errors use the established envelope. Duplicate registration is 400/`validation_error`; unknown email, wrong password, and inactive account are 401/`authentication_failed` with the same generic detail; missing token on `/me/` is 401/`not_authenticated`. AUTH-01's IP/cache-backed limits are registration 3/hour and login 5/minute; see [authentication setup](setup/authentication.md) for validation and token-lifecycle boundaries.
 
@@ -20,7 +20,7 @@ Auth validation errors use the established envelope. Duplicate registration is 4
 
 ## AUTH-02 store-profile route
 
-`POST` and `GET /api/v1/stores/current/` use the authenticated token context rather than a client-supplied store or owner ID. `POST` accepts only `name` and optional IANA `timezone`, then creates the first store for an eligible account and returns 201 with `{"id":"<opaque UUID>","name":"...","timezone":"...","currency_code":"BDT"}`. `GET` returns that same restricted profile for an owner or active staff member. It has no update operation in AUTH-02.
+`POST` and `GET /api/v1/stores/current/` use the authenticated token context rather than a client-supplied store or owner ID. `POST` accepts required `name`, optional IANA `timezone`, and optional `business_category`, `primary_channel`, `business_contact_email`, `business_contact_phone`, and plain-text `description`. The first store for an eligible account returns 201 with the same fields plus fixed `currency_code: "BDT"`. `GET` returns that restricted profile for an owner or active staff member. `PATCH /api/v1/stores/current/` allows only the owner to edit name and the optional business metadata; timezone, currency, owner, membership and client-selected store fields remain read-only. Staff receive 403 for the PATCH while retaining GET access.
 
 An owner cannot create a second store (400/`validation_error`); any staff membership prevents store creation (403/`permission_denied`), including an inactive/revoked one. Accounts without a permitted store and revoked staff receive 404/`not_found` from read. Unsupported payload fields, including `owner_id` and `currency_code`, receive 400/`validation_error` rather than being silently ignored. See [store profile setup](setup/store-profile.md).
 

@@ -3,7 +3,7 @@ import type { ErrorDetails } from '../api/types'
 import type { AuthSession } from './session'
 
 type AuthPayload = {
-  account: { id: string; email: string }
+  account: { id: string; email: string; display_name?: string; contact_phone?: string }
   token: string
 }
 
@@ -17,13 +17,14 @@ function decodeAuthPayload(value: unknown): AuthPayload {
     || typeof value.token !== 'string' || value.token.length === 0) {
     throw new Error('Invalid authentication response.')
   }
-  return { account: { id: account.id, email: account.email }, token: value.token }
+  const accountRecord = account as Record<string, unknown>
+  return { account: { id: account.id, email: account.email, display_name: typeof accountRecord.display_name === 'string' ? accountRecord.display_name : '', contact_phone: typeof accountRecord.contact_phone === 'string' ? accountRecord.contact_phone : '' }, token: value.token }
 }
 
-async function authenticate(path: 'auth/login/' | 'auth/register/', email: string, password: string): Promise<AuthSession> {
+async function authenticate(path: 'auth/login/' | 'auth/register/', email: string, password: string, profile?: { display_name?: string; contact_phone?: string }): Promise<AuthSession> {
   const response = await getApiClient().request(path, {
     method: 'POST',
-    body: { email, password },
+    body: { email, password, ...(profile ?? {}) },
     decode: decodeAuthPayload,
   })
   if (!response) throw new Error('Authentication response was empty.')
@@ -34,8 +35,16 @@ export function login(email: string, password: string): Promise<AuthSession> {
   return authenticate('auth/login/', email, password)
 }
 
-export function register(email: string, password: string): Promise<AuthSession> {
-  return authenticate('auth/register/', email, password)
+export function register(email: string, password: string, profile?: { display_name?: string; contact_phone?: string }): Promise<AuthSession> {
+  return authenticate('auth/register/', email, password, profile)
+}
+
+export function updateAccount(profile: { display_name?: string; contact_phone?: string }): Promise<{ id: string; email: string; display_name: string; contact_phone: string } | undefined> {
+  return getApiClient().request('auth/me/', { method: 'PATCH', body: profile, decode: value => {
+    if (!value || typeof value !== 'object' || !('id' in value) || !('email' in value) || !('display_name' in value) || !('contact_phone' in value)) throw new Error('Invalid account profile response.')
+    if (typeof value.id !== 'string' || typeof value.email !== 'string' || typeof value.display_name !== 'string' || typeof value.contact_phone !== 'string') throw new Error('Invalid account profile response.')
+    return { id: value.id, email: value.email, display_name: value.display_name, contact_phone: value.contact_phone }
+  } })
 }
 
 export async function logout(): Promise<void> {

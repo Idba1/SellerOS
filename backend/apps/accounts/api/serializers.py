@@ -20,13 +20,28 @@ _INVALID_CREDENTIALS_MESSAGE = "Unable to log in with provided credentials."
 class AccountSerializer(serializers.ModelSerializer):
     class Meta:
         model = Account
-        fields = ("id", "email")
+        fields = ("id", "email", "display_name", "contact_phone")
         read_only_fields = fields
+
+
+class AccountProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Account
+        fields = ("id", "email", "display_name", "contact_phone")
+        read_only_fields = ("id", "email")
+
+    def validate_display_name(self, value):
+        return value.strip()
+
+    def validate_contact_phone(self, value):
+        return value.strip()
 
 
 class RegistrationSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=254)
     password = serializers.CharField(write_only=True, trim_whitespace=False)
+    display_name = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    contact_phone = serializers.CharField(max_length=32, required=False, allow_blank=True)
 
     def validate_email(self, value):
         email = Account.objects.normalize_email(value)
@@ -40,6 +55,12 @@ class RegistrationSerializer(serializers.Serializer):
         except DjangoValidationError as error:
             raise serializers.ValidationError(error.messages) from error
         return value
+
+    def validate_display_name(self, value):
+        return value.strip()
+
+    def validate_contact_phone(self, value):
+        return value.strip()
 
     def create(self, validated_data):
         try:

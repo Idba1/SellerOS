@@ -3,6 +3,8 @@ const SESSION_STORAGE_KEY = 'selleros.auth.session.v1'
 export type AuthenticatedAccount = {
   id: string
   email: string
+  display_name?: string
+  contact_phone?: string
 }
 
 export type AuthSession = {
@@ -17,6 +19,8 @@ function isAccount(value: unknown): value is AuthenticatedAccount {
     && typeof value.id === 'string'
     && 'email' in value
     && typeof value.email === 'string'
+    && (!('display_name' in value) || typeof value.display_name === 'string')
+    && (!('contact_phone' in value) || typeof value.contact_phone === 'string')
 }
 
 function isSession(value: unknown): value is AuthSession {

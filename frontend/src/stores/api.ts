@@ -7,6 +7,11 @@ export type StoreProfile = {
   name: string
   timezone: string
   currency_code: 'BDT'
+  business_category: string
+  primary_channel: string
+  business_contact_email: string
+  business_contact_phone: string
+  description: string
 }
 
 function decodeStoreProfile(value: unknown): StoreProfile {
@@ -17,15 +22,27 @@ function decodeStoreProfile(value: unknown): StoreProfile {
     || !('currency_code' in value) || value.currency_code !== 'BDT') {
     throw new Error('Invalid store profile response.')
   }
-  return { id: value.id, name: value.name, timezone: value.timezone, currency_code: value.currency_code }
+  const record = value as Record<string, unknown>
+  return {
+    id: value.id, name: value.name, timezone: value.timezone, currency_code: value.currency_code,
+    business_category: typeof record.business_category === 'string' ? record.business_category : '',
+    primary_channel: typeof record.primary_channel === 'string' ? record.primary_channel : 'NOT_RECORDED',
+    business_contact_email: typeof record.business_contact_email === 'string' ? record.business_contact_email : '',
+    business_contact_phone: typeof record.business_contact_phone === 'string' ? record.business_contact_phone : '',
+    description: typeof record.description === 'string' ? record.description : '',
+  }
 }
 
 export function getCurrentStore(): Promise<StoreProfile | undefined> {
   return getApiClient().request('stores/current/', { decode: decodeStoreProfile })
 }
 
-export function createStore(input: { name: string; timezone: string }): Promise<StoreProfile | undefined> {
+export function createStore(input: { name: string; timezone: string; business_category?: string; primary_channel?: string; business_contact_email?: string; business_contact_phone?: string; description?: string }): Promise<StoreProfile | undefined> {
   return getApiClient().request('stores/current/', { method: 'POST', body: input, decode: decodeStoreProfile })
+}
+
+export function updateStore(input: Partial<Pick<StoreProfile, 'name' | 'business_category' | 'primary_channel' | 'business_contact_email' | 'business_contact_phone' | 'description'>>): Promise<StoreProfile | undefined> {
+  return getApiClient().request('stores/current/', { method: 'PATCH', body: input, decode: decodeStoreProfile })
 }
 
 export function isMissingStore(error: unknown): boolean {

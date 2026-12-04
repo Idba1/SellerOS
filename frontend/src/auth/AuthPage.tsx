@@ -29,6 +29,8 @@ function AuthFrame({ children }: { children: React.ReactNode }) {
 
 function passwordError(password: string): string | undefined {
   if (password.length === 0) return 'Enter your password.'
+  if (password.length < 12) return 'Use at least 12 characters.'
+  if (/^\d+$/.test(password)) return 'Use letters or symbols with your password.'
   return undefined
 }
 
@@ -36,23 +38,28 @@ export function AuthenticationPage({ mode: initialMode = 'login' }: { mode?: Aut
   const toast = useToast()
   const [mode, setMode] = useState<AuthMode>(initialMode)
   const [email, setEmail] = useState('')
+  const [displayName, setDisplayName] = useState('')
+  const [contactPhone, setContactPhone] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [attempted, setAttempted] = useState(false)
   const checkedEmailError = !email.trim() ? 'Enter your email address.' : !/^\S+@\S+\.\S+$/.test(email) ? 'Enter a valid email address.' : undefined
-  const checkedPasswordError = passwordError(password)
+  const checkedPasswordError = mode === 'register' ? passwordError(password) : password.length === 0 ? 'Enter your password.' : undefined
+  const checkedConfirmationError = mode === 'register' && passwordConfirmation !== password ? 'Passwords do not match.' : undefined
   const emailError = attempted ? checkedEmailError : undefined
   const localPasswordError = attempted ? checkedPasswordError : undefined
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setAttempted(true)
-    if (checkedEmailError || checkedPasswordError) return
+    if (checkedEmailError || checkedPasswordError || checkedConfirmationError) return
     setLoading(true)
     setSubmitError(null)
     try {
-      const session = mode === 'login' ? await login(email, password) : await register(email, password)
+      const session = mode === 'login' ? await login(email, password) : await register(email, password, { display_name: displayName.trim(), contact_phone: contactPhone.trim() })
       saveAuthSession(session)
       toast.flash({ tone: 'success', title: mode === 'login' ? 'Signed in' : 'Account created', description: 'Continue to your authorized store workspace.' })
       // Both new and existing accounts pass through the authorized store gate.
@@ -82,8 +89,10 @@ export function AuthenticationPage({ mode: initialMode = 'login' }: { mode?: Aut
       </div>
       {submitError ? <p className="auth-error" role="alert">{submitError}</p> : null}
       <form className="auth-form" onSubmit={submit} noValidate>
+        {mode === 'register' ? <><TextField label="Your name" name="display-name" autoComplete="name" value={displayName} onChange={event => setDisplayName(event.target.value)} helpText="Optional seller name shown in your workspace." maxLength={120} /><TextField label="Seller contact phone" name="contact-phone" type="tel" autoComplete="tel" value={contactPhone} onChange={event => setContactPhone(event.target.value)} helpText="Optional; use a local or +880 format." maxLength={32} /></> : null}
         <TextField label="Email address" name="email" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} error={emailError} required />
-        <TextField label="Password" name="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={event => setPassword(event.target.value)} error={localPasswordError} helpText={mode === 'register' ? 'Use at least 12 characters. A numeric-only password is not accepted.' : undefined} required />
+        <div className="auth-password-row"><TextField label="Password" name="password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={event => setPassword(event.target.value)} error={localPasswordError} helpText={mode === 'register' ? 'Use at least 12 characters. A numeric-only password is not accepted.' : undefined} required /><button className="table-action auth-password-toggle" type="button" onClick={() => setShowPassword(value => !value)} aria-pressed={showPassword}>{showPassword ? 'Hide' : 'Show'}</button></div>
+        {mode === 'register' ? <TextField label="Confirm password" name="password-confirmation" type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={passwordConfirmation} onChange={event => setPasswordConfirmation(event.target.value)} error={attempted ? checkedConfirmationError : undefined} required /> : null}
         <button className="button auth-submit" type="submit" disabled={loading}>{loading ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
       </form>
       <a className="auth-recovery-link" href="/forgot-password">Forgot your password?</a>

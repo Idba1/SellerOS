@@ -10,7 +10,7 @@ from apps.accounts.models import Account, Store, StoreMembership
 from core.api.query import validate_query_parameters
 from core.permissions import require_authorized_store
 
-from .store_serializers import StoreCreateSerializer, StoreProfileSerializer
+from .store_serializers import StoreCreateSerializer, StoreProfileSerializer, StoreUpdateSerializer
 
 
 class CurrentStoreProfileView(APIView):
@@ -36,3 +36,12 @@ class CurrentStoreProfileView(APIView):
             store = serializer.save(owner=account)
 
         return Response(StoreProfileSerializer(store).data, status=status.HTTP_201_CREATED)
+
+    def patch(self, request):
+        store = require_authorized_store(request.user)
+        if store.owner_id != request.user.pk:
+            raise PermissionDenied("Only the store owner can change store settings.")
+        serializer = StoreUpdateSerializer(store, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(StoreProfileSerializer(store).data)

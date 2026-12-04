@@ -101,6 +101,31 @@ class AuthenticationApiTests(APITestCase):
         self.assertEqual(authenticated.data["id"], str(account.id))
         self.assertEqual(authenticated.data["email"], account.email)
 
+    def test_registration_accepts_optional_profile_fields_and_account_patch_is_self_only(self):
+        response = self.client.post(
+            reverse("auth-register"),
+            {
+                "email": "profile@example.test",
+                "password": "synthetic registration passphrase 123!",
+                "display_name": "  Synthetic Seller  ",
+                "contact_phone": "+880 1712-345678",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["account"]["display_name"], "Synthetic Seller")
+        self.assertEqual(response.data["account"]["contact_phone"], "+8801712345678")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {response.data['token']}")
+        updated = self.client.patch(
+            reverse("auth-current-account"),
+            {"display_name": "Updated Seller", "contact_phone": "01712345678", "email": "changed@example.test"},
+            format="json",
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.data["display_name"], "Updated Seller")
+        self.assertEqual(updated.data["contact_phone"], "01712345678")
+        self.assertEqual(updated.data["email"], "profile@example.test")
+
     def test_logout_revokes_the_authenticated_account_token(self):
         account = self.create_account()
         token = Token.objects.create(user=account)

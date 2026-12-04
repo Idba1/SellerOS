@@ -10,16 +10,49 @@ from apps.accounts.models import Store
 class StoreProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
-        fields = ("id", "name", "timezone", "currency_code")
+        fields = (
+            "id", "name", "timezone", "currency_code", "business_category",
+            "primary_channel", "business_contact_email", "business_contact_phone", "description",
+        )
         read_only_fields = fields
+
+
+class StoreUpdateSerializer(serializers.ModelSerializer):
+    primary_channel = serializers.ChoiceField(choices=Store.Channel.choices, required=False)
+
+    class Meta:
+        model = Store
+        fields = (
+            "name", "business_category", "primary_channel", "business_contact_email",
+            "business_contact_phone", "description",
+        )
+
+    def validate_name(self, value):
+        return value.strip()
+
+    def validate_business_category(self, value):
+        return value.strip()
+
+    def validate_business_contact_email(self, value):
+        return value.strip().lower()
+
+    def validate_business_contact_phone(self, value):
+        return value.strip()
+
+    def validate_description(self, value):
+        return value.strip()
 
 
 class StoreCreateSerializer(serializers.ModelSerializer):
     timezone = serializers.CharField(max_length=64, required=False)
+    primary_channel = serializers.ChoiceField(choices=Store.Channel.choices, required=False)
 
     class Meta:
         model = Store
-        fields = ("name", "timezone")
+        fields = (
+            "name", "timezone", "business_category", "primary_channel",
+            "business_contact_email", "business_contact_phone", "description",
+        )
 
     def to_internal_value(self, data):
         if hasattr(data, "keys"):
@@ -40,6 +73,21 @@ class StoreCreateSerializer(serializers.ModelSerializer):
         except ZoneInfoNotFoundError:
             raise serializers.ValidationError("Use a valid IANA timezone.") from None
         return value
+
+    def validate_name(self, value):
+        return value.strip()
+
+    def validate_business_category(self, value):
+        return value.strip()
+
+    def validate_business_contact_email(self, value):
+        return value.strip().lower()
+
+    def validate_business_contact_phone(self, value):
+        return value.strip()
+
+    def validate_description(self, value):
+        return value.strip()
 
     def create(self, validated_data):
         try:

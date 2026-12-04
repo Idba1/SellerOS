@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 from apps.accounts.models import Account
 from .serializers import (
     AccountSerializer,
+    AccountProfileSerializer,
     LoginSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
@@ -68,6 +69,12 @@ class CurrentAccountView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        return Response(AccountSerializer(request.user).data)
+
+    def patch(self, request):
+        serializer = AccountProfileSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
         return Response(AccountSerializer(request.user).data)
 
 

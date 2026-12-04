@@ -2,8 +2,9 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { TextField, SelectField } from '../components/FormFields'
 import { ErrorState, LoadingState } from '../components/StatusStates'
 import { Badge, Card } from '../ui/primitives'
-import { getAuthSession } from '../auth/session'
-import { createStore, getCurrentStore, isMissingStore, messageFromStoreError, type StoreProfile } from './api'
+import { getAuthSession, saveAuthSession } from '../auth/session'
+import { updateAccount } from '../auth/api'
+import { createStore, getCurrentStore, isMissingStore, messageFromStoreError, updateStore, type StoreProfile } from './api'
 import { useToast } from '../components/Toast'
 import { safeOperationError } from '../api/errors'
 
@@ -18,6 +19,14 @@ const timezoneOptions = [
   { value: 'Asia/Dhaka', label: 'Asia/Dhaka' },
   { value: 'UTC', label: 'UTC' },
   { value: 'America/New_York', label: 'America/New_York' },
+]
+const channelOptions = [
+  { value: 'NOT_RECORDED', label: 'Not recorded' },
+  { value: 'FACEBOOK', label: 'Facebook' },
+  { value: 'INSTAGRAM', label: 'Instagram' },
+  { value: 'WHATSAPP', label: 'WhatsApp' },
+  { value: 'MARKETPLACE', label: 'Marketplace' },
+  { value: 'OTHER', label: 'Other' },
 ]
 
 function useStoreProfile() {
@@ -69,6 +78,11 @@ function StoreSetupForm({ onCreated }: { onCreated: (store: StoreProfile) => voi
   const toast = useToast()
   const [name, setName] = useState('')
   const [timezone, setTimezone] = useState('Asia/Dhaka')
+  const [category, setCategory] = useState('')
+  const [channel, setChannel] = useState('NOT_RECORDED')
+  const [businessEmail, setBusinessEmail] = useState('')
+  const [businessPhone, setBusinessPhone] = useState('')
+  const [description, setDescription] = useState('')
   const [attempted, setAttempted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [requestError, setRequestError] = useState<string | null>(null)
@@ -81,7 +95,7 @@ function StoreSetupForm({ onCreated }: { onCreated: (store: StoreProfile) => voi
     setLoading(true)
     setRequestError(null)
     try {
-      const store = await createStore({ name: name.trim(), timezone })
+      const store = await createStore({ name: name.trim(), timezone, business_category: category.trim(), primary_channel: channel, business_contact_email: businessEmail.trim(), business_contact_phone: businessPhone.trim(), description: description.trim() })
       if (!store) throw new Error('Store response was empty.')
       toast.success('Store profile saved', 'Your authorized workspace is ready.', { dedupeKey: 'store-profile-created' })
       onCreated(store)
@@ -101,18 +115,59 @@ function StoreSetupForm({ onCreated }: { onCreated: (store: StoreProfile) => voi
       <TextField label="Store name" name="store-name" autoComplete="organization" placeholder="e.g. Aurora Crafts" helpText="Use the name you want to see throughout this seller workspace." value={name} onChange={event => setName(event.target.value)} error={nameError} required />
       <div className="form-field"><span className="store-field-label">Currency</span><output className="store-readonly-field">BDT — Bangladeshi Taka <small>Fixed for the SellerOS prototype</small></output></div>
       <SelectField label="Time zone" name="timezone" value={timezone} onChange={event => setTimezone(event.target.value)} required>{timezoneOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</SelectField>
+      <TextField label="Business category" name="business-category" value={category} onChange={event => setCategory(event.target.value)} maxLength={120} />
+      <SelectField label="Primary channel" name="primary-channel" value={channel} onChange={event => setChannel(event.target.value)}>{channelOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</SelectField>
+      <TextField label="Business contact email" name="business-contact-email" type="email" value={businessEmail} onChange={event => setBusinessEmail(event.target.value)} maxLength={254} />
+      <TextField label="Business contact phone" name="business-contact-phone" type="tel" value={businessPhone} onChange={event => setBusinessPhone(event.target.value)} maxLength={32} />
+      <TextField label="Short store description" name="store-description" value={description} onChange={event => setDescription(event.target.value)} maxLength={500} />
       <div className="store-submit-row"><a className="button button-secondary" href="/">Back to dashboard</a><button className="button" type="submit" disabled={loading}>{loading ? 'Saving…' : 'Save and continue'}</button></div>
     </form>
   </div>
 }
 
-function ProfileDetails({ store, compact = false }: { store: StoreProfile; compact?: boolean }) {
+function StoreProfileEditor({ store, onSaved }: { store: StoreProfile; onSaved: (store: StoreProfile) => void }) {
+  const toast = useToast()
+  const [name, setName] = useState(store.name)
+  const [category, setCategory] = useState(store.business_category)
+  const [channel, setChannel] = useState(store.primary_channel)
+  const [businessEmail, setBusinessEmail] = useState(store.business_contact_email)
+  const [businessPhone, setBusinessPhone] = useState(store.business_contact_phone)
+  const [description, setDescription] = useState(store.description)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setSaving(true); setError(null)
+    try { const saved = await updateStore({ name: name.trim(), business_category: category.trim(), primary_channel: channel, business_contact_email: businessEmail.trim(), business_contact_phone: businessPhone.trim(), description: description.trim() }); if (!saved) throw new Error('Store response was empty.'); toast.success('Store settings saved', 'The owner-editable store profile was updated.', { dedupeKey: 'store-profile-updated' }); onSaved(saved) }
+    catch (requestError) { setError(messageFromStoreError(requestError)); const feedback = safeOperationError(requestError, 'store settings update'); toast.error(feedback.title, feedback.description, { dedupeKey: 'store-profile-update-error' }) }
+    finally { setSaving(false) }
+  }
+  return <Card className="store-profile-editor" aria-labelledby="store-editor-title"><div className="section-heading"><div><p className="eyebrow">OWNER SETTINGS</p><h2 id="store-editor-title">Edit store profile</h2><p>Timezone and currency remain fixed to preserve historical reporting semantics.</p></div></div>{error ? <p className="auth-error" role="alert">{error}</p> : null}<form className="auth-form" onSubmit={submit}><TextField label="Store name" name="settings-store-name" value={name} onChange={event => setName(event.target.value)} required maxLength={160} /><TextField label="Business category" name="settings-category" value={category} onChange={event => setCategory(event.target.value)} maxLength={120} /><SelectField label="Primary channel" name="settings-channel" value={channel} onChange={event => setChannel(event.target.value)}>{channelOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</SelectField><TextField label="Business contact email" name="settings-business-email" type="email" value={businessEmail} onChange={event => setBusinessEmail(event.target.value)} maxLength={254} /><TextField label="Business contact phone" name="settings-business-phone" type="tel" value={businessPhone} onChange={event => setBusinessPhone(event.target.value)} maxLength={32} /><TextField label="Short store description" name="settings-description" value={description} onChange={event => setDescription(event.target.value)} maxLength={500} /><button className="button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save store settings'}</button></form></Card>
+}
+
+function AccountProfileEditor() {
+  const toast = useToast()
+  const session = getAuthSession()
+  const [displayName, setDisplayName] = useState(session?.account.display_name ?? '')
+  const [contactPhone, setContactPhone] = useState(session?.account.contact_phone ?? '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setSaving(true); setError(null)
+    try { const account = await updateAccount({ display_name: displayName.trim(), contact_phone: contactPhone.trim() }); if (!account || !session) throw new Error('Account response was empty.'); saveAuthSession({ ...session, account }); toast.success('Account profile saved', 'Your display name and contact phone were updated.', { dedupeKey: 'account-profile-updated' }) }
+    catch (requestError) { setError(messageFromStoreError(requestError)); const feedback = safeOperationError(requestError, 'account profile update'); toast.error(feedback.title, feedback.description, { dedupeKey: 'account-profile-update-error' }) }
+    finally { setSaving(false) }
+  }
+  return <Card className="store-profile-editor" aria-labelledby="account-editor-title"><div className="section-heading"><div><p className="eyebrow">ACCOUNT SETTINGS</p><h2 id="account-editor-title">Your details</h2><p>Email remains the sign-in identity and cannot be changed here.</p></div></div>{error ? <p className="auth-error" role="alert">{error}</p> : null}<form className="auth-form" onSubmit={submit}><TextField label="Display name" name="account-display-name" value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={120} /><TextField label="Contact phone" name="account-contact-phone" type="tel" value={contactPhone} onChange={event => setContactPhone(event.target.value)} maxLength={32} /><button className="button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save account details'}</button></form></Card>
+}
+
+function ProfileDetails({ store, compact = false, onSaved }: { store: StoreProfile; compact?: boolean; onSaved?: (store: StoreProfile) => void }) {
   const account = getAuthSession()?.account
   return <>
     <div className={compact ? 'store-profile-grid compact' : 'store-profile-grid'}>
-      <Card aria-labelledby="store-profile-title"><div className="section-heading"><div><p className="eyebrow">STORE PROFILE</p><h2 id="store-profile-title">{store.name}</h2><p>Current store information returned by the authorized API.</p></div><Badge tone="accent">Read only</Badge></div><dl className="profile-facts"><div><dt>Currency</dt><dd>{store.currency_code}</dd></div><div><dt>Time zone</dt><dd>{store.timezone}</dd></div></dl><p className="profile-boundary">Store editing is unavailable because the approved API currently supports only create and read.</p></Card>
-      <Card aria-labelledby="user-profile-title"><p className="eyebrow">USER PROFILE</p><h2 id="user-profile-title">Your account</h2><dl className="profile-facts"><div><dt>Email address</dt><dd>{account?.email ?? 'Unavailable'}</dd></div><div><dt>Access</dt><dd>Authenticated seller</dd></div></dl><p className="profile-boundary">Account profile updates are not available in the current API.</p></Card>
+      <Card aria-labelledby="store-profile-title"><div className="section-heading"><div><p className="eyebrow">STORE PROFILE</p><h2 id="store-profile-title">{store.name}</h2><p>Current store information returned by the authorized API.</p></div><Badge tone="accent">Authorized data</Badge></div><dl className="profile-facts"><div><dt>Currency</dt><dd>{store.currency_code}</dd></div><div><dt>Time zone</dt><dd>{store.timezone}</dd></div><div><dt>Business category</dt><dd>{store.business_category || 'Not recorded'}</dd></div><div><dt>Primary channel</dt><dd>{channelOptions.find(option => option.value === store.primary_channel)?.label ?? store.primary_channel}</dd></div><div><dt>Business contact</dt><dd>{store.business_contact_email || store.business_contact_phone || 'Not recorded'}</dd></div></dl><p className="profile-boundary">Only the owner can edit store metadata; staff can review the authorized profile.</p></Card>
+      <Card aria-labelledby="user-profile-title"><p className="eyebrow">USER PROFILE</p><h2 id="user-profile-title">Your account</h2><dl className="profile-facts"><div><dt>Email address</dt><dd>{account?.email ?? 'Unavailable'}</dd></div><div><dt>Display name</dt><dd>{account?.display_name || 'Not recorded'}</dd></div><div><dt>Access</dt><dd>Authenticated seller</dd></div></dl>{onSaved ? <AccountProfileEditor /> : <p className="profile-boundary">Account details can be edited from Settings.</p>}</Card>
     </div>
+      {onSaved ? <StoreProfileEditor store={store} onSaved={onSaved} /> : null}
   </>
 }
 
@@ -128,10 +183,10 @@ export function StoreSetupPage() {
 }
 
 export function StoreProfilePage() {
-  const { state, reload } = useStoreProfile()
+  const { state, setState, reload } = useStoreProfile()
   if (state.status === 'loading') return <LoadingState title="Loading store profile" />
   if (state.status === 'signed-out') return <SignedOutState setup={false} />
   if (state.status === 'error') return <ErrorState title="Unable to load store profile" action={<button className="button" onClick={() => void reload()}>Try again</button>}>{state.message}</ErrorState>
   if (state.status === 'setup') return <Card className="store-empty-state"><p className="eyebrow">STORE PROFILE</p><h2>Finish store setup first</h2><p>Your account does not yet have a store profile. Create one before using store-scoped SellerOS data.</p><a className="button" href="/store/setup">Set up store</a></Card>
-  return <><div className="settings-hero"><div><p className="eyebrow">SETTINGS</p><h1>Your profile</h1><p className="page-description">Review the current store and account information returned by SellerOS.</p></div><Badge tone="accent">Authorized data</Badge></div><ProfileDetails store={state.store} /><section className="settings-guidance"><Card><p className="eyebrow">PROFILE ACCESS</p><h2>Store-scoped by design</h2><p>Your store is resolved from the signed-in account on the server. SellerOS does not accept a client-selected store ID for these settings.</p></Card><Card><p className="eyebrow">CURRENT BOUNDARY</p><h2>Editing is not enabled</h2><p>The approved store API currently supports profile creation and read only. Account edits, role management, and store changes remain unavailable rather than appearing to save.</p></Card></section></>
+  return <><div className="settings-hero"><div><p className="eyebrow">SETTINGS</p><h1>Your profile</h1><p className="page-description">Review and update your authorized account and store metadata.</p></div><Badge tone="accent">Authorized data</Badge></div><ProfileDetails store={state.store} onSaved={store => setState({ status: 'profile', store })} /><section className="settings-guidance"><Card><p className="eyebrow">PROFILE ACCESS</p><h2>Store-scoped by design</h2><p>Your store is resolved from the signed-in account on the server. SellerOS does not accept a client-selected store ID for these settings.</p></Card><Card><p className="eyebrow">CURRENT BOUNDARY</p><h2>Safe metadata only</h2><p>SellerOS does not collect payment credentials, precise address, verification IDs, or staff-management fields in this profile.</p></Card></section></>
 }

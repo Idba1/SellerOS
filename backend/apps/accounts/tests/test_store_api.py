@@ -34,6 +34,33 @@ class StoreProfileApiTests(APITestCase):
         self.assertEqual(read.status_code, 200)
         self.assertEqual(read.data, created.data)
 
+    def test_owner_can_create_and_update_optional_store_metadata(self):
+        owner = self.create_account("metadata-owner@example.test")
+        self.authenticate(owner)
+        created = self.client.post(
+            reverse("store-current-profile"),
+            {
+                "name": "Metadata Store",
+                "business_category": "Handmade goods",
+                "primary_channel": "INSTAGRAM",
+                "business_contact_email": "shop@example.test",
+                "business_contact_phone": "+880 1712-345678",
+                "description": "Synthetic store description",
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data["primary_channel"], "INSTAGRAM")
+        self.assertEqual(created.data["business_contact_phone"], "+8801712345678")
+        updated = self.client.patch(
+            reverse("store-current-profile"),
+            {"name": "Updated Metadata Store", "description": "Updated description"},
+            format="json",
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.data["name"], "Updated Metadata Store")
+        self.assertEqual(updated.data["description"], "Updated description")
+
     def test_create_rejects_client_owned_or_unsupported_fields(self):
         owner = self.create_account("owner@example.test")
         other_account = self.create_account("other@example.test")
@@ -85,6 +112,12 @@ class StoreProfileApiTests(APITestCase):
         self.assertEqual(create.status_code, 403)
         self.assertEqual(create.data["error"]["code"], "permission_denied")
         self.assertEqual(Store.objects.count(), 1)
+
+        update = self.client.patch(
+            reverse("store-current-profile"), {"name": "Staff Cannot Edit"}, format="json"
+        )
+        self.assertEqual(update.status_code, 403)
+        self.assertEqual(update.data["error"]["code"], "permission_denied")
 
     def test_cross_store_query_injection_is_rejected_without_foreign_data(self):
         owner_a = self.create_account("owner-a@example.test")

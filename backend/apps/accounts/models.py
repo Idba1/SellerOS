@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+import re
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
@@ -45,6 +46,8 @@ class Account(UUIDTimeStampedModel):
 
     email = models.EmailField(max_length=254)
     password = models.CharField(max_length=128)
+    display_name = models.CharField(max_length=120, blank=True, default="")
+    contact_phone = models.CharField(max_length=32, blank=True, default="")
     is_active = models.BooleanField(default=True)
 
     objects = AccountManager()
@@ -75,6 +78,13 @@ class Account(UUIDTimeStampedModel):
         self.email = Account.objects.normalize_email(self.email)
         if not self.email:
             raise ValidationError({"email": "An email address is required."})
+        self.display_name = self.display_name.strip()
+        self.contact_phone = self.contact_phone.strip()
+        if self.contact_phone:
+            normalized_phone = re.sub(r"[\s().-]+", "", self.contact_phone)
+            if not re.fullmatch(r"(?:\+880|0)\d{7,14}", normalized_phone):
+                raise ValidationError({"contact_phone": "Use a local or +880 seller phone number."})
+            self.contact_phone = normalized_phone
 
     def set_password(self, raw_password: str) -> None:
         self.password = make_password(raw_password)
@@ -98,6 +108,19 @@ class Store(UUIDTimeStampedModel):
     name = models.CharField(max_length=160)
     timezone = models.CharField(max_length=64, default="Asia/Dhaka")
     currency_code = models.CharField(max_length=3, default="BDT")
+    business_category = models.CharField(max_length=120, blank=True, default="")
+    primary_channel = models.CharField(max_length=32, blank=True, default="NOT_RECORDED")
+    business_contact_email = models.EmailField(max_length=254, blank=True, default="")
+    business_contact_phone = models.CharField(max_length=32, blank=True, default="")
+    description = models.CharField(max_length=500, blank=True, default="")
+
+    class Channel(models.TextChoices):
+        FACEBOOK = "FACEBOOK", "Facebook"
+        INSTAGRAM = "INSTAGRAM", "Instagram"
+        WHATSAPP = "WHATSAPP", "WhatsApp"
+        MARKETPLACE = "MARKETPLACE", "Marketplace"
+        OTHER = "OTHER", "Other"
+        NOT_RECORDED = "NOT_RECORDED", "Not recorded"
 
     class Meta:
         constraints = [
@@ -125,6 +148,19 @@ class Store(UUIDTimeStampedModel):
         self.currency_code = self.currency_code.strip().upper()
         if self.currency_code != "BDT":
             raise ValidationError({"currency_code": "SellerOS uses BDT in this prototype."})
+
+        self.business_category = self.business_category.strip()
+        self.primary_channel = self.primary_channel.strip().upper() or self.Channel.NOT_RECORDED
+        if self.primary_channel not in self.Channel.values:
+            raise ValidationError({"primary_channel": "Choose a supported seller channel."})
+        self.business_contact_email = self.business_contact_email.strip().lower()
+        self.business_contact_phone = self.business_contact_phone.strip()
+        self.description = self.description.strip()
+        if self.business_contact_phone:
+            normalized_phone = re.sub(r"[\s().-]+", "", self.business_contact_phone)
+            if not re.fullmatch(r"(?:\+880|0)\d{7,14}", normalized_phone):
+                raise ValidationError({"business_contact_phone": "Use a local or +880 business phone number."})
+            self.business_contact_phone = normalized_phone
 
         if self.owner_id and StoreMembership.objects.filter(
             account_id=self.owner_id

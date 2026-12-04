@@ -43,6 +43,8 @@ These are prototype decisions, not financial-accounting advice, provider approva
 | `id` | `uuid` / `UUIDField` | PK; generated | Account identifier; no tenant parent. API exposes it only where later authorization permits. |
 | `email` | `varchar(254)` / `EmailField` | required | Trim and lowercase before save; unique case-insensitively across accounts; valid email syntax required. |
 | `password` | Django password-hash field | required for password authentication | Django-managed one-way hash only; never serialize, log, seed with a real credential, or treat as a profile field. |
+| `display_name` | `varchar(120)` / `CharField` | optional; default blank | Seller-visible profile label; trimmed, never used as authentication identity. |
+| `contact_phone` | `varchar(32)` / `CharField` | optional; default blank | Seller-entered local or +880 phone, normalized for separators; not verified identity. |
 | `is_active` | `boolean` | required; default `true` | Inactive accounts cannot authenticate or access seller records. |
 | `created_at` | `timestamptz` / `DateTimeField` | required; server-set | UTC account creation time. |
 | `updated_at` | `timestamptz` / `DateTimeField` | required; server-set | UTC last account-record update time. |
@@ -60,6 +62,11 @@ These are prototype decisions, not financial-accounting advice, provider approva
 | `name` | `varchar(160)` / `CharField` | required | Trimmed non-blank business/store name; not globally unique. |
 | `timezone` | `varchar(64)` / `CharField` | required; default `Asia/Dhaka` | Must be a valid IANA timezone. Used only for display/grouping; storage remains UTC. |
 | `currency_code` | `char(3)` / `CharField` | required; default `BDT` | Must be uppercase `BDT` in this prototype. Changing it after a store exists is not allowed. |
+| `business_category` | `varchar(120)` / `CharField` | optional; default blank | Manual business label; no tax/accounting semantics. |
+| `primary_channel` | `varchar(32)` / `CharField` | optional; default `NOT_RECORDED` | One of the bounded manual channel values: Facebook, Instagram, WhatsApp, Marketplace, Other, Not recorded. |
+| `business_contact_email` | `varchar(254)` / `EmailField` | optional; default blank | Seller-entered business contact; not a login identity. |
+| `business_contact_phone` | `varchar(32)` / `CharField` | optional; default blank | Seller-entered local or +880 phone, normalized for separators. |
+| `description` | `varchar(500)` / `CharField` | optional; default blank | Short plain-text store description; no address, payment or verification data. |
 | `created_at` | `timestamptz` / `DateTimeField` | required; server-set | UTC creation time. |
 | `updated_at` | `timestamptz` / `DateTimeField` | required; server-set | UTC profile-update time. |
 
