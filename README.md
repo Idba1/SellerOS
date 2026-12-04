@@ -1,5 +1,25 @@
 # SellerOS
 
+## Current verified local demonstration
+
+The configured loopback PostgreSQL database `selleros_dev` contains the
+authorized, fictional **Monira Islam / Rupkotha** workspace. The persisted
+`RUP-SYN` dataset contains 80 products, 120 variants, 400 customers, 2,000
+orders, 3,999 order items, 250 expenses, 3,760 inventory movements, and 6
+notifications across 2025-01-05 to 2026-08-27. Values are labeled synthetic and
+must not be presented as real seller performance.
+
+To verify or reproduce the local load, see [docs/demo-runbook.md](docs/demo-runbook.md)
+and run the guarded `seed_rupkotha_data --confirm-rupkotha` command. It is
+idempotent, does not reset `selleros_dev`, and never deletes non-generated rows.
+The target account email is `moniraislam793@gmail.com`; its password is not
+stored in source control or printed. Use the approved local password-recovery
+flow when the existing password is unavailable.
+
+The historical setup notes below are retained as traceability evidence from
+earlier tasks; they are not the current project status. Use the current demo
+runbook and the live repository checks above for present-day commands.
+
 ## Local setup and run — SETUP-07
 
 Verified 6 October 2026 on Windows 11 25H2 x64, PowerShell 7.6.5, Python 3.12.14, Node 22.14.0, npm 10.9.2 and PostgreSQL binaries 17.4. Historical task notes below remain as evidence; this section is the current run guide. Both members should run these steps individually and record their own results; no independent member rehearsal is claimed here.

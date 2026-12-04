@@ -1,27 +1,78 @@
-# SellerOS local synthetic demo runbook
+# SellerOS Rupkotha persistent synthetic demo runbook
 
-This runbook uses fictional records only. Every seeded value is labeled **SYNTHETIC DATA — NOT SELLER PERFORMANCE** and must remain separate from `selleros_dev` or any production database.
+The local PostgreSQL application database now contains a deterministic fictional
+Bangladesh social-commerce workspace for **Monira Islam / Rupkotha**. Every
+generated row is marked by the `RUP-SYN` provenance prefix and must be treated as
+`SYNTHETIC DATA — NOT SELLER PERFORMANCE`.
 
-## One-time local demo database
+## Verified local target
 
-Create a dedicated PostgreSQL database whose name starts with `demo_` (for example `demo_selleros`). Configure the backend environment without committing secrets:
+- Database: `selleros_dev` (loopback PostgreSQL only)
+- Account: `moniraislam793@gmail.com`
+- Store: `Rupkotha`, timezone `Asia/Dhaka`, currency `BDT`
+- Historical range: 2025-01-05 through 2026-08-27
+- Persisted counts: 80 products, 120 variants, 400 customers, 2,000 orders,
+  3,999 order items, 250 expenses, 3,760 inventory movements, and 6
+  notifications
+- Seed is idempotent: a second run leaves these generated counts unchanged.
 
-```text
-SELLEROS_DEMO_DATABASE_NAME=demo_selleros
-SELLEROS_DEMO_PASSWORD=<local-only password, 12+ characters>
+The command never truncates tables, resets the database, deletes non-generated
+rows, or changes another seller's records. It requires explicit local identity
+confirmation and refuses production-like targets.
+
+## Git Bash setup and repeatable seed
+
+From `/e/SellerOS`, use the existing backend environment and configure the
+target name in the current shell. The password variable is needed only when the
+target account is first created; it is never printed or committed.
+
+```bash
+cd /e/SellerOS
+source backend/.venv/Scripts/activate
+export DJANGO_DEBUG=true
+export SELLEROS_RUPKOTHA_DATABASE_NAME=selleros_dev
+# Only on a fresh account: export RUPKOTHA_SEED_PASSWORD='<local 12+ character password>'
+python backend/manage.py migrate --noinput
+python backend/manage.py seed_rupkotha_data --confirm-rupkotha
 ```
 
-Point the normal PostgreSQL settings at that database, run migrations, then load the reviewed graph:
+For this verified database the account already exists, so reruns do not need a
+password and do not change its credentials. The initial password is deliberately
+not recorded in source control or chat. Use the existing password-recovery flow
+to set a known local password if it is not available.
 
-```powershell
-python backend/manage.py migrate
-python backend/manage.py seed_demo_data --persistent-demo --confirm-demo
+## Start and demonstrate
+
+Backend terminal:
+
+```bash
+export DJANGO_DEBUG=true
+python backend/manage.py runserver 127.0.0.1:8000
 ```
 
-The command refuses `selleros_dev`, a mismatched database identity, an unknown/non-`demo_` name, missing password, missing provenance, or a non-empty target. It never deletes persistent records. To rebuild, create a fresh disposable `demo_*` database under the operator's approved local retention policy; do not add a reset flag or use the command against an ordinary development database.
+Frontend terminal:
 
-## Demo account and workflow
+```bash
+cd /e/SellerOS/frontend
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
 
-The seed creates fictional owner accounts `synthetic-demo-owner-a@example.test` and `synthetic-demo-owner-b@example.test`, plus `synthetic-demo-staff-a@example.test`. The password is the uncommitted value supplied through `SELLEROS_DEMO_PASSWORD`; it is never printed. Sign in as owner A, then review products/variants, inventory and movement history, customer history, multi-item orders, expenses, dashboard/profit, forecast eligibility, segmentation, simulator, and the notification bell. Use the owner A account for the main walkthrough; staff A is same-store only.
+Sign in with the target email after setting its local password. Then review
+Products, Inventory, Customers, Orders, Expenses, Dashboard, Analytics, Profit,
+Segmentation, Forecast eligibility, What-if, Assistant, Advisor, Notifications,
+Settings, and Logout. Use a date range of at most 366 days (for example
+`2025-08-26` to `2026-08-26`) because the analytics contract rejects longer
+periods.
 
-Persistent demo loading is a local demonstration aid, not production readiness. ML/LLM release gates remain unchanged, and no customer outreach or autonomous action is enabled.
+The verified API smoke checks returned 200 for authenticated account, products,
+customers, inventory, orders, expenses, dashboard, profit, and notifications.
+The dashboard and profit values are database-derived operational estimates, not
+audited accounting results. ML research outputs remain synthetic/research-only
+and production qualification gates are unchanged.
+
+## Safety and cleanup
+
+Do not run `flush`, unrestricted deletes, or `seed_demo_data --reset` against
+`selleros_dev`. The Rupkotha command has no persistent reset option. Any future
+cleanup must be an explicitly reviewed, generated-prefix-only operation that
+preserves genuine seller records and dependent history.

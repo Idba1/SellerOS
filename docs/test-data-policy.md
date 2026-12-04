@@ -1,6 +1,6 @@
 # SellerOS synthetic test-data policy and seed strategy
 
-DATA-01, 23 November 2026. This policy implements the approved PLAN-06 synthetic-only boundary for test, demo, and evaluation records. It does not create a seed command, import data, alter a database, or approve any provider use.
+DATA-01, 4 December 2026. This policy implements the approved PLAN-06 synthetic-only boundary for test, demo, and evaluation records. A guarded persistent local seed now exists for the explicitly authorized Rupkotha demonstration store; it never imports real data or enables provider use.
 
 ## 1. Default policy and data provenance
 
@@ -40,7 +40,7 @@ Do not label a live API response as synthetic unless its underlying database was
 
 The deterministic account/store factories in `backend/tests/factories/` and the test-only `seed_demo_data --reset` management command are the current synthetic record builders. Django tests create a disposable PostgreSQL test database, apply migrations, and destroy that database after the test run. The command refuses every database unless `DEBUG=True` and its database name starts with `test_`; it also requires the explicit `--reset` flag. It loads only the reviewed supported subset of the DATA-02/DATA-03 manifests and prints `SYNTHETIC DATA — NOT SELLER PERFORMANCE` without credentials or customer-like free text.
 
-There is no production import path. A persistent local demo load is now available only through the guarded `seed_demo_data --persistent-demo --confirm-demo` path described in `docs/demo-runbook.md`; it requires an explicitly named empty `demo_*` PostgreSQL database and a local-only password environment variable, and it never resets a persistent target. `data/sample/` contains reviewed static DATA-02 catalog/customer and DATA-03 order/expense/time-series manifests plus a README; `backend/tests/ai_cases/` contains the DATA-04 evaluation-case manifest. The command does not load cancellation, accepted-return, refund, forecast, or analytics fixture cases whose workflows remain incomplete.
+There is no production import path. The authorized local Rupkotha load uses `seed_rupkotha_data --confirm-rupkotha` against the existing loopback `selleros_dev` database only after exact database-name confirmation. It creates deterministic `RUP-SYN` records and never resets or truncates the database. The disposable `seed_demo_data --persistent-demo --confirm-demo` path remains available only for an empty `demo_*` database. No real customer export, contact data, provider key, or generated model artifact is used.
 
 ### Persistent local-demo safeguards
 
@@ -52,7 +52,7 @@ The persistent local-demo mode loads a reviewed synthetic manifest only when all
 4. The command prints a synthetic-data warning and creates an auditable manifest reference, but never logs credentials, tokens, customer-like free text, or secrets.
 5. The target is empty; there is no persistent reset or delete path in this command. Rebuilds require an operator-managed disposable database replacement.
 
-The command requires `SELLEROS_DEMO_DATABASE_NAME=demo_<local-name>`, `SELLEROS_DEMO_PASSWORD` (local environment only), and `--confirm-demo`. It refuses `selleros_dev`, production-like names, mismatched identities, non-empty databases, missing manifests, and missing synthetic provenance. Credentials are never printed or committed.
+The Rupkotha command requires `SELLEROS_RUPKOTHA_DATABASE_NAME=selleros_dev`, `DEBUG=True`, and `--confirm-rupkotha`; it accepts only loopback PostgreSQL and refuses production-like names. The account password is required only when the target account is first created and is never printed or committed. The command is idempotent by deterministic SKU, email, receipt-reference, order-reference, and notification keys.
 
 ## 4. Reset and retention
 
@@ -64,7 +64,7 @@ The command requires `SELLEROS_DEMO_DATABASE_NAME=demo_<local-name>`, `SELLEROS_
 | Local demo database | Load only into an explicitly named empty `demo_*` database with the persistent-mode identity/password guards; never reset it automatically. |
 | Screenshots/evaluation evidence | Retain only clearly labeled synthetic, minimized evidence. Never include secrets, raw authorization headers, or real-person details. |
 
-**[DECISION REQUIRED] DATA-01-R1:** authorize the persistent local-demo reset operator, retention period, deletion procedure, backup handling, and evidence-retention period. The implemented command intentionally does not provide a destructive persistent reset until this policy is approved.
+**[DECISION REQUIRED] DATA-01-R1:** long-term retention, backup handling, and evidence-retention periods remain open. The authorized local command intentionally provides no destructive persistent reset; generated rows may remain locally until an explicitly reviewed prefix-only cleanup is approved.
 
 ## 5. Pre-load review checklist
 
@@ -96,4 +96,4 @@ Future product/order/inventory/analytics tasks may add only the fixtures their a
 
 Policy review was performed against [the PLAN-06 data/provider decision](decisions/data-and-provider.md), [shared factory guidance](testing/factories.md), [current factory code](../backend/tests/factories/accounts.py), the test-only seed command, current `.gitignore`, and `data/sample/README.md`. The repository contains source-controlled manifests and a test-only reset command, but no persistent demo seed or production import path.
 
-Verification for this documentation task checks that this policy states the synthetic-only provenance rule, production-export prohibition, labeling metadata, current test reset boundary, persistent-reset decision gate, and pre-load review checklist. It does not establish that all Git history, local databases, backups, or machines are free of sensitive data.
+Verification evidence for the authorized local load: the target was `selleros_dev` on loopback PostgreSQL; no other stores were modified; the command emitted the synthetic-data warning; a second run preserved counts; and ORM/API reconciliation found 1,800 unique delivered orders, 11,604,474.04 BDT net revenue, 2,034,780.00 BDT recorded operating expenses, and 4,703,726.42 BDT estimated operational profit at 40.53% margin for the full historical window. These are fictional demonstration values, not seller performance. This evidence does not establish that all Git history, backups, or machines are free of sensitive data.
