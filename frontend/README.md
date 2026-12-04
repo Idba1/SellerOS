@@ -1,5 +1,20 @@
 # Frontend
 
+## Final frontend integration — FUX-14 (4 December 2026)
+
+The current `main` branch includes the shared shell/accessibility work plus the live-contract screens for products, inventory, customers, orders, expenses, analytics, profit, forecast, simulator, assistant and advisor. Existing backend API responses remain authoritative; research/demo states are labelled and provider-disabled assistant output is never fabricated.
+
+Final focused commands from the repository root:
+
+```powershell
+npm run typecheck --prefix frontend
+node frontend/tests/run-api-tests.cjs
+npm run build --prefix frontend
+git diff --check
+```
+
+These checks pass: TypeScript, seven API-client tests, production build and diff check. Browser smoke scripts require an existing Playwright runtime and Edge. `frontend/tests/shell-smoke.cjs` was attempted with the documented `NODE_PATH`, but its fixed loopback port `18767` was unavailable in this environment; no unrelated process was terminated and no browser pass is claimed here. Run it after freeing that port. There is no project lint script. Live-authenticated walkthroughs still require Django on `127.0.0.1:8000`, Vite on `127.0.0.1:5173`, authorized synthetic records, and the server's normal authentication/store isolation.
+
 React/TypeScript SellerOS shell, styled with Tailwind's Vite plugin. FRONTEND-01 adds accessible navigation and route placeholders only; no API requests, authentication, business actions or generated demo data. Node 22.14.0 and npm 10.9.2 pins are retained. Exact dependency versions and transitive resolution are recorded in package.json/package-lock.json.
 
 ## Application shell — FRONTEND-01
