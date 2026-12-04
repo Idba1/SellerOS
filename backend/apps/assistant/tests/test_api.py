@@ -77,7 +77,7 @@ class AssistantDraftApiTests(APITestCase):
 
         self.assertEqual(AssistantEvaluationLog.objects.count(), 0)
 
-    def test_disabled_provider_returns_safe_failure_and_logs_minimal_metadata(self):
+    def test_catalogue_grounded_draft_returns_safe_reply_and_logs_minimal_metadata(self):
         self.authenticate(self.graph_a.owner)
         customer_message = (
             "Contact buyer@example.test or +8801712345678. "
@@ -90,20 +90,17 @@ class AssistantDraftApiTests(APITestCase):
             format="json",
         )
 
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.data["error"]["code"], "assistant_unavailable")
-        self.assertEqual(response.data["error"]["details"]["state"], "unavailable")
-        self.assertEqual(
-            response.data["error"]["details"]["warnings"],
-            ["provider_execution_disabled"],
-        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["state"], "generated")
+        self.assertIn("Harbor Canvas Tote", response.data["draft"])
+        self.assertEqual(response.data["facts"][0]["price_bdt"], "850.00")
 
         log = AssistantEvaluationLog.objects.get()
         self.assertEqual(log.store_id, self.graph_a.store.pk)
         self.assertEqual(log.requested_by_id, self.graph_a.owner.pk)
         self.assertEqual(
             log.outcome_state,
-            AssistantEvaluationLog.OutcomeState.PROVIDER_UNAVAILABLE,
+            AssistantEvaluationLog.OutcomeState.DETERMINISTIC_DRAFT,
         )
         self.assertEqual(log.provider_state, "DISABLED")
         self.assertEqual(log.message_length, len(customer_message))
@@ -113,7 +110,7 @@ class AssistantDraftApiTests(APITestCase):
             {(item["source_type"], item["source_id"]) for item in log.source_metadata},
             {("product", str(self.product_a.pk)), ("stock_unit", str(self.stock_a.pk))},
         )
-        self.assertEqual(log.warning_codes, ["provider_execution_disabled"])
+        self.assertEqual(log.warning_codes, ["deterministic_provider_free_path"])
         serialized_log = str(log.__dict__)
         self.assertNotIn(customer_message, serialized_log)
         self.assertNotIn("buyer@example.test", serialized_log)
@@ -128,7 +125,7 @@ class AssistantDraftApiTests(APITestCase):
             format="json",
         )
 
-        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.status_code, 200)
         log = AssistantEvaluationLog.objects.get()
         self.assertEqual(log.store_id, self.graph_a.store.pk)
         self.assertEqual(log.context_fact_count, 0)
@@ -186,7 +183,7 @@ class AssistantDraftApiTests(APITestCase):
             for _ in range(11)
         ]
 
-        self.assertTrue(all(response.status_code == 503 for response in responses[:10]))
+        self.assertTrue(all(response.status_code == 200 for response in responses[:10]))
         self.assertEqual(responses[-1].status_code, 429)
         self.assertEqual(responses[-1].data["error"]["code"], "throttled")
         self.assertEqual(AssistantEvaluationLog.objects.count(), 10)

@@ -13,6 +13,7 @@ class AssistantEvaluationLog(UUIDTimeStampedModel):
     """Metadata-only evidence; never stores a message, prompt, draft, or secret."""
 
     class OutcomeState(models.TextChoices):
+        DETERMINISTIC_DRAFT = "DETERMINISTIC_DRAFT", "Deterministic draft"
         PROVIDER_UNAVAILABLE = "PROVIDER_UNAVAILABLE", "Provider unavailable"
         CONTEXT_TIMED_OUT = "CONTEXT_TIMED_OUT", "Context timed out"
 

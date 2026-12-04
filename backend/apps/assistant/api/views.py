@@ -12,6 +12,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.assistant.context import build_assistant_reply_context
+from apps.assistant.drafting import generate_catalogue_grounded_draft
 from apps.assistant.evaluation import record_assistant_evaluation
 from apps.assistant.models import AssistantEvaluationLog
 from apps.assistant.retrieval import AssistantRetrievalError
@@ -22,7 +23,7 @@ from .serializers import AssistantDraftRequestSerializer
 
 
 class AssistantDraftView(APIView):
-    """Record safe request evidence and expose the current unavailable state."""
+    """Return a deterministic, catalogue-grounded draft for seller review."""
 
     permission_classes = [IsAuthenticated]
     throttle_classes = [ScopedRateThrottle]
@@ -55,15 +56,29 @@ class AssistantDraftView(APIView):
             )
             return self._unavailable_response("context_build_timed_out")
 
+        result = generate_catalogue_grounded_draft(context)
         record_assistant_evaluation(
             store=store,
             requested_by=request.user,
             customer_message_length=len(customer_message),
             context=context,
-            outcome_state=AssistantEvaluationLog.OutcomeState.PROVIDER_UNAVAILABLE,
-            warning_codes=("provider_execution_disabled",),
+            outcome_state=AssistantEvaluationLog.OutcomeState.DETERMINISTIC_DRAFT,
+            warning_codes=("deterministic_provider_free_path",),
         )
-        return self._unavailable_response("provider_execution_disabled")
+        return Response(
+            {
+                "state": "generated",
+                "method": "catalogue_grounded_deterministic_v1",
+                "provider_state": "disabled",
+                "draft": result.draft,
+                "facts": list(result.facts),
+                "seller_confirmation": list(result.seller_confirmation),
+                "warnings": [
+                    "Seller review is required; no message was sent.",
+                    "Delivery charges, delivery times, and discounts are not inferred.",
+                ],
+            }
+        )
 
     @staticmethod
     def _unavailable_response(warning: str) -> Response:
