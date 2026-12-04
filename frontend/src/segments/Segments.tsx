@@ -36,6 +36,8 @@ function currentUtcInput() {
 export function Segments() {
   const signedIn = Boolean(getAuthSession())
   const [customers, setCustomers] = useState<Customer[]>([])
+  const [customerPage, setCustomerPage] = useState(1)
+  const [customerHasMore, setCustomerHasMore] = useState(false)
   const [customerId, setCustomerId] = useState('')
   const [asOf, setAsOf] = useState(currentUtcInput)
   const [assignment, setAssignment] = useState<Assignment | null>(null)
@@ -43,16 +45,21 @@ export function Segments() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  async function loadCustomerPage(nextPage: number, append = false) {
     if (!signedIn) return
-    let active = true
-    setLoadingCustomers(true)
-    getApiClient().request('customers/', { query: { page_size: 100 }, decode: decodeCustomerPage })
-      .then(page => { if (active) { setCustomers(page?.results ?? []); setCustomerId(current => current || page?.results[0]?.id || '') } })
-      .catch(requestError => { if (active) setError(message(requestError)) })
-      .finally(() => { if (active) setLoadingCustomers(false) })
-    return () => { active = false }
-  }, [signedIn])
+    setLoadingCustomers(true); setError(null)
+    try {
+      const page = await getApiClient().request('customers/', { query: { page: nextPage, page_size: 20 }, decode: decodeCustomerPage })
+      const results = page?.results ?? []
+      setCustomers(current => append ? [...current, ...results] : results)
+      setCustomerPage(nextPage)
+      setCustomerHasMore(Boolean(page?.next))
+      if (!append) setCustomerId(current => current || results[0]?.id || '')
+    } catch (requestError) { setError(message(requestError)) }
+    finally { setLoadingCustomers(false) }
+  }
+
+  useEffect(() => { void loadCustomerPage(1) }, [signedIn])
 
   async function calculate() {
     if (!customerId || !asOf) return
@@ -68,7 +75,7 @@ export function Segments() {
     {!signedIn ? <State title="Sign in to review segments" description="Customer segmentation is available only to an authenticated SellerOS account." /> : <>
       <Card className="segments-policy"><div><p className="eyebrow">EVIDENCE-BOUND ASSIGNMENT</p><h2>Use recorded delivered-order facts</h2><p>The service returns one versioned rule outcome for the chosen customer and time. It does not predict future customer value or make automated decisions.</p></div><a className="text-link" href="/customers">Review customer records <span aria-hidden="true">→</span></a></Card>
       <form className="card segments-controls" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void calculate() }}>
-        <label>Customer<select className="input" value={customerId} onChange={event => setCustomerId(event.target.value)} disabled={loadingCustomers || customers.length === 0} required><option value="">{loadingCustomers ? 'Loading customers…' : 'Choose a customer'}</option>{customers.map(customer => <option key={customer.id} value={customer.id}>{customer.display_name}</option>)}</select></label>
+        <label>Customer<select className="input" value={customerId} onChange={event => setCustomerId(event.target.value)} disabled={loadingCustomers || customers.length === 0} required><option value="">{loadingCustomers ? 'Loading customers…' : 'Choose a customer'}</option>{customers.map(customer => <option key={customer.id} value={customer.id}>{customer.display_name}</option>)}</select>{customerHasMore ? <button className="table-action" type="button" onClick={() => void loadCustomerPage(customerPage + 1)} disabled={loadingCustomers}>{loadingCustomers ? 'Loading more…' : 'Load more authorized customers'}</button> : null}</label>
         <label>As of (UTC)<input className="input" type="datetime-local" value={asOf} onChange={event => setAsOf(event.target.value)} required /></label>
         <button className="button" disabled={!customerId || !asOf || loading || loadingCustomers}>{loading ? 'Calculating…' : 'Calculate segment'}</button>
       </form>
