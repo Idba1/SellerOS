@@ -33,7 +33,11 @@ class ProductSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "name",
+            "sku",
             "category",
+            "description",
+            "brand",
+            "supplier_name",
             "selling_price",
             "unit_cost",
             "has_variants",
@@ -50,12 +54,20 @@ class ProductWriteSerializer(StrictPayloadModelSerializer):
     category = serializers.CharField(
         max_length=80, required=False, allow_blank=True, allow_null=True
     )
+    sku = serializers.CharField(max_length=64, required=False, allow_blank=True, allow_null=True)
+    description = serializers.CharField(max_length=2000, required=False, allow_blank=True)
+    brand = serializers.CharField(max_length=80, required=False, allow_blank=True)
+    supplier_name = serializers.CharField(max_length=120, required=False, allow_blank=True)
 
     class Meta:
         model = Product
         fields = (
             "name",
+            "sku",
             "category",
+            "description",
+            "brand",
+            "supplier_name",
             "selling_price",
             "unit_cost",
             "has_variants",
@@ -73,6 +85,9 @@ class ProductWriteSerializer(StrictPayloadModelSerializer):
             return None
         return value.strip() or None
 
+    def validate_sku(self, value):
+        return value.strip().upper() or None
+
     def validate_selling_price(self, value):
         if value <= Decimal("0.00"):
             raise serializers.ValidationError("Use a selling price greater than 0.00.")
@@ -84,17 +99,22 @@ class ProductWriteSerializer(StrictPayloadModelSerializer):
         return value
 
     def validate(self, attrs):
+        sku = attrs.get("sku", self.instance.sku if self.instance is not None else None)
+        store = self.context.get("store") or (self.instance.store if self.instance is not None else None)
+        if sku and isinstance(store, Store):
+            duplicate_product = Product.objects.filter(store=store, sku=sku).exclude(pk=self.instance.pk if self.instance else None).exists()
+            duplicate_variant = ProductVariant.objects.filter(product__store=store, sku=sku).exists()
+            if duplicate_product or duplicate_variant:
+                raise serializers.ValidationError({"sku": ["This SKU is already used in the store."]})
         if (
             self.instance is not None
             and attrs.get("has_variants") is False
             and self.instance.variants.exists()
         ):
             raise serializers.ValidationError(
-                {
-                    "has_variants": [
-                        "A product with variants cannot be made standalone."
-                    ]
-                }
+                {"has_variants": [
+                    "A product with variants cannot be made standalone."
+                ]}
             )
         return attrs
 
@@ -126,7 +146,7 @@ class ProductVariantSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductVariant
-        fields = ("id", "product_id", "name", "is_active", "created_at", "updated_at")
+        fields = ("id", "product_id", "name", "sku", "is_active", "created_at", "updated_at")
         read_only_fields = fields
 
 
@@ -145,7 +165,9 @@ class ProductVariantWriteSerializer(StrictPayloadModelSerializer):
 
     class Meta:
         model = ProductVariant
-        fields = ("name", "is_active")
+        fields = ("name", "sku", "is_active")
+
+    sku = serializers.CharField(max_length=64, required=False, allow_blank=True, allow_null=True)
 
     def get_product(self):
         product = self.context.get("product")
@@ -171,6 +193,9 @@ class ProductVariantWriteSerializer(StrictPayloadModelSerializer):
                 )
         return value
 
+    def validate_sku(self, value):
+        return value.strip().upper() or None
+
     def validate(self, attrs):
         product = self.get_product()
         if not isinstance(product, Product):
@@ -185,6 +210,12 @@ class ProductVariantWriteSerializer(StrictPayloadModelSerializer):
             raise serializers.ValidationError(
                 {"product": ["Variants require has_variants=True."]}
             )
+        sku = attrs.get("sku", self.instance.sku if self.instance is not None else None)
+        if sku:
+            product_duplicate = Product.objects.filter(store=product.store, sku=sku).exists()
+            variant_duplicate = ProductVariant.objects.filter(product__store=product.store, sku=sku).exclude(pk=self.instance.pk if self.instance else None).exists()
+            if product_duplicate or variant_duplicate:
+                raise serializers.ValidationError({"sku": ["This SKU is already used in the store."]})
         return attrs
 
     def create(self, validated_data):

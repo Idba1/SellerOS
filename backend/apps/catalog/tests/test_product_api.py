@@ -18,6 +18,7 @@ class ProductReadApiTests(APITestCase):
             self.graph_a.store,
             name="Alpha Tote",
             category="Carry goods",
+            sku="TOTE-001",
         )
         self.canvas = self.create_product(
             self.graph_a.store,
@@ -82,6 +83,15 @@ class ProductReadApiTests(APITestCase):
         self.assertEqual(response.data["variants"][0]["id"], str(self.sky.id))
         self.assertNotIn("store", response.data)
         self.assertNotIn("store_id", response.data)
+
+    def test_search_matches_name_or_sku_without_cross_store_results(self):
+        self.authenticate(self.graph_a.owner)
+        name_match = self.client.get(f"{self.list_url}?search=alpha")
+        sku_match = self.client.get(f"{self.list_url}?search=tote-001")
+        self.assertEqual(name_match.status_code, 200)
+        self.assertEqual(sku_match.status_code, 200)
+        self.assertEqual(name_match.data["results"][0]["id"], str(self.alpha.id))
+        self.assertEqual(sku_match.data["results"][0]["sku"], "TOTE-001")
 
     def test_foreign_detail_is_not_found_without_data_disclosure(self):
         self.authenticate(self.graph_a.owner)

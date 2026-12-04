@@ -51,7 +51,7 @@ class ProductApiRegressionTests(APITestCase):
             2,
         )
 
-    def test_api_rejects_invalid_decimal_values_and_unapproved_sku_field(self):
+    def test_api_rejects_invalid_decimal_values_and_accepts_store_sku(self):
         self.authenticate(self.graph_a.owner)
         initial_count = Product.objects.count()
         cases = (
@@ -59,7 +59,6 @@ class ProductApiRegressionTests(APITestCase):
             (self.create_payload(selling_price="0.00"), "selling_price"),
             (self.create_payload(selling_price="1.001"), "selling_price"),
             (self.create_payload(unit_cost="-0.01"), "unit_cost"),
-            (self.create_payload(sku="SKU-001"), "sku"),
         )
 
         for payload, field in cases:
@@ -70,6 +69,12 @@ class ProductApiRegressionTests(APITestCase):
                 self.assertIn(field, response.data["error"]["details"])
 
         self.assertEqual(Product.objects.count(), initial_count)
+        sku_response = self.client.post(self.list_url, self.create_payload(sku=" sku-001 "), format="json")
+        self.assertEqual(sku_response.status_code, 201)
+        self.assertEqual(sku_response.data["sku"], "SKU-001")
+        duplicate_sku = self.client.post(self.list_url, self.create_payload(sku="SKU-001"), format="json")
+        self.assertEqual(duplicate_sku.status_code, 400)
+        self.assertIn("sku", duplicate_sku.data["error"]["details"])
 
     def test_inactive_product_is_retained_readable_and_filterable(self):
         self.authenticate(self.graph_a.owner)

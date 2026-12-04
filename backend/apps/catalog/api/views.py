@@ -1,5 +1,6 @@
 """Store-scoped, read-only catalogue endpoints."""
 from django.db import transaction
+from django.db.models import Q
 from django.db.models.functions import Lower
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import get_object_or_404
@@ -26,12 +27,13 @@ from ..serializers import (
 
 PRODUCT_LIST_QUERY_PARAMETERS = {
     "category",
+    "search",
     "is_active",
     "ordering",
     "page",
     "page_size",
 }
-PRODUCT_ORDERINGS = {"name", "-name", "created_at", "-created_at"}
+PRODUCT_ORDERINGS = {"name", "-name", "created_at", "-created_at", "sku", "-sku"}
 
 
 def parse_boolean_query(value, field):
@@ -52,6 +54,10 @@ def ordered_products(queryset, ordering):
         return queryset.order_by("created_at", "id")
     if ordering == "-created_at":
         return queryset.order_by("-created_at", "-id")
+    if ordering == "sku":
+        return queryset.order_by(Lower("sku").asc(nulls_last=True), "id")
+    if ordering == "-sku":
+        return queryset.order_by(Lower("sku").desc(nulls_first=True), "-id")
     raise ValidationError({"ordering": ["Unsupported ordering value."]})
 
 
@@ -68,6 +74,13 @@ class ProductListView(APIView):
             if not category:
                 raise ValidationError({"category": ["Use a non-blank category."]})
             products = products.filter(category__iexact=category)
+
+        search = request.query_params.get("search")
+        if search is not None:
+            search = search.strip()
+            if not search:
+                raise ValidationError({"search": ["Use a non-blank search term."]})
+            products = products.filter(Q(name__icontains=search) | Q(sku__icontains=search))
 
         is_active = request.query_params.get("is_active")
         if is_active is not None:

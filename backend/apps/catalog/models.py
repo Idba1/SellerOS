@@ -15,7 +15,11 @@ class Product(UUIDTimeStampedModel):
         related_name="products",
     )
     name = models.CharField(max_length=160)
+    sku = models.CharField(max_length=64, null=True, blank=True, default=None)
     category = models.CharField(max_length=80, null=True, blank=True, default=None)
+    description = models.CharField(max_length=2000, blank=True, default="")
+    brand = models.CharField(max_length=80, blank=True, default="")
+    supplier_name = models.CharField(max_length=120, blank=True, default="")
     selling_price = models.DecimalField(max_digits=12, decimal_places=2)
     unit_cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     has_variants = models.BooleanField(default=False)
@@ -31,6 +35,11 @@ class Product(UUIDTimeStampedModel):
                 condition=models.Q(unit_cost__gte=0) | models.Q(unit_cost__isnull=True),
                 name="catalog_product_unit_cost_nonnegative_or_null",
             ),
+            models.UniqueConstraint(
+                fields=("store", "sku"),
+                condition=models.Q(sku__isnull=False),
+                name="catalog_product_store_sku_unique",
+            ),
         ]
 
     def __str__(self):
@@ -44,6 +53,13 @@ class Product(UUIDTimeStampedModel):
 
         if self.category is not None:
             self.category = self.category.strip() or None
+        self.sku = self.sku.strip().upper() or None if self.sku is not None else None
+        self.description = self.description.strip()
+        self.brand = self.brand.strip()
+        self.supplier_name = self.supplier_name.strip()
+        if self.sku:
+            if ProductVariant.objects.filter(product__store_id=self.store_id, sku=self.sku).exists():
+                raise ValidationError({"sku": "This SKU is already used by a store variant."})
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -59,6 +75,7 @@ class ProductVariant(UUIDTimeStampedModel):
         related_name="variants",
     )
     name = models.CharField(max_length=80)
+    sku = models.CharField(max_length=64, null=True, blank=True, default=None)
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -67,6 +84,11 @@ class ProductVariant(UUIDTimeStampedModel):
                 Lower("name"),
                 "product",
                 name="catalog_variant_product_name_ci_unique",
+            )
+            ,models.UniqueConstraint(
+                fields=("product", "sku"),
+                condition=models.Q(sku__isnull=False),
+                name="catalog_variant_product_sku_unique",
             )
         ]
 
@@ -82,6 +104,12 @@ class ProductVariant(UUIDTimeStampedModel):
             raise ValidationError(
                 {"product": "Variants require a product with has_variants=True."}
             )
+        self.sku = self.sku.strip().upper() or None if self.sku is not None else None
+        if self.sku:
+            product_sku = Product.objects.filter(store_id=self.product.store_id, sku=self.sku).exclude(pk=self.product_id).exists()
+            variant_sku = ProductVariant.objects.filter(product__store_id=self.product.store_id, sku=self.sku).exclude(pk=self.pk).exists()
+            if product_sku or variant_sku:
+                raise ValidationError({"sku": "This SKU is already used in the store."})
 
     def save(self, *args, **kwargs):
         self.full_clean()

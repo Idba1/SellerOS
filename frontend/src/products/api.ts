@@ -3,7 +3,11 @@ import type { PaginatedResponse } from '../api/types'
 export type Product = {
   id: string
   name: string
+  sku: string | null
   category: string | null
+  description: string
+  brand: string
+  supplier_name: string
   selling_price: string
   unit_cost: string | null
   has_variants: boolean
@@ -17,6 +21,7 @@ export type ProductDetail = Product & {
     id: string
     product_id: string
     name: string
+    sku: string | null
     is_active: boolean
     created_at: string
     updated_at: string
@@ -25,7 +30,7 @@ export type ProductDetail = Product & {
 
 export type ProductVariant = ProductDetail['variants'][number]
 
-export type ProductPayload = Pick<Product, 'name' | 'category' | 'selling_price' | 'unit_cost' | 'has_variants' | 'is_active'>
+export type ProductPayload = Pick<Product, 'name' | 'sku' | 'category' | 'description' | 'brand' | 'supplier_name' | 'selling_price' | 'unit_cost' | 'has_variants' | 'is_active'>
 
 export type ProductSuggestions = {
   result_state: 'available' | 'unavailable'
@@ -42,7 +47,11 @@ function isProduct(value: unknown): value is Product {
   return value !== null && typeof value === 'object'
     && 'id' in value && typeof value.id === 'string'
     && 'name' in value && typeof value.name === 'string'
+    && 'sku' in value && (typeof value.sku === 'string' || value.sku === null)
     && 'category' in value && (typeof value.category === 'string' || value.category === null)
+    && 'description' in value && typeof value.description === 'string'
+    && 'brand' in value && typeof value.brand === 'string'
+    && 'supplier_name' in value && typeof value.supplier_name === 'string'
     && 'selling_price' in value && typeof value.selling_price === 'string'
     && 'unit_cost' in value && (typeof value.unit_cost === 'string' || value.unit_cost === null)
     && 'has_variants' in value && typeof value.has_variants === 'boolean'
@@ -62,6 +71,7 @@ export function decodeProductDetail(value: unknown): ProductDetail {
       && 'id' in variant && typeof variant.id === 'string'
       && 'product_id' in variant && typeof variant.product_id === 'string'
       && 'name' in variant && typeof variant.name === 'string'
+      && 'sku' in variant && (typeof variant.sku === 'string' || variant.sku === null)
       && 'is_active' in variant && typeof variant.is_active === 'boolean'
       && 'created_at' in variant && typeof variant.created_at === 'string'
       && 'updated_at' in variant && typeof variant.updated_at === 'string')) {
