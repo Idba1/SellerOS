@@ -37,6 +37,7 @@ class ExpenseModelTests(TestCase):
         self.assertEqual(expense.description, "Synthetic packaging supplies")
         self.assertEqual(expense.category, "Packaging")
         self.assertEqual(expense.amount, Decimal("125.50"))
+        self.assertEqual(expense.payment_method, Expense.PaymentMethod.NOT_RECORDED)
         self.assertEqual(self.graph_a.store.expenses.get(pk=expense.pk), expense)
 
     def test_amount_text_and_date_boundaries_are_validated(self):

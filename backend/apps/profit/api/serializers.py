@@ -7,6 +7,21 @@ from apps.profit.services.period_profit import PeriodProfitSummary
 def serialize_period_profit(summary: PeriodProfitSummary, *, store_timezone: str):
     """Expose deterministic inputs and limitations without a certainty claim."""
 
+    deliveries = [
+        row.contribution
+        for row in summary.order_contributions
+        if row.contribution.contribution_type.value == "delivery"
+    ]
+    gross_before_reversals = sum(
+        (row.gross_revenue for row in deliveries), Decimal("0.00")
+    ).quantize(Decimal("0.01"))
+    discounts_before_reversals = sum(
+        (row.discount_total for row in deliveries), Decimal("0.00")
+    ).quantize(Decimal("0.01"))
+    units_before_reversals = sum(
+        (item.quantity for row in deliveries for item in row.items), 0
+    )
+
     return {
         "period": {
             "start_date": summary.start_date.isoformat(),
@@ -16,6 +31,11 @@ def serialize_period_profit(summary: PeriodProfitSummary, *, store_timezone: str
             "store_timezone": store_timezone,
         },
         "totals": {
+            "gross_revenue_before_reversals": _money(gross_before_reversals),
+            "discounts_before_reversals": _money(discounts_before_reversals),
+            "net_revenue_before_reversals": _money(
+                gross_before_reversals - discounts_before_reversals
+            ),
             "net_revenue": _money(summary.net_revenue),
             "product_cost": _money(summary.product_cost),
             "seller_delivery_cost": _money(summary.seller_delivery_cost),
@@ -26,6 +46,11 @@ def serialize_period_profit(summary: PeriodProfitSummary, *, store_timezone: str
             "estimated_profit_margin_percent": _money(
                 summary.estimated_profit_margin_percent
             ),
+        },
+        "activity": {
+            "delivered_order_count": len(deliveries),
+            "delivered_units": units_before_reversals,
+            "contribution_event_count": len(summary.order_contributions),
         },
         "completeness": {
             "status": summary.completeness_status,

@@ -18,6 +18,8 @@ from .serializers import ExpenseSerializer, ExpenseWriteSerializer
 
 EXPENSE_LIST_QUERY_PARAMETERS = {
     "category",
+    "vendor",
+    "payment_method",
     "incurred_from",
     "incurred_to",
     "page",
@@ -45,6 +47,19 @@ class ExpenseListView(APIView):
             if not category:
                 raise ValidationError({"category": ["Use a non-blank category."]})
             expenses = expenses.filter(category__iexact=category)
+        vendor = request.query_params.get("vendor")
+        if vendor is not None:
+            vendor = vendor.strip()
+            if not vendor:
+                raise ValidationError({"vendor": ["Use a non-blank vendor search term."]})
+            expenses = expenses.filter(vendor_label__icontains=vendor)
+        payment_method = request.query_params.get("payment_method")
+        if payment_method is not None:
+            payment_method = payment_method.strip().upper()
+            allowed_methods = {choice for choice, _ in Expense.PaymentMethod.choices}
+            if payment_method not in allowed_methods:
+                raise ValidationError({"payment_method": ["Choose a supported payment method."]})
+            expenses = expenses.filter(payment_method=payment_method)
 
         incurred_from = request.query_params.get("incurred_from")
         incurred_to = request.query_params.get("incurred_to")

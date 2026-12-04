@@ -32,6 +32,9 @@ PROFIT_REGRESSION_CASES = (
         seller_delivery_cost="15.00",
         recorded_operating_cost="20.00",
         expected_totals={
+            "gross_revenue_before_reversals": "200.00",
+            "discounts_before_reversals": "10.00",
+            "net_revenue_before_reversals": "190.00",
             "net_revenue": "190.00",
             "product_cost": "80.00",
             "seller_delivery_cost": "15.00",
@@ -51,6 +54,9 @@ PROFIT_REGRESSION_CASES = (
         seller_delivery_cost="0.00",
         recorded_operating_cost="12.00",
         expected_totals={
+            "gross_revenue_before_reversals": "100.00",
+            "discounts_before_reversals": "0.00",
+            "net_revenue_before_reversals": "100.00",
             "net_revenue": "100.00",
             "product_cost": None,
             "seller_delivery_cost": "0.00",
@@ -70,6 +76,9 @@ PROFIT_REGRESSION_CASES = (
         seller_delivery_cost=None,
         recorded_operating_cost="12.00",
         expected_totals={
+            "gross_revenue_before_reversals": "100.00",
+            "discounts_before_reversals": "0.00",
+            "net_revenue_before_reversals": "100.00",
             "net_revenue": "100.00",
             "product_cost": "40.00",
             "seller_delivery_cost": None,
@@ -89,6 +98,9 @@ PROFIT_REGRESSION_CASES = (
         seller_delivery_cost=None,
         recorded_operating_cost="25.00",
         expected_totals={
+            "gross_revenue_before_reversals": "0.00",
+            "discounts_before_reversals": "0.00",
+            "net_revenue_before_reversals": "0.00",
             "net_revenue": "0.00",
             "product_cost": "0.00",
             "seller_delivery_cost": "0.00",

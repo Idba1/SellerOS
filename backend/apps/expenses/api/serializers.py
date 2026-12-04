@@ -33,6 +33,9 @@ class ExpenseSerializer(serializers.ModelSerializer):
             "category",
             "amount",
             "incurred_on",
+            "vendor_label",
+            "payment_method",
+            "receipt_reference",
             "created_at",
             "updated_at",
         )
@@ -42,9 +45,24 @@ class ExpenseSerializer(serializers.ModelSerializer):
 class ExpenseWriteSerializer(StrictExpensePayloadSerializer):
     """Validate the editable fields while preserving ownership and recorder facts."""
 
+    payment_method = serializers.CharField(
+        max_length=24,
+        required=False,
+        default=Expense.PaymentMethod.NOT_RECORDED,
+    )
+
     class Meta:
         model = Expense
-        fields = ("description", "category", "amount", "incurred_on")
+        fields = (
+            "description", "category", "amount", "incurred_on",
+            "vendor_label", "payment_method", "receipt_reference",
+        )
+
+    def validate_payment_method(self, value):
+        normalized = value.strip().upper()
+        if normalized not in {choice for choice, _ in Expense.PaymentMethod.choices}:
+            raise serializers.ValidationError("Choose a supported payment method.")
+        return normalized
 
     def create(self, validated_data):
         store = self.context.get("store")

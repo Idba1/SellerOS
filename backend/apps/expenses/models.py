@@ -14,6 +14,13 @@ from apps.accounts.models import Store, StoreMembership, UUIDTimeStampedModel
 class Expense(UUIDTimeStampedModel):
     """One seller-entered general operating expense, recorded in the store's BDT scope."""
 
+    class PaymentMethod(models.TextChoices):
+        CASH = "CASH", "Cash"
+        BANK_TRANSFER = "BANK_TRANSFER", "Bank transfer"
+        MOBILE_WALLET = "MOBILE_WALLET", "Mobile wallet"
+        OTHER = "OTHER", "Other"
+        NOT_RECORDED = "NOT_RECORDED", "Not recorded"
+
     store = models.ForeignKey(
         Store,
         on_delete=models.PROTECT,
@@ -27,6 +34,13 @@ class Expense(UUIDTimeStampedModel):
         validators=[MinValueValidator(Decimal("0.01"))],
     )
     incurred_on = models.DateField()
+    vendor_label = models.CharField(max_length=120, blank=True, default="")
+    payment_method = models.CharField(
+        max_length=24,
+        choices=PaymentMethod.choices,
+        default=PaymentMethod.NOT_RECORDED,
+    )
+    receipt_reference = models.CharField(max_length=120, blank=True, default="")
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -50,10 +64,18 @@ class Expense(UUIDTimeStampedModel):
             self.description = self.description.strip()
         if isinstance(self.category, str):
             self.category = self.category.strip()
+        for field in ("vendor_label", "receipt_reference"):
+            value = getattr(self, field, "")
+            if isinstance(value, str):
+                setattr(self, field, value.strip())
+        if isinstance(self.payment_method, str):
+            self.payment_method = self.payment_method.strip().upper() or self.PaymentMethod.NOT_RECORDED
         if not self.description:
             raise ValidationError({"description": "An expense description is required."})
         if not self.category:
             raise ValidationError({"category": "An expense category is required."})
+        if self.payment_method not in self.PaymentMethod.values:
+            raise ValidationError({"payment_method": "Choose a supported payment method."})
         if self.incurred_on and self.incurred_on > self._store_local_today():
             raise ValidationError(
                 {"incurred_on": "An expense cannot be dated in the future."}

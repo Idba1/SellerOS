@@ -24,8 +24,8 @@ export interface PaginationQuery {
 
 export interface DashboardSummary {
   period: { start_date: string; end_date: string; store_timezone: string }
-  sales: { totals: { delivered_order_count: number; delivered_net_sales_before_reversals: string } }
+  sales: { totals: { delivered_order_count: number; delivered_units: number; delivered_net_sales_before_reversals: string } }
   products: { products: Array<{ product_id: string; delivered_units: number; delivered_gross_sales: string }> }
-  profit: { net_revenue: string; estimated_operational_profit: string | null; completeness_status: string }
+  profit: { gross_revenue_before_reversals: string; net_revenue_before_reversals: string; net_revenue: string; estimated_operational_profit: string | null; completeness_status: string }
   inventory: { low_stock_count: number; configured_threshold_count: number }
 }

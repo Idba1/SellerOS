@@ -277,7 +277,13 @@ class DashboardSummaryView(APIView):
             "period": {"start_date": start_date.isoformat(), "end_date": end_date.isoformat(), "store_timezone": store.timezone},
             "sales": serialize_sales_summary(sales, store_timezone=store.timezone),
             "products": serialize_product_performance(products, store_timezone=store.timezone),
-            "profit": {"net_revenue": f"{profit.net_revenue:.2f}", "estimated_operational_profit": None if profit.estimated_operational_profit is None else f"{profit.estimated_operational_profit:.2f}", "completeness_status": profit.completeness_status},
+            "profit": {
+                "gross_revenue_before_reversals": f"{sum((row.contribution.gross_revenue for row in profit.order_contributions if row.contribution.contribution_type.value == 'delivery'), Decimal('0.00')):.2f}",
+                "net_revenue_before_reversals": f"{sum((row.contribution.net_revenue_contribution for row in profit.order_contributions if row.contribution.contribution_type.value == 'delivery'), Decimal('0.00')):.2f}",
+                "net_revenue": f"{profit.net_revenue:.2f}",
+                "estimated_operational_profit": None if profit.estimated_operational_profit is None else f"{profit.estimated_operational_profit:.2f}",
+                "completeness_status": profit.completeness_status,
+            },
             "inventory": {
                 "low_stock_count": stock_thresholds.low_stock_count,
                 "configured_threshold_count": stock_thresholds.configured_threshold_count,

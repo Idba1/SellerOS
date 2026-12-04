@@ -125,6 +125,9 @@ class ProfitSummaryApiTests(APITestCase):
         self.assertEqual(
             response.data["totals"],
             {
+                "gross_revenue_before_reversals": "200.00",
+                "discounts_before_reversals": "10.00",
+                "net_revenue_before_reversals": "190.00",
                 "net_revenue": "190.00",
                 "product_cost": "80.00",
                 "seller_delivery_cost": "15.00",
@@ -132,6 +135,10 @@ class ProfitSummaryApiTests(APITestCase):
                 "estimated_operational_profit": "75.00",
                 "estimated_profit_margin_percent": "39.47",
             },
+        )
+        self.assertEqual(
+            response.data["activity"],
+            {"delivered_order_count": 1, "delivered_units": 2, "contribution_event_count": 1},
         )
         self.assertEqual(response.data["completeness"]["status"], "complete")
         self.assertTrue(response.data["completeness"]["profit_available"])

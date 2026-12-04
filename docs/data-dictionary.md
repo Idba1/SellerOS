@@ -247,11 +247,14 @@ These are read-only projections; stock quantity remains ledger-backed and can on
 | `category` | `varchar(80)` / `CharField` | required | Trimmed non-blank seller-entered category; no controlled taxonomy in this increment. |
 | `amount` | `numeric(12,2)` / `DecimalField` | required | BDT; strictly greater than `0.00`. |
 | `incurred_on` | `date` / `DateField` | required | Store-local business date; cannot be in the future for the prototype. |
+| `vendor_label` | `varchar(120)` / `CharField` | optional; default blank | Non-sensitive business/vendor label only; no contact or account data. |
+| `payment_method` | `varchar(24)` / `CharField` | required; default `NOT_RECORDED` | Manual metadata: cash, bank transfer, mobile wallet, other, or not recorded. No gateway verification. |
+| `receipt_reference` | `varchar(120)` / `CharField` | optional; default blank | Text-only seller reference; no receipt upload, credential, or payment secret. |
 | `recorded_by_id` | `uuid` FK → `Account.id` / `ForeignKey` | required | Authorized own-store owner/staff member; `on_delete=PROTECT`. |
 | `created_at` | `timestamptz` / `DateTimeField` | required; server-set | UTC recording time. |
 | `updated_at` | `timestamptz` / `DateTimeField` | required; server-set | UTC correction time before aggregate use. |
 
-**Constraints:** delivery cost is not a general `Expense`; it belongs in `SalesOrder.seller_delivery_cost`. There is no order FK and no automatic allocation to orders/products. **[DECISION REQUIRED]** A controlled expense-category taxonomy, reporting treatment, and category-level analytics are not selected; this field is currently required free text only.
+**Constraints:** delivery cost is not a general `Expense`; it belongs in `SalesOrder.seller_delivery_cost`. There is no order FK and no automatic allocation to orders/products. Vendor and receipt fields are optional operational labels only. **[DECISION REQUIRED]** A controlled expense-category taxonomy, reporting treatment, and category-level analytics are not selected; this field is currently required free text only.
 
 **Delete policy:** correct with a tracked update before reporting; do not ordinary-delete an expense already included in a saved analysis. A later reporting/audit task can add a correction ledger if required.
 

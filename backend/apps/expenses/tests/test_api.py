@@ -73,6 +73,9 @@ class ExpenseApiTests(APITestCase):
                 "category": "  Packaging  ",
                 "amount": "99.50",
                 "incurred_on": str(self.today),
+                "vendor_label": "  Synthetic Courier Co  ",
+                "payment_method": "bank_transfer",
+                "receipt_reference": "  RECEIPT-100  ",
             },
             format="json",
         )
@@ -80,6 +83,9 @@ class ExpenseApiTests(APITestCase):
         self.assertEqual(create_response.status_code, 201)
         self.assertEqual(create_response.data["description"], "Synthetic courier material")
         self.assertEqual(create_response.data["category"], "Packaging")
+        self.assertEqual(create_response.data["vendor_label"], "Synthetic Courier Co")
+        self.assertEqual(create_response.data["payment_method"], "BANK_TRANSFER")
+        self.assertEqual(create_response.data["receipt_reference"], "RECEIPT-100")
         expense = Expense.objects.get(pk=create_response.data["id"])
         self.assertEqual(expense.store, self.graph_a.store)
         self.assertEqual(expense.recorded_by, self.graph_a.staff)
