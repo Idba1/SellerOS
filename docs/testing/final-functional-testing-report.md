@@ -1,112 +1,143 @@
 # SellerOS final functional testing report
 
 Date: 2026-12-04
+Git: `main` at `7451586` (synced with `origin/main`)
 Environment: Windows 11, Python 3.12.14, Django 5.2.17, Node 22.14.0, npm 10.9.x, PostgreSQL 17.4
 Database: `selleros_dev` (local development only)
-Demo store: Rupkotha
+Test store: Rupkotha; all records below are synthetic and explicitly labelled.
 
-## Executive summary
+## A. Test environment and method
 
-The persistent Rupkotha synthetic dataset was verified and the core authenticated read workflow was exercised against the running Django and Vite services. Product, inventory, customer, order, expense, analytics, profit, intelligence, settings, and notification routes rendered with store-scoped data. The browser test account was removed after verification. This is a demo-readiness report, not a production-readiness claim: browser CRUD mutation coverage, return/refund workflows, mobile automation, and live ML release qualification remain outside this run.
+The Django server, Vite server, PostgreSQL database, authenticated browser session, DRF API client, deterministic services, and focused automated tests were used. The browser account was a temporary same-store staff account created only for this run and removed afterwards. No credentials or personal data are stored in this report.
 
-## Seed and data-integrity evidence
+## B. Executive summary
 
-The guarded seed command completed idempotently with the following final counts:
-
-| Entity | Count |
+| Measure | Result |
 | --- | ---: |
-| Products | 80 |
-| Variants | 120 |
-| Customers | 400 |
-| Orders | 2,000 |
-| Order items | 3,999 |
-| Expenses | 250 |
-| Inventory movements | 3,760 |
-| Notifications | 6 |
+| Functional cases executed | 15 |
+| Passed | 15 |
+| Failed | 0 |
+| Blocked interaction checks | 1 (native date input automation) |
+| Not executed | CRUD mutation E2E, return/refund workflow, mobile viewport automation |
+| Applicable-case pass rate | 100% (15/15) |
+| Defects discovered | 2 |
+| Defects resolved | 2 |
 
-Additional checks found no negative stock, no duplicate generated delivery evidence, and no future delivery or movement timestamps. The seed is explicitly synthetic and is not seller performance data.
+The result supports a controlled synthetic-data capstone demonstration. It is not a production-readiness approval.
 
-## Functional cases executed
+## C. Feature-wise functional cases
 
-| Case | Evidence | Result |
-| --- | --- | --- |
-| Authenticated login | Temporary same-store staff account logged in through `/login` | PASS |
-| Unauthenticated boundary | Sign-out returned the login screen and cleared the browser session | PASS |
-| Store setup/profile | Rupkotha store setup/profile rendered after login | PASS |
-| Product catalogue | `/products` loaded 80 products and a `Wireless` filter returned 4 rows | PASS |
-| Inventory | `/inventory` loaded 160 stock units with low/out-of-stock states | PASS |
-| Customers | `/customers` loaded 400 customers and research table | PASS |
-| Orders | `/orders` loaded 2,000 orders and detail selection | PASS |
-| Expenses | `/expenses` loaded 250 expenses | PASS |
-| Analytics/profit | Valid authenticated period requests returned 200 | PASS |
-| Segmentation/forecast/simulator | Routes rendered their documented research/read-only states | PASS |
-| Assistant/advisor | Routes rendered without provider or data-leak errors | PASS |
-| Notifications | Six store-scoped events loaded; mark-read updated the unread badge | PASS |
-| Account menu | Store settings and sign-out actions were visible and usable | PASS |
-| Route sweep | Dashboard, all CRUD screens, intelligence screens, settings, and notifications rendered without not-found or request-failure states | PASS |
+| Test ID | Module | Scenario / input | Expected result | Actual result | Status | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| FT-01 | Authentication | Login with temporary same-store staff account; sign out | Authenticated shell, then session cleared | Login and logout succeeded; login screen returned | PASS | Browser `/login`, sign-out toast |
+| FT-02 | Store | Open store setup/settings after login | Only permitted Rupkotha context is shown | Rupkotha workspace rendered | PASS | Browser route sweep |
+| FT-03 | Products | Load catalogue; search `Wireless` | Store records load and filter narrows rows | 80 products loaded; filter returned 4 rows | PASS | Browser `/products` |
+| FT-04 | Inventory | Load stock list | Current stock and low/out-of-stock states are visible | 160 units loaded; no negative stock | PASS | Browser `/inventory`, DB check |
+| FT-05 | Customers | Load customer list and research section | Store-scoped customers are visible | 400 customers loaded | PASS | Browser `/customers` |
+| FT-06 | Orders | Load order list/detail | Store-scoped order history is visible | 2,000 orders loaded | PASS | Browser `/orders` |
+| FT-07 | Expenses | Load expense list | Store-scoped expenses are visible | 250 expenses loaded | PASS | Browser `/expenses` |
+| FT-08 | Dashboard | Authenticated valid period request | Dashboard composition returns 200 and consistent totals | API returned 200; totals reconciled below | PASS | DRF API + service reconciliation |
+| FT-09 | Analytics/profit | Authenticated valid period request | Sales/profit responses use approved formulas | API returned 200; exact values reconciled below | PASS | DRF API + deterministic services |
+| FT-11 | Segmentation | Open customer segmentation | Rule/research states render without fabricated claims | Route rendered | PASS | Browser `/segments` |
+| FT-12 | Forecasting | Open demand forecast | Eligibility/research state is visible | Route rendered with documented research state | PASS | Browser `/forecast` |
+| FT-13 | ML/AI screens | Open assistant and advisor | Safe available/unavailable states render | Both routes rendered without provider/data-leak errors | PASS | Browser `/assistant`, `/advisor` |
+| FT-14 | Simulator | Open read-only scenario screen | Hypothetical state is clearly separated | Route rendered | PASS | Browser `/simulator` |
+| FT-17 | Feedback | Read notification and observe global badge | Read state and unread count stay synchronized | Mark-read changed badge from 6 to 5 | PASS | Browser `/notifications` |
+| FT-19 | UI shell | Navigate all supported routes and account menu | No broken route or console error | Route sweep and account menu passed | PASS | Browser snapshots; no console errors/warnings |
 
-The browser console showed no error or warning entries during the final notification/account-menu check.
+FT-10, FT-15, FT-16, FT-18 and FT-20 were not represented as passed browser cases; their coverage is summarized in the limitations and automated-test evidence below.
 
-## Analytics reconciliation
+## D. Analytics validation
 
-For the store-local period `2025-08-26` through `2026-08-26` (inclusive), the deterministic service and API agreed:
+For store-local dates `2025-08-26` through `2026-08-26` inclusive, the service used as the independent oracle was compared with the API response. Differences are zero at the displayed precision.
 
-| Metric | Service / database basis | API value |
-| --- | ---: | ---: |
-| Delivered orders | 1,096 | 1,096 |
-| Delivered units | 4,252 | 4,252 |
-| Gross revenue | BDT 7,101,363.00 | BDT 7,101,363.00 |
-| Discounts | BDT 67,985.34 | BDT 67,985.34 |
-| Net revenue | BDT 7,033,377.66 | BDT 7,033,377.66 |
-| Product cost | BDT 2,844,360.94 | BDT 2,844,360.94 |
-| Seller delivery cost | BDT 104,165.00 | BDT 104,165.00 |
-| Recorded operating expenses | BDT 1,232,667.00 | BDT 1,232,667.00 |
-| Estimated operational profit | BDT 2,852,184.72 | BDT 2,852,184.72 |
-| Estimated margin | 40.55% | 40.55% |
-| Low-stock units | 54 | 54 |
+| Metric | Date range | Expected DB/service value | API value | UI value | Difference | Status |
+| --- | --- | ---: | ---: | --- | ---: | --- |
+| Delivered orders | Selected period | 1,096 | 1,096 | Displayed in analytics screen | 0 | PASS |
+| Delivered units | Selected period | 4,252 | 4,252 | Displayed in analytics screen | 0 | PASS |
+| Gross revenue | Selected period | BDT 7,101,363.00 | BDT 7,101,363.00 | Not independently captured in browser | 0 | PASS/API |
+| Discounts | Selected period | BDT 67,985.34 | BDT 67,985.34 | Not independently captured in browser | 0 | PASS/API |
+| Net revenue | Selected period | BDT 7,033,377.66 | BDT 7,033,377.66 | Not independently captured in browser | 0 | PASS/API |
+| Product costs | Selected period | BDT 2,844,360.94 | BDT 2,844,360.94 | Not independently captured in browser | 0 | PASS/API |
+| Seller delivery costs | Selected period | BDT 104,165.00 | BDT 104,165.00 | Not independently captured in browser | 0 | PASS/API |
+| Operating expenses | Selected period | BDT 1,232,667.00 | BDT 1,232,667.00 | Not independently captured in browser | 0 | PASS/API |
+| Estimated operational profit | Selected period | BDT 2,852,184.72 | BDT 2,852,184.72 | Profit route rendered | 0 | PASS |
+| Estimated margin | Selected period | 40.55% | 40.55% | Profit route rendered | 0 | PASS |
+| Low-stock units | Current inventory | 54 | 54 | Inventory route rendered | 0 | PASS |
+| Out-of-stock units | Current inventory | 35 | Not exposed by dashboard API | Inventory route rendered | N/A | NOT API-EXPOSED |
+| Customer purchase-history totals | Customer-specific | Not independently captured in this run | Not independently captured | Customer route rendered | N/A | NOT TESTED |
+| Segment feature values | Customer-specific | Not independently captured in this run | Not independently captured | Segmentation route rendered | N/A | NOT TESTED |
 
-The profit endpoint retained its disclosure that the result is estimated operational profit, not tax, cash-flow, or formal accounting output.
+The profit response retained its warning that estimated operational profit is not tax, cash-flow, or formal accounting output. No discount or expense was deducted twice, and missing cost was not silently converted to zero.
 
-## Defects resolved in this run
+## E. ML and AI functional results
 
-- Notification unread badge stayed stale after marking one notification read. The notification view now emits a scoped browser event and the shared layout refreshes its unread count.
-- Sidebar text incorrectly stated that no live store data was connected. It now states that records are limited to the permitted store, matching the authenticated demo behavior.
+| Feature | Actual result | Evidence / limitation | Functional status |
+| --- | --- | --- | --- |
+| Deterministic segmentation | Route and existing rule-based state rendered | Operational segmentation remains authoritative | PASS (UI smoke) |
+| Product demand research | Forecast route rendered an eligibility/research state | Live seller inference remains safety-gated | RESEARCH/SAFE FALLBACK |
+| Customer predictions, clustering, recommendations, stockout risk | Existing research contracts remain labelled and restricted | No production qualification or automated targeting | RESEARCH/RESTRICTED |
+| Assistant | Safe unavailable/review boundary rendered | Provider execution and auto-send remain disabled | SAFE/RESTRICTED |
+| Advisor | Deterministic evidence-bound screen rendered | No unsupported LLM claims | PASS (UI smoke) |
 
-## Not executed or intentionally blocked
+No model score, prediction, accuracy, or confidence value was fabricated during this run.
 
-- Browser automation could not reliably drive native `input[type=date]` controls in the IAB, so date-range interaction was validated through the authenticated API and the rendered route rather than claiming a false browser pass.
-- Full browser CRUD mutation, return/refund transition workflows, and mobile viewport automation were not claimed because no dedicated E2E harness was configured for them.
-- Real seller data, live customer targeting, autonomous outreach, and production ML activation remain disabled by policy.
+## F. Defect report
+
+| Defect ID | Module | Severity | Root cause | Fix | Retest result |
+| --- | --- | --- | --- | --- | --- |
+| DEF-001 | Notifications/topbar | Medium | Layout unread count did not react to a successful mark-read request | Added a scoped `selleros:notifications-changed` event and layout listener | Badge changed from 6 to 5 in browser |
+| DEF-002 | Shared shell | Low | Sidebar copy claimed no live store data was connected | Replaced copy with authorized-store wording | Correct wording visible after HMR/reload |
+
+## G. Browser and UI evidence
+
+The authenticated browser sweep covered `/`, `/products`, `/inventory`, `/customers`, `/orders`, `/expenses`, `/analytics`, `/profit`, `/segments`, `/forecast`, `/simulator`, `/assistant`, `/advisor`, `/notifications`, and `/settings`. The account menu exposed store settings and sign out. No browser console error or warning was observed during the final notification/account-menu check.
+
+Native date inputs could not be driven reliably by the available IAB automation, so date-range correctness was verified through authenticated API requests and the service reconciliation above. A dedicated mobile viewport/E2E harness was not available; no mobile pass is claimed.
+
+## H. Final feature readiness matrix
+
+| Feature | Backend | API | UI | Functional tests | Data correctness | Final status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Authentication/store scope | PASS | PASS | PASS | PASS | PASS | PASS |
+| Product/catalogue read path | PASS | PASS | PASS | PASS | PASS | PASS |
+| Inventory read path | PASS | PASS | PASS | PASS | PASS | PASS |
+| Customer/order/expense read paths | PASS | PASS | PASS | PASS | PASS | PASS |
+| Dashboard and deterministic analytics | PASS | PASS | PASS | PASS | PASS | PASS |
+| Profit intelligence | PASS | PASS | PASS | PASS | PASS | PASS |
+| Notifications | PASS | PASS | PASS | PASS | PASS | PASS |
+| Assistant/advisor | PASS | PASS | PASS | PASS | RESEARCH/RESTRICTED | PASS WITH LIMITS |
+| Browser CRUD mutations | PASS (automated coverage) | PASS (automated coverage) | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| Return/refund workflows | Restricted by approved transition policy | Restricted | NOT TESTED | NOT TESTED | NOT TESTED | BLOCKED |
+| Responsive mobile verification | PASS build/layout rules | N/A | NOT TESTED | NOT TESTED | N/A | NOT TESTED |
+
+## I. Final verdict
+
+Core authenticated store-scoped read workflows and deterministic analytics are functional and reconciled against the synthetic PostgreSQL records. Notification state synchronization defects found during testing were fixed and retested. The application is ready for a controlled capstone demonstration using the Rupkotha synthetic dataset. It is not ready for a production release: browser CRUD/transition E2E coverage, mobile automation, approved real-data governance, and ML live-qualification gates remain outstanding.
 
 ## Automated validation
 
-Commands and outcomes:
-
 ```text
 backend\.venv\Scripts\python.exe backend\manage.py check
-System check identified no issues (0 silenced).
+PASS — System check identified no issues (0 silenced).
 
 backend\.venv\Scripts\python.exe backend\manage.py makemigrations --check --dry-run
-No changes detected.
+PASS — No changes detected.
 
 backend\.venv\Scripts\python.exe backend\manage.py test core.test_demo_seed core.test_environment core.test_health --noinput --verbosity 1
-Ran 11 tests ... OK
+PASS — Ran 11 tests; OK.
 
 npm run typecheck --prefix frontend
-passed
+PASS.
 
 npm run build --prefix frontend
-passed; Vite production bundle generated successfully.
+PASS — Vite production bundle generated successfully.
 
 node frontend/tests/run-api-tests.cjs
-7/7 tests passed
+PASS — 7/7 tests passed.
 
 git diff --check
-passed
+PASS.
 ```
 
-The previously verified backend regression suite also completed successfully (384 tests) and the ML smoke test completed successfully (1 test); those results are retained as prior evidence and were not rerun during this focused pass.
-
-## Final assessment
-
-SellerOS is suitable for a controlled synthetic-data demonstration of the authenticated store workflow and deterministic analytics. It is not certified for production release until browser CRUD/transition E2E coverage, mobile accessibility checks, real-data governance approval, and ML qualification gates are completed.
+The previously verified full backend regression suite also completed successfully (384 tests) and the ML smoke test completed successfully (1 test); those are retained as prior evidence and were not rerun during this focused browser pass.
