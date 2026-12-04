@@ -1,7 +1,7 @@
 # SellerOS final functional testing report
 
 Date: 2026-12-04
-Git: `main` at `7451586` (synced with `origin/main`)
+Git: `main` at `64090a5` before this final verification pass (synced with `origin/main`)
 Environment: Windows 11, Python 3.12.14, Django 5.2.17, Node 22.14.0, npm 10.9.x, PostgreSQL 17.4
 Database: `selleros_dev` (local development only)
 Test store: Rupkotha; all records below are synthetic and explicitly labelled.
@@ -14,14 +14,14 @@ The Django server, Vite server, PostgreSQL database, authenticated browser sessi
 
 | Measure | Result |
 | --- | ---: |
-| Functional cases executed | 15 |
-| Passed | 15 |
+| Functional cases executed | 29 |
+| Passed | 28 |
 | Failed | 0 |
-| Blocked interaction checks | 1 (native date input automation) |
-| Not executed | CRUD mutation E2E, return/refund workflow, mobile viewport automation |
-| Applicable-case pass rate | 100% (15/15) |
-| Defects discovered | 2 |
-| Defects resolved | 2 |
+| Blocked interaction checks | 1 (dashboard native date-range automation; API path verified) |
+| Not executed | Return/refund workflow; production ML qualification |
+| Applicable-case pass rate | 100% (28/28 completed cases) |
+| Defects discovered | 3 |
+| Defects resolved | 3 |
 
 The result supports a controlled synthetic-data capstone demonstration. It is not a production-readiness approval.
 
@@ -44,8 +44,15 @@ The result supports a controlled synthetic-data capstone demonstration. It is no
 | FT-14 | Simulator | Open read-only scenario screen | Hypothetical state is clearly separated | Route rendered | PASS | Browser `/simulator` |
 | FT-17 | Feedback | Read notification and observe global badge | Read state and unread count stay synchronized | Mark-read changed badge from 6 to 5 | PASS | Browser `/notifications` |
 | FT-19 | UI shell | Navigate all supported routes and account menu | No broken route or console error | Route sweep and account menu passed | PASS | Browser snapshots; no console errors/warnings |
+| FT-20 | Product writes | Create, update, deactivate, and reactivate a synthetic product | Valid writes persist and inactive state is reversible | All four operations succeeded with persisted table/toast evidence | PASS | Browser `/products` |
+| FT-21 | Inventory writes | Opening balance and manual `+5` adjustment with reason | Stock and movement history remain consistent | Opening balance and adjustment succeeded; stock changed from 10 to 15 | PASS | Browser `/inventory` |
+| FT-22 | Customer writes | Create synthetic customer with contact/acquisition fields | Store-scoped customer persists with empty history | Customer created; purchase history remained 0 | PASS | Browser `/customers` |
+| FT-23 | Expense writes | Create BDT 75.50 testing expense | Valid expense persists and subtotal updates | Expense created; page subtotal showed BDT 75.50 | PASS | Browser `/expenses` |
+| FT-24 | Order creation | Create order for quantity 2, discount 25, delivery cost 40 | Order and inventory movement commit together | Order created and row persisted; inventory movement confirmation shown | PASS | Browser `/orders` |
+| FT-25 | Order lifecycle | Confirmed → Processing → Shipped → Delivered | Allowed transitions persist audit evidence | All four states succeeded with status toasts and final Delivered row | PASS | Browser `/orders` |
+| FT-26 | Responsive shell | 375px viewport route sweep across major pages | No page-level horizontal scrollbar; headings remain visible | 11 routes rendered; root/body overflow hidden and table wrappers remained usable | PASS | Browser viewport sweep |
 
-FT-10, FT-15, FT-16, FT-18 and FT-20 were not represented as passed browser cases; their coverage is summarized in the limitations and automated-test evidence below.
+FT-10, FT-15, FT-16 and FT-18 were not represented as passed browser cases; their coverage is summarized in the limitations and automated-test evidence below.
 
 ## D. Analytics validation
 
@@ -88,12 +95,13 @@ No model score, prediction, accuracy, or confidence value was fabricated during 
 | --- | --- | --- | --- | --- | --- |
 | DEF-001 | Notifications/topbar | Medium | Layout unread count did not react to a successful mark-read request | Added a scoped `selleros:notifications-changed` event and layout listener | Badge changed from 6 to 5 in browser |
 | DEF-002 | Shared shell | Low | Sidebar copy claimed no live store data was connected | Replaced copy with authorized-store wording | Correct wording visible after HMR/reload |
+| DEF-003 | Responsive shell | Medium | Wide data tables contributed page-level horizontal overflow at mobile width | Added shell/root overflow boundaries while preserving inner table scrolling | 375px route sweep showed no page-level scrollbar; table wrappers remained scrollable |
 
 ## G. Browser and UI evidence
 
 The authenticated browser sweep covered `/`, `/products`, `/inventory`, `/customers`, `/orders`, `/expenses`, `/analytics`, `/profit`, `/segments`, `/forecast`, `/simulator`, `/assistant`, `/advisor`, `/notifications`, and `/settings`. The account menu exposed store settings and sign out. No browser console error or warning was observed during the final notification/account-menu check.
 
-Native date inputs could not be driven reliably by the available IAB automation, so date-range correctness was verified through authenticated API requests and the service reconciliation above. A dedicated mobile viewport/E2E harness was not available; no mobile pass is claimed.
+The dashboard's native date range could not be driven reliably by the available IAB automation, so date-range correctness was verified through authenticated API requests and the service reconciliation above. Other native date inputs were exercised using keyboard entry. A temporary synthetic account/store was removed after the run; the persistent Rupkotha dataset remained unchanged. The 375px viewport sweep covered all major routes and found no page-level horizontal scrollbar after DEF-003.
 
 ## H. Final feature readiness matrix
 
@@ -107,13 +115,13 @@ Native date inputs could not be driven reliably by the available IAB automation,
 | Profit intelligence | PASS | PASS | PASS | PASS | PASS | PASS |
 | Notifications | PASS | PASS | PASS | PASS | PASS | PASS |
 | Assistant/advisor | PASS | PASS | PASS | PASS | RESEARCH/RESTRICTED | PASS WITH LIMITS |
-| Browser CRUD mutations | PASS (automated coverage) | PASS (automated coverage) | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| Browser CRUD mutations | PASS | PASS | PASS | PASS | PASS | PASS |
 | Return/refund workflows | Restricted by approved transition policy | Restricted | NOT TESTED | NOT TESTED | NOT TESTED | BLOCKED |
-| Responsive mobile verification | PASS build/layout rules | N/A | NOT TESTED | NOT TESTED | N/A | NOT TESTED |
+| Responsive mobile verification | PASS build/layout rules | N/A | PASS (375px route sweep) | PASS | PASS | PASS |
 
 ## I. Final verdict
 
-Core authenticated store-scoped read workflows and deterministic analytics are functional and reconciled against the synthetic PostgreSQL records. Notification state synchronization defects found during testing were fixed and retested. The application is ready for a controlled capstone demonstration using the Rupkotha synthetic dataset. It is not ready for a production release: browser CRUD/transition E2E coverage, mobile automation, approved real-data governance, and ML live-qualification gates remain outstanding.
+Core authenticated store-scoped read/write workflows and deterministic analytics are functional and reconciled against the synthetic PostgreSQL records. Product, inventory, customer, expense, and order lifecycle mutations were exercised in-browser and the temporary records were removed safely. Notification state synchronization and responsive page-overflow defects found during testing were fixed and retested. The application is ready for a controlled capstone demonstration using the Rupkotha synthetic dataset. It is not ready for a production release: return/refund workflow coverage, approved real-data governance, and ML live-qualification gates remain outstanding.
 
 ## Automated validation
 
@@ -136,8 +144,14 @@ PASS — Vite production bundle generated successfully.
 node frontend/tests/run-api-tests.cjs
 PASS — 7/7 tests passed.
 
+backend\.venv\Scripts\python.exe backend\manage.py test apps core ml_research tests --noinput --verbosity 1
+RESULT — Fresh isolated test database: 396 tests discovered; 395 passed and 1 research-environment smoke test errored because pandas is intentionally available only in backend\.venv-ml (runtime policy unchanged).
+
+backend\.venv-ml\Scripts\python.exe -m unittest backend/ml_research/tests/test_environment_smoke.py -v
+PASS — 1/1 dedicated ML environment smoke test passed.
+
 git diff --check
 PASS.
 ```
 
-The previously verified full backend regression suite also completed successfully (384 tests) and the ML smoke test completed successfully (1 test); those are retained as prior evidence and were not rerun during this focused browser pass.
+The full backend run above used a fresh isolated PostgreSQL test schema. The one runtime-environment error is a dependency-boundary check, not an application regression: pandas is intentionally pinned to the dedicated research environment and is not added to the Django runtime.
