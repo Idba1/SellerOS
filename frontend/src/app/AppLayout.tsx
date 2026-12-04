@@ -52,18 +52,25 @@ function useProfileSummary(): ProfileSummary {
 export function AppLayout({ title, path, children }: { title: string; path?: string; children: ReactNode }) {
   const profile = useProfileSummary()
   const session = getAuthSession()
+  const [navigationOpen, setNavigationOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const navigationButtonRef = useRef<HTMLButtonElement>(null)
+  const profileButtonRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const avatarInitial = (profile.workspace === 'Loading workspace…' || profile.workspace === 'Store setup required' || profile.workspace === 'Workspace unavailable'
     ? profile.name
     : profile.workspace).trim().charAt(0).toUpperCase() || 'S'
 
   useEffect(() => {
+    if (!menuOpen) return
     function closeOnOutsidePointer(event: MouseEvent) {
       if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
     }
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') setMenuOpen(false)
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        profileButtonRef.current?.focus()
+      }
     }
     document.addEventListener('mousedown', closeOnOutsidePointer)
     document.addEventListener('keydown', closeOnEscape)
@@ -71,7 +78,30 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
       document.removeEventListener('mousedown', closeOnOutsidePointer)
       document.removeEventListener('keydown', closeOnEscape)
     }
-  }, [])
+  }, [menuOpen])
+
+  useEffect(() => {
+    if (!navigationOpen) return
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setNavigationOpen(false)
+        navigationButtonRef.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [navigationOpen])
+
+  function closeNavigation() {
+    setNavigationOpen(false)
+  }
+
+  function openProfileMenu() {
+    setMenuOpen(true)
+    window.requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('#seller-account-menu [role="menuitem"]')?.focus()
+    })
+  }
 
   async function signOut() {
     try {
@@ -86,13 +116,15 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
 
   return <div className="app-shell">
     <a className="skip-link" href="#main-content">Skip to main content</a>
-    <aside className="sidebar" aria-label="SellerOS workspace">
+    {navigationOpen ? <button className="mobile-navigation-scrim" type="button" aria-label="Close navigation menu" onClick={closeNavigation} /> : null}
+    <aside className={`sidebar${navigationOpen ? ' sidebar-open' : ''}`} aria-label="SellerOS workspace">
       <a className="brand" href="/"><span className="brand-mark" aria-hidden="true">S</span><span>SellerOS<span className="brand-caption">Seller workspace</span></span></a>
-      <nav aria-label="Main navigation">
+      <button className="sidebar-close" type="button" onClick={() => { closeNavigation(); navigationButtonRef.current?.focus() }}>Close menu</button>
+      <nav id="workspace-navigation" aria-label="Main navigation">
         {groups.map(group => <div className="nav-group" key={group.label}>
           <p className="nav-label">{group.label}</p>
           <ul className="nav-list">{routes.filter(route => group.paths.includes(route.path)).map(route => <li key={route.path}>
-            <a href={route.path} aria-current={path === route.path ? 'page' : undefined}><NavMark intelligence={group.label === 'Intelligence'} /><span>{route.title}</span></a>
+            <a href={route.path} aria-current={path === route.path ? 'page' : undefined} onClick={closeNavigation}><NavMark intelligence={group.label === 'Intelligence'} /><span>{route.title}</span></a>
           </li>)}</ul>
         </div>)}
       </nav>
@@ -100,15 +132,21 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
     </aside>
     <div className="app-body">
       <header className="topbar">
-        <div><p className="breadcrumb">Workspace <span aria-hidden="true">/</span> {title}</p><p className="topbar-title">{title}</p></div>
+        <div className="topbar-leading">
+          <button ref={navigationButtonRef} className="mobile-navigation-control" type="button" aria-label="Open navigation menu" aria-controls="workspace-navigation" aria-expanded={navigationOpen} onClick={() => setNavigationOpen(true)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+          <a className="mobile-brand" href="/">SellerOS</a>
+          <div><p className="breadcrumb">Workspace <span aria-hidden="true">/</span> {title}</p><p className="topbar-title">{title}</p></div>
+        </div>
         <div className="profile-menu" ref={menuRef}>
-          <button className="profile" type="button" aria-label="Open seller account menu" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>
+          <button ref={profileButtonRef} className="profile" type="button" aria-label="Open seller account menu" aria-haspopup="menu" aria-controls="seller-account-menu" aria-expanded={menuOpen} onClick={() => menuOpen ? setMenuOpen(false) : openProfileMenu()}>
             <span className="avatar" aria-hidden="true">{avatarInitial}</span><span className="profile-copy"><strong>{profile.name}</strong><span>{profile.workspace}</span></span>
           </button>
-          {menuOpen ? <div className="profile-popover" role="menu" aria-label="Seller account menu">
+          {menuOpen ? <div id="seller-account-menu" className="profile-popover" role="menu" aria-label="Seller account menu">
             <div className="profile-menu-summary"><strong>{profile.name}</strong><span>{profile.workspace}</span></div>
             {session ? <>
-              <a className="profile-menu-link" href="/settings" role="menuitem" onClick={() => setMenuOpen(false)}>Store settings</a>
+              <a id="account-menu-settings" className="profile-menu-link" href="/settings" role="menuitem" onClick={() => setMenuOpen(false)}>Store settings</a>
               <button className="profile-sign-out" type="button" role="menuitem" onClick={() => { void signOut() }}>Sign out</button>
             </> : <a className="profile-menu-link" href="/login" role="menuitem" onClick={() => setMenuOpen(false)}>Sign in</a>}
           </div> : null}

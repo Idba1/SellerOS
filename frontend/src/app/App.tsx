@@ -40,5 +40,5 @@ export function App() {
   if (route?.path === '/forecast') return <AppLayout title={title} path={route.path}><Forecast /></AppLayout>
   if (route?.path === '/simulator') return <AppLayout title={title} path={route.path}><Simulator /></AppLayout>
   if (route?.path === '/settings') return <AppLayout title={title} path={route.path}><StoreProfilePage /></AppLayout>
-  return <AppLayout title="Page not found" path={undefined}><Card className="feature-placeholder"><h2>We could not find that page</h2><p>Use the sidebar to choose a workspace, or return to the dashboard.</p><a className="button" href="/">Return to dashboard</a></Card></AppLayout>
+  return <AppLayout title="Page not found" path={undefined}><Card className="feature-placeholder"><h1>Page not found</h1><p>Use the navigation to choose a workspace, or return to the dashboard.</p><a className="button" href="/">Return to dashboard</a></Card></AppLayout>
 }
