@@ -86,7 +86,7 @@ function AdvisorResult({ summary }: { summary: AdvisorSummary }) {
   return <>
     <Card className={`advisor-result${unavailable ? ' advisor-result-unavailable' : ''}`}>
       <div className="section-heading"><div><p className="eyebrow">{unavailable ? 'UNAVAILABLE' : 'GROUNDED SUMMARY'}</p><h2>{unavailable ? 'Required evidence is unavailable' : 'Reviewed metric description'}</h2></div><Badge>{summary.provider_state === 'disabled' ? 'No provider call' : summary.provider_state}</Badge></div>
-      <p className="advisor-period">{summary.period.start_date} to {summary.period.end_date}{summary.period.store_timezone ? ` · ${summary.period.store_timezone}` : ''}</p>
+      <p className="advisor-period">{summary.period.start_date} to {summary.period.end_date}{summary.period.store_timezone ? ` · ${summary.period.store_timezone}` : ''} · Method: {summary.method}</p>
       {summary.explanation ? <p className="advisor-explanation">{summary.explanation}</p> : <p>No numeric advisor claim is shown because required deterministic evidence is unavailable.</p>}
       <NoticeList title="Warnings" values={summary.warnings} />
       <NoticeList title="Limitations" values={summary.limitations} />
@@ -95,6 +95,7 @@ function AdvisorResult({ summary }: { summary: AdvisorSummary }) {
       <p className="eyebrow">TRACEABLE EVIDENCE</p>
       <h2>Sources used</h2>
       <ul>{summary.evidence.map((item) => <li key={`${item.source_endpoint}-${item.scope}`}><strong>{item.source_endpoint}</strong><span>{item.metric_fields.join(', ')}</span><span>{item.scope}{item.timezone ? ` · ${item.timezone}` : ''}</span></li>)}</ul>
+      <nav className="advisor-review-links" aria-label="Review evidence"><a className="text-link" href="/analytics">Review sales analytics <span aria-hidden="true">→</span></a><a className="text-link" href="/profit">Review profit basis <span aria-hidden="true">→</span></a><a className="text-link" href="/inventory">Review stock <span aria-hidden="true">→</span></a></nav>
     </Card> : null}
   </>
 }
