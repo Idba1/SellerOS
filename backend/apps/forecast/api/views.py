@@ -37,7 +37,13 @@ def parse_as_of(value: str | None, store_timezone: str) -> date:
 
 
 def build_store_product_series(*, store, product, as_of: date):
-    """Never infer completeness from sparse order rows; real histories stay unknown."""
+    """Build server-owned history metadata without inferring seller coverage.
+
+    The only complete-history exception is the explicitly synthetic RUP-SYN
+    hosted demonstration, whose seed manifest owns the full 600-day window.
+    Real seller products remain unknown until an approved completeness source
+    exists.
+    """
 
     created_on = product.created_at.astimezone(ZoneInfo(store.timezone)).date()
     if as_of < created_on:
@@ -47,7 +53,11 @@ def build_store_product_series(*, store, product, as_of: date):
         product=product,
         start_date=created_on,
         end_date=as_of,
-        coverage_complete=False,
+        coverage_complete=bool(
+            store.name == "Rupkotha"
+            and product.sku
+            and product.sku.startswith("RUP-SYN-")
+        ),
     )
 
 

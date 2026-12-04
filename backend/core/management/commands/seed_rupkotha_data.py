@@ -182,6 +182,18 @@ class Command(BaseCommand):
                     has_variants=index < 40,
                     is_active=True,
                 )
+            # The hosted synthetic demo owns its deterministic historical clock.
+            # Repair only RUP-SYN rows created by an earlier seed run; seller
+            # products are never rewritten by this command.
+            historical_created = datetime.combine(
+                BASE_DATE + timedelta(days=index % 30), time(8, 0), tzinfo=TZ
+            )
+            if product.sku and product.sku.startswith(f"{SEED_PREFIX}-") and product.created_at > historical_created:
+                Product.objects.filter(pk=product.pk).update(
+                    created_at=historical_created,
+                    updated_at=historical_created,
+                )
+                product.created_at = historical_created
             products[index] = product
             variants = list(ProductVariant.objects.filter(product=product).order_by("sku"))
             if product.has_variants and not variants:
