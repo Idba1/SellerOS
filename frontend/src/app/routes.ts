@@ -17,6 +17,7 @@ export const routes = [
   { path: '/forecast', title: 'Demand forecasting', description: 'Demand estimates and data limitations.' },
   { path: '/simulator', title: 'What-if simulator', description: 'Scenarios with disclosed assumptions.' },
   { path: '/settings', title: 'Store settings', description: 'Store profile and configuration.' },
+  { path: '/notifications', title: 'Notifications', description: 'Important store activity and alerts.' },
 ] as const
 
 export function resolveRoute(pathname: string) {

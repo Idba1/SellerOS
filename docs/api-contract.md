@@ -100,6 +100,10 @@ The direct response has `period`, `totals`, `activity`, `completeness`, `calcula
 
 `GET /api/v1/expenses/` accepts the existing category/date filters plus optional `vendor` text search and `payment_method` enum. `POST /api/v1/expenses/` and `PATCH /api/v1/expenses/{id}/` accept optional `vendor_label`, manual `payment_method`, and text-only `receipt_reference`. These fields are store-scoped seller metadata; they never represent a verified gateway payment, receipt upload, customer contact, or accounting classification.
 
+## OPS-07 notifications
+
+Notification routes require token authentication and always resolve the current owner/active-staff store server-side. `GET /api/v1/notifications/` returns paginated recipient receipts and accepts `unread=true|false` and the four event categories. `GET /api/v1/notifications/unread-count/` returns `{count}`. `PATCH /api/v1/notifications/{event_id}/read/` is idempotent for the current recipient; `POST /api/v1/notifications/mark-all-read/` applies a server-time cutoff. `GET/PATCH /api/v1/notifications/preferences/` controls future category delivery for the current account/store. Foreign or revoked event IDs return safe 404 responses. Event payloads contain only safe titles/messages, severity, category, opaque resource IDs and timestamps; no customer PII, raw errors, provider data or credentials are stored. Events are deduplicated by a store-scoped source-event key and created inside the order/inventory transaction boundary.
+
 The endpoint has no tax, payment-gateway, customer-paid-shipping, unrecorded courier/cash/shrinkage/return-shipping calculation, product profit ranking, forecast, recommendation, LLM arithmetic, or write operation. Invalid event evidence returns 400/`validation_error` without partial totals.
 
 ## ASSISTANT-06 customer-reply draft request

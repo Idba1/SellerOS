@@ -15,6 +15,7 @@ import { Forecast } from '../forecast/Forecast'
 import { Simulator } from '../simulator/Simulator'
 import { Orders } from '../orders/Orders'
 import { Analytics } from '../analytics/Analytics'
+import { Notifications } from '../notifications/Notifications'
 import { AuthenticationPage, PasswordRecoveryPage, PasswordResetPage } from '../auth/AuthPage'
 import { StoreProfilePage, StoreSetupPage } from '../stores/StorePages'
 
@@ -28,6 +29,7 @@ export function App() {
   if (route?.path === '/store/setup') return <StoreSetupPage />
   if (route?.path === '/') return <AppLayout title={title} path={route.path}><Dashboard /></AppLayout>
   if (route?.path === '/analytics') return <AppLayout title={title} path={route.path}><Analytics /></AppLayout>
+  if (route?.path === '/notifications') return <AppLayout title={title} path={route.path}><Notifications /></AppLayout>
   if (route?.path === '/orders') return <AppLayout title={title} path={route.path}><Orders /></AppLayout>
   if (route?.path === '/products') return <AppLayout title={title} path={route.path}><Products /></AppLayout>
   if (route?.path === '/inventory') return <AppLayout title={title} path={route.path}><Inventory /></AppLayout>

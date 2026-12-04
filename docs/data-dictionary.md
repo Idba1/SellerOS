@@ -258,7 +258,11 @@ These are read-only projections; stock quantity remains ledger-backed and can on
 
 **Delete policy:** correct with a tracked update before reporting; do not ordinary-delete an expense already included in a saved analysis. A later reporting/audit task can add a correction ledger if required.
 
-## 6. Analysis/AI provenance record
+## 6. Notification records
+
+`NotificationEvent` stores one deduplicated, store-scoped event with an event category, severity, safe seller-facing title/message, optional opaque resource type/UUID, source event key, and occurrence time. `NotificationReceipt` stores independent per-account read state. `NotificationPreference` stores the current account's four category toggles for the authorized store. Notifications contain no customer contact data, raw messages, credentials, provider errors, or ML feature values; historical records are protected rather than hard-deleted.
+
+## 7. Analysis/AI provenance record
 
 ### AnalysisLog
 

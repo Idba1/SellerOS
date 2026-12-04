@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.forecast.apps.ForecastConfig",
     "apps.assistant.apps.AssistantConfig",
     "apps.advisor.apps.AdvisorConfig",
+    "apps.notifications.apps.NotificationsConfig",
     "rest_framework",
     "rest_framework.authtoken",
 ]

@@ -6,11 +6,13 @@ import { getCurrentStore, isMissingStore } from '../stores/api'
 import { Badge } from '../ui/primitives'
 import { useToast } from '../components/Toast'
 import { safeOperationError } from '../api/errors'
+import { getApiClient } from '../api/config'
+import { decodeUnreadCount } from '../notifications/api'
 
 const groups = [
   { label: 'Workspace', paths: ['/', '/products', '/inventory', '/customers', '/orders', '/expenses'] },
   { label: 'Intelligence', paths: ['/analytics', '/profit', '/assistant', '/advisor', '/segments', '/forecast', '/simulator'] },
-  { label: 'Manage', paths: ['/settings'] },
+  { label: 'Manage', paths: ['/settings', '/notifications'] },
 ]
 function NavMark({ intelligence }: { intelligence: boolean }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6">{intelligence ? <path d="M4 19V13m8 6V5m8 14V9M2 21h20" /> : <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M4 10h16M10 10v10" /></>}</svg>
@@ -57,6 +59,7 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
   const toast = useToast()
   const [navigationOpen, setNavigationOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
   const navigationButtonRef = useRef<HTMLButtonElement>(null)
   const profileButtonRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -94,6 +97,26 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
     document.addEventListener('keydown', closeOnEscape)
     return () => document.removeEventListener('keydown', closeOnEscape)
   }, [navigationOpen])
+
+  useEffect(() => {
+    if (!session) return
+    let active = true
+    let timer: number | undefined
+    const refresh = async () => {
+      try {
+        const result = await getApiClient().request('notifications/unread-count/', { decode: decodeUnreadCount })
+        if (active && result) setUnreadCount(result.count)
+      } catch { /* keep the shell usable when notifications are unavailable */ }
+    }
+    void refresh()
+    const schedule = () => {
+      if (document.visibilityState === 'visible') timer = window.setTimeout(async () => { await refresh(); schedule() }, 60000)
+    }
+    schedule()
+    const onVisibility = () => { if (document.visibilityState === 'visible') void refresh() }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => { active = false; if (timer) window.clearTimeout(timer); document.removeEventListener('visibilitychange', onVisibility) }
+  }, [session?.account.id, path])
 
   function closeNavigation() {
     setNavigationOpen(false)
@@ -145,7 +168,7 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
           <a className="mobile-brand" href="/">SellerOS</a>
           <div><p className="breadcrumb">Workspace <span aria-hidden="true">/</span> {title}</p><p className="topbar-title">{title}</p></div>
         </div>
-        <div className="profile-menu" ref={menuRef}>
+        <div className="topbar-actions"><a className="notification-bell" href="/notifications" aria-label={unreadCount ? `${unreadCount} unread notifications` : 'Notifications'}><span aria-hidden="true">♧</span>{unreadCount > 0 ? <b>{unreadCount > 99 ? '99+' : unreadCount}</b> : null}</a><div className="profile-menu" ref={menuRef}>
           <button ref={profileButtonRef} className="profile" type="button" aria-label="Open seller account menu" aria-haspopup="menu" aria-controls="seller-account-menu" aria-expanded={menuOpen} onClick={() => menuOpen ? setMenuOpen(false) : openProfileMenu()}>
             <span className="avatar" aria-hidden="true">{avatarInitial}</span><span className="profile-copy"><strong>{profile.name}</strong><span>{profile.workspace}</span></span>
           </button>
@@ -156,7 +179,7 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
               <button className="profile-sign-out" type="button" role="menuitem" onClick={() => { void signOut() }}>Sign out</button>
             </> : <a className="profile-menu-link" href="/login" role="menuitem" onClick={() => setMenuOpen(false)}>Sign in</a>}
           </div> : null}
-        </div>
+        </div></div>
       </header>
       <main id="main-content" tabIndex={-1}>{children}</main>
       <footer className="app-footer">SellerOS <span aria-hidden="true">·</span> Social-commerce decision support</footer>

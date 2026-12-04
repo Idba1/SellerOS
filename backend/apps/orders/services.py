@@ -171,12 +171,25 @@ def _apply_transition_timestamp(order, to_status):
 
 
 def _record_status_event(*, order, from_status, to_status, initiated_by):
-    return OrderStatusEvent.objects.create(
+    event = OrderStatusEvent.objects.create(
         order=order,
         from_status=from_status,
         to_status=to_status,
         initiated_by=initiated_by,
     )
+    from apps.notifications.services import emit_event
+
+    emit_event(
+        store=order.store,
+        event_type="ORDER_LIFECYCLE",
+        severity="INFO" if to_status != SalesOrder.Status.CANCELLED else "WARNING",
+        title="Order status updated",
+        message=f"Order {str(order.pk)[:8]} moved from {from_status.replace('_', ' ').lower()} to {to_status.replace('_', ' ').lower()}.",
+        event_key=f"order-status:{event.pk}",
+        resource_type="order",
+        resource_id=order.pk,
+    )
+    return event
 
 
 def _lock_stock_for_items(order, items):

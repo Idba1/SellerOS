@@ -94,7 +94,9 @@ def apply_stock_adjustment(
                 {"operation_id": ["This stock operation was already applied."]}
             )
 
-        resulting_quantity = stock_unit.quantity_on_hand + quantity_delta
+        previous_quantity = stock_unit.quantity_on_hand
+        previous_low = stock_unit.is_low_stock
+        resulting_quantity = previous_quantity + quantity_delta
         if resulting_quantity < 0:
             raise StockAdjustmentError(
                 {
@@ -119,6 +121,26 @@ def apply_stock_adjustment(
 
         stock_unit.quantity_on_hand = resulting_quantity
         stock_unit.save(update_fields={"quantity_on_hand", "updated_at"})
+        current_low = stock_unit.is_low_stock
+        crossed_out = previous_quantity > 0 and resulting_quantity == 0
+        crossed_low = not previous_low and current_low and not crossed_out
+        if crossed_out or crossed_low:
+            from apps.notifications.services import emit_event
+
+            emit_event(
+                store=stock_unit.store,
+                event_type="INVENTORY_ATTENTION",
+                severity="CRITICAL" if crossed_out else "WARNING",
+                title="Stockout" if crossed_out else "Low stock",
+                message=(
+                    f"{stock_unit.product.name} has reached zero stock."
+                    if crossed_out
+                    else f"{stock_unit.product.name} is at or below its configured stock threshold."
+                ),
+                event_key=f"inventory-transition:{movement.pk}",
+                resource_type="stock_unit",
+                resource_id=stock_unit.pk,
+            )
 
     return movement
 
