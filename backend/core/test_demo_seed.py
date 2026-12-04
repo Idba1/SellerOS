@@ -65,3 +65,8 @@ class DemoSeedCommandTests(TestCase):
                 call_command("seed_demo_data", "--reset")
         finally:
             connection.settings_dict["NAME"] = original_name
+
+    @override_settings(DEBUG=True)
+    def test_persistent_mode_requires_explicit_named_empty_demo_target(self):
+        with self.assertRaisesMessage(CommandError, "SELLEROS_DEMO_DATABASE_NAME"):
+            call_command("seed_demo_data", "--persistent-demo", "--confirm-demo")

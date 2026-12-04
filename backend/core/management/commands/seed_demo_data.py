@@ -1,5 +1,6 @@
 """Load the reviewed synthetic SellerOS demo graph into a disposable test DB."""
 import json
+import os
 import secrets
 from datetime import datetime
 from decimal import Decimal
@@ -17,6 +18,7 @@ from apps.inventory.models import InventoryMovement, StockUnit
 from apps.orders.models import OrderItem, OrderStatusEvent, SalesOrder
 from apps.orders.serializers import OrderCreateSerializer
 from apps.orders.services import create_and_confirm_order, transition_order_status
+from apps.notifications.models import NotificationEvent, NotificationPreference, NotificationReceipt
 
 
 SYNTHETIC_LABEL = "SYNTHETIC DATA — NOT SELLER PERFORMANCE"
@@ -44,15 +46,32 @@ class Command(BaseCommand):
             action="store_true",
             help="Explicitly remove the previously generated synthetic demo graph first.",
         )
+        parser.add_argument(
+            "--persistent-demo",
+            action="store_true",
+            help="Load once into an explicitly named empty local demo database (never resets).",
+        )
+        parser.add_argument(
+            "--confirm-demo",
+            action="store_true",
+            help="Confirm the explicitly configured local demo database target.",
+        )
 
     def handle(self, *args, **options):
-        if not options["reset"]:
-            raise CommandError("Use --reset to explicitly rebuild synthetic demo records.")
-        self._require_disposable_test_database()
+        self._persistent_demo = options["persistent_demo"]
+        if self._persistent_demo:
+            if options["reset"]:
+                raise CommandError("Persistent demo loading never accepts --reset.")
+            self._require_persistent_demo_database(options["confirm_demo"])
+        else:
+            if not options["reset"]:
+                raise CommandError("Use --reset to explicitly rebuild synthetic demo records.")
+            self._require_disposable_test_database()
         catalog, time_series = self._load_reviewed_manifests()
 
         with transaction.atomic():
-            self._delete_existing_demo_graph()
+            if not self._persistent_demo:
+                self._delete_existing_demo_graph()
             summary = self._seed_graph(catalog, time_series)
 
         self.stdout.write(self.style.WARNING(SYNTHETIC_LABEL))
@@ -73,6 +92,19 @@ class Command(BaseCommand):
                 "Synthetic demo reset is permitted only when DEBUG=True on a Django "
                 "test database. It will not run against a local, shared, or production database."
             )
+
+    @staticmethod
+    def _require_persistent_demo_database(confirmed):
+        database_name = str(connection.settings_dict["NAME"])
+        expected_name = os.environ.get("SELLEROS_DEMO_DATABASE_NAME", "").strip()
+        if not settings.DEBUG or not confirmed or not expected_name or database_name != expected_name or not database_name.startswith("demo_"):
+            raise CommandError(
+                "Persistent demo loading requires DEBUG=True, --confirm-demo, "
+                "SELLEROS_DEMO_DATABASE_NAME matching the current demo_* database, "
+                "and never accepts a shared or production database."
+            )
+        if any(model.objects.exists() for model in (Account, Store, Product, Customer, SalesOrder, Expense)):
+            raise CommandError("The local demo database must be empty; no persistent reset is performed.")
 
     @staticmethod
     def _load_reviewed_manifests():
@@ -112,6 +144,9 @@ class Command(BaseCommand):
             return
 
         InventoryMovement.objects.filter(store__in=stores).delete()
+        NotificationReceipt.objects.filter(event__store__in=stores).delete()
+        NotificationEvent.objects.filter(store__in=stores).delete()
+        NotificationPreference.objects.filter(store__in=stores).delete()
         OrderStatusEvent.objects.filter(order__store__in=stores).delete()
         OrderItem.objects.filter(order__store__in=stores).delete()
         SalesOrder.objects.filter(store__in=stores).delete()
@@ -146,9 +181,11 @@ class Command(BaseCommand):
             "expenses": len(time_series["expense_records"]),
         }
 
-    @staticmethod
-    def _create_account(email):
-        return Account.objects.create_user(email, secrets.token_urlsafe(32))
+    def _create_account(self, email):
+        password = os.environ.get("SELLEROS_DEMO_PASSWORD", "").strip() if self._persistent_demo else secrets.token_urlsafe(32)
+        if self._persistent_demo and len(password) < 12:
+            raise CommandError("SELLEROS_DEMO_PASSWORD must be supplied with at least 12 characters; it is never printed or committed.")
+        return Account.objects.create_user(email, password)
 
     def _create_stores(self, fixture_stores):
         stores, owners = {}, {}
@@ -231,6 +268,9 @@ class Command(BaseCommand):
                 amount=Decimal(fixture["amount"]),
                 incurred_on=datetime.fromisoformat(fixture["incurred_on"]).date(),
                 recorded_by=owners[fixture["store_key"]],
+                vendor_label="Synthetic Supply Co",
+                payment_method="BANK_TRANSFER",
+                receipt_reference=f"SYN-{fixture['store_key']}-{fixture['category']}",
             )
 
     def _create_supported_delivered_orders(
@@ -264,6 +304,10 @@ class Command(BaseCommand):
                     ],
                     "order_discount": fixture["order_discount"],
                     "seller_delivery_cost": fixture["seller_delivery_cost"],
+                    "order_channel": "FACEBOOK",
+                    "external_order_reference": f"SYN-{fixture['fixture_key']}",
+                    "payment_method": "CASH_ON_DELIVERY",
+                    "payment_status": "NOT_RECORDED",
                 },
                 context={"store": stores[store_key]},
             )

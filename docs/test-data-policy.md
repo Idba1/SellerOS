@@ -40,19 +40,19 @@ Do not label a live API response as synthetic unless its underlying database was
 
 The deterministic account/store factories in `backend/tests/factories/` and the test-only `seed_demo_data --reset` management command are the current synthetic record builders. Django tests create a disposable PostgreSQL test database, apply migrations, and destroy that database after the test run. The command refuses every database unless `DEBUG=True` and its database name starts with `test_`; it also requires the explicit `--reset` flag. It loads only the reviewed supported subset of the DATA-02/DATA-03 manifests and prints `SYNTHETIC DATA — NOT SELLER PERFORMANCE` without credentials or customer-like free text.
 
-There is no production import path or persistent demo database. `data/sample/` contains reviewed static DATA-02 catalog/customer and DATA-03 order/expense/time-series manifests plus a README; `backend/tests/ai_cases/` contains the DATA-04 evaluation-case manifest. The command does not load cancellation, accepted-return, refund, forecast, or analytics fixture cases whose workflows remain incomplete.
+There is no production import path. A persistent local demo load is now available only through the guarded `seed_demo_data --persistent-demo --confirm-demo` path described in `docs/demo-runbook.md`; it requires an explicitly named empty `demo_*` PostgreSQL database and a local-only password environment variable, and it never resets a persistent target. `data/sample/` contains reviewed static DATA-02 catalog/customer and DATA-03 order/expense/time-series manifests plus a README; `backend/tests/ai_cases/` contains the DATA-04 evaluation-case manifest. The command does not load cancellation, accepted-return, refund, forecast, or analytics fixture cases whose workflows remain incomplete.
 
-### Future persistent-demo seed design (not implemented)
+### Persistent local-demo safeguards
 
-A later approved command for a persistent local-demo target may load a reviewed synthetic manifest only when all of the following are true:
+The persistent local-demo mode loads a reviewed synthetic manifest only when all of the following are true:
 
 1. The operator explicitly selects a known disposable local/demo target; the command must refuse an unrecognized or production-designated target.
 2. The manifest states `synthetic` provenance and passes schema/provenance validation before any write.
 3. The command derives all store ownership/membership links through normal model validation and never bypasses store permissions or database constraints.
 4. The command prints a synthetic-data warning and creates an auditable manifest reference, but never logs credentials, tokens, customer-like free text, or secrets.
-5. Reset is a separate explicit operation, never an implicit side effect of normal seeding.
+5. The target is empty; there is no persistent reset or delete path in this command. Rebuilds require an operator-managed disposable database replacement.
 
-No persistent-target command name, flags, destructive mechanism, or storage target is approved by this document. Implementing one requires the retention/reset decision below and a dedicated data task.
+The command requires `SELLEROS_DEMO_DATABASE_NAME=demo_<local-name>`, `SELLEROS_DEMO_PASSWORD` (local environment only), and `--confirm-demo`. It refuses `selleros_dev`, production-like names, mismatched identities, non-empty databases, missing manifests, and missing synthetic provenance. Credentials are never printed or committed.
 
 ## 4. Reset and retention
 
@@ -61,10 +61,10 @@ No persistent-target command name, flags, destructive mechanism, or storage targ
 | Automated Django tests | Use the disposable PostgreSQL test database created and destroyed by the test runner. Do not point tests at a shared or production database. |
 | Source-controlled factories/manifests | Retain only fictional source definitions and metadata; never retain generated database dumps, raw exports, tokens, credentials, or customer-like free text. |
 | Disposable Django test database | `seed_demo_data --reset` may rebuild only the supported synthetic graph when `DEBUG=True` and the database name begins `test_`. It never runs against a local, shared, or production database. |
-| Local demo database | No persistent seed/reset workflow is approved yet. Do not load or reset it automatically. |
+| Local demo database | Load only into an explicitly named empty `demo_*` database with the persistent-mode identity/password guards; never reset it automatically. |
 | Screenshots/evaluation evidence | Retain only clearly labeled synthetic, minimized evidence. Never include secrets, raw authorization headers, or real-person details. |
 
-**[DECISION REQUIRED] DATA-01-R1:** authorize the persistent local-demo reset operator, retention period, deletion procedure, backup handling, and evidence-retention period. This is the PLAN-06 DP-04 gate applied to seed data. Until it is resolved, a future seed command must not offer a destructive reset against a persistent database.
+**[DECISION REQUIRED] DATA-01-R1:** authorize the persistent local-demo reset operator, retention period, deletion procedure, backup handling, and evidence-retention period. The implemented command intentionally does not provide a destructive persistent reset until this policy is approved.
 
 ## 5. Pre-load review checklist
 
