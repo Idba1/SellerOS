@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { TextField } from '../components/FormFields'
 import { confirmPasswordReset, login, messageFromAuthError, register, requestPasswordReset } from './api'
 import { clearAuthSession, saveAuthSession } from './session'
+import { useToast } from '../components/Toast'
+import { safeOperationError } from '../api/errors'
 
 type AuthMode = 'login' | 'register'
 
@@ -31,6 +33,7 @@ function passwordError(password: string): string | undefined {
 }
 
 export function AuthenticationPage({ mode: initialMode = 'login' }: { mode?: AuthMode }) {
+  const toast = useToast()
   const [mode, setMode] = useState<AuthMode>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -51,12 +54,15 @@ export function AuthenticationPage({ mode: initialMode = 'login' }: { mode?: Aut
     try {
       const session = mode === 'login' ? await login(email, password) : await register(email, password)
       saveAuthSession(session)
+      toast.flash({ tone: 'success', title: mode === 'login' ? 'Signed in' : 'Account created', description: 'Continue to your authorized store workspace.' })
       // Both new and existing accounts pass through the authorized store gate.
       // It shows setup only when the account has no accessible store; otherwise
       // it confirms the current profile and offers the dashboard continuation.
       window.location.assign('/store/setup')
     } catch (error) {
       setSubmitError(messageFromAuthError(error))
+      const feedback = safeOperationError(error, mode === 'login' ? 'sign in' : 'account creation')
+      toast.error(feedback.title, feedback.description, { dedupeKey: `auth-${mode}-error` })
     } finally {
       setLoading(false)
     }
@@ -86,6 +92,7 @@ export function AuthenticationPage({ mode: initialMode = 'login' }: { mode?: Aut
   </AuthFrame>
 }
 export function PasswordRecoveryPage() {
+  const toast = useToast()
   const [email, setEmail] = useState('')
   const [attempted, setAttempted] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -101,8 +108,11 @@ export function PasswordRecoveryPage() {
     setSubmitError(null)
     try {
       setConfirmation(await requestPasswordReset(email))
+      toast.success('Reset request received', 'If the account is eligible, the configured inbox will receive next steps.', { dedupeKey: 'password-reset-requested' })
     } catch (error) {
       setSubmitError(messageFromAuthError(error))
+      const feedback = safeOperationError(error, 'password reset request')
+      toast.error(feedback.title, feedback.description, { dedupeKey: 'password-reset-request-error' })
     } finally {
       setLoading(false)
     }
@@ -123,6 +133,7 @@ export function PasswordRecoveryPage() {
   </AuthFrame>
 }
 export function PasswordResetPage() {
+  const toast = useToast()
   const parameters = new URLSearchParams(window.location.search)
   const uid = parameters.get('uid')
   const token = parameters.get('token')
@@ -145,8 +156,11 @@ export function PasswordResetPage() {
       const detail = await confirmPasswordReset(uid, token, password)
       clearAuthSession()
       setSuccess(detail)
+      toast.success('Password updated', 'Existing browser sessions were signed out. Return to sign in.', { dedupeKey: 'password-reset-confirmed' })
     } catch (error) {
       setSubmitError(messageFromAuthError(error))
+      const feedback = safeOperationError(error, 'password reset')
+      toast.error(feedback.title, feedback.description, { dedupeKey: 'password-reset-confirm-error' })
     } finally {
       setLoading(false)
     }

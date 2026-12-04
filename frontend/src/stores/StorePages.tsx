@@ -4,6 +4,8 @@ import { ErrorState, LoadingState } from '../components/StatusStates'
 import { Badge, Card } from '../ui/primitives'
 import { getAuthSession } from '../auth/session'
 import { createStore, getCurrentStore, isMissingStore, messageFromStoreError, type StoreProfile } from './api'
+import { useToast } from '../components/Toast'
+import { safeOperationError } from '../api/errors'
 
 type ViewState =
   | { status: 'loading' }
@@ -64,6 +66,7 @@ function SignedOutState({ setup }: { setup: boolean }) {
 }
 
 function StoreSetupForm({ onCreated }: { onCreated: (store: StoreProfile) => void }) {
+  const toast = useToast()
   const [name, setName] = useState('')
   const [timezone, setTimezone] = useState('Asia/Dhaka')
   const [attempted, setAttempted] = useState(false)
@@ -80,9 +83,12 @@ function StoreSetupForm({ onCreated }: { onCreated: (store: StoreProfile) => voi
     try {
       const store = await createStore({ name: name.trim(), timezone })
       if (!store) throw new Error('Store response was empty.')
+      toast.success('Store profile saved', 'Your authorized workspace is ready.', { dedupeKey: 'store-profile-created' })
       onCreated(store)
     } catch (error) {
       setRequestError(messageFromStoreError(error))
+      const feedback = safeOperationError(error, 'store setup')
+      toast.error(feedback.title, feedback.description, { dedupeKey: 'store-profile-create-error' })
     } finally {
       setLoading(false)
     }

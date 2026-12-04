@@ -4,6 +4,8 @@ import { logout } from '../auth/api'
 import { clearAuthSession, getAuthSession } from '../auth/session'
 import { getCurrentStore, isMissingStore } from '../stores/api'
 import { Badge } from '../ui/primitives'
+import { useToast } from '../components/Toast'
+import { safeOperationError } from '../api/errors'
 
 const groups = [
   { label: 'Workspace', paths: ['/', '/products', '/inventory', '/customers', '/orders', '/expenses'] },
@@ -52,6 +54,7 @@ function useProfileSummary(): ProfileSummary {
 export function AppLayout({ title, path, children }: { title: string; path?: string; children: ReactNode }) {
   const profile = useProfileSummary()
   const session = getAuthSession()
+  const toast = useToast()
   const [navigationOpen, setNavigationOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const navigationButtonRef = useRef<HTMLButtonElement>(null)
@@ -106,8 +109,11 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
   async function signOut() {
     try {
       await logout()
-    } catch {
+      toast.flash({ tone: 'success', title: 'Signed out', description: 'Your SellerOS browser session was cleared.' })
+    } catch (error) {
       // Clear this browser's session even when the service is unreachable.
+      const feedback = safeOperationError(error, 'sign out')
+      toast.flash({ tone: 'warning', title: 'Signed out locally', description: `${feedback.description} Your browser session was cleared.` })
     } finally {
       clearAuthSession()
       window.location.assign('/login')

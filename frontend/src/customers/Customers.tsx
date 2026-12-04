@@ -3,6 +3,8 @@ import { ApiClientError } from '../api/client'
 import { getApiClient } from '../api/config'
 import { getAuthSession } from '../auth/session'
 import { Badge, Card } from '../ui/primitives'
+import { useToast } from '../components/Toast'
+import { safeOperationError } from '../api/errors'
 import { decodeCustomer, decodeCustomerHistory, decodeCustomerPage, decodeCustomerPredictionResearchDemo, type Customer, type CustomerHistory, type CustomerPayload, type CustomerPredictionResearchDemo } from './api'
 
 const PAGE_SIZE = 20
@@ -96,6 +98,7 @@ function CustomerPanel({ customer, history, loading, error, onEdit }: { customer
 }
 
 function CustomerForm({ mode, customer, onCancel, onSaved }: { mode: 'create' | 'edit'; customer: Customer | null; onCancel: () => void; onSaved: (customer: Customer) => void }) {
+  const toast = useToast()
   const [name, setName] = useState(customer?.display_name ?? ''); const [email, setEmail] = useState(customer?.email ?? ''); const [phone, setPhone] = useState(customer?.phone ?? '')
   const [error, setError] = useState<string | null>(null); const [submitting, setSubmitting] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -103,8 +106,8 @@ function CustomerForm({ mode, customer, onCancel, onSaved }: { mode: 'create' | 
     const body: CustomerPayload = { display_name: name.trim(), email: email.trim() || null, phone: phone.trim() || null }
     try {
       const saved = await getApiClient().request(mode === 'create' ? 'customers/' : `customers/${customer?.id}/`, { method: mode === 'create' ? 'POST' : 'PATCH', body, decode: decodeCustomer })
-      if (saved) onSaved(saved)
-    } catch (requestError) { setError(errorMessage(requestError, 'save')) }
+      if (saved) { toast.success(mode === 'create' ? 'Customer added' : 'Customer updated', 'The store-scoped customer record was saved.', { dedupeKey: `customer-${mode}-success` }); onSaved(saved) }
+    } catch (requestError) { setError(errorMessage(requestError, 'save')); const feedback = safeOperationError(requestError, 'customer save'); toast.error(feedback.title, feedback.description, { dedupeKey: 'customer-save-error' }) }
     finally { setSubmitting(false) }
   }
   return <Card className="customer-form" aria-labelledby="customer-form-title"><div className="section-heading"><div><p className="eyebrow">{mode === 'create' ? 'NEW CUSTOMER' : 'EDIT CUSTOMER'}</p><h2 id="customer-form-title">{mode === 'create' ? 'Add customer' : 'Update customer'}</h2><p>Only profile fields supported by the customer API are included.</p></div><button className="table-action" onClick={onCancel}>Close</button></div>{error ? <p className="product-form-error" role="alert">{error}</p> : null}<form onSubmit={submit}><label>Customer name<input className="input" value={name} onChange={event => setName(event.target.value)} required maxLength={160} /></label><label>Email <span>(optional)</span><input className="input" type="email" value={email} onChange={event => setEmail(event.target.value)} maxLength={254} /></label><label>Phone <span>(optional)</span><input className="input" value={phone} onChange={event => setPhone(event.target.value)} maxLength={32} /></label><div className="customer-form-actions"><button className="button button-secondary" type="button" onClick={onCancel} disabled={submitting}>Cancel</button><button className="button" type="submit" disabled={submitting}>{submitting ? 'Saving…' : mode === 'create' ? 'Add customer' : 'Save changes'}</button></div></form></Card>
