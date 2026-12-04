@@ -86,9 +86,14 @@ class Command(BaseCommand):
             action="store_true",
             help="Confirm the exact configured local database and persistent synthetic insertion.",
         )
+        parser.add_argument(
+            "--hosted-demo",
+            action="store_true",
+            help="Allow an explicitly configured hosted synthetic demo database (never a reset).",
+        )
 
     def handle(self, *args, **options):
-        self._require_safe_target(options["confirm_rupkotha"])
+        self._require_safe_target(options["confirm_rupkotha"], options["hosted_demo"])
         self.random = random.Random(3312026)
         with transaction.atomic():
             owner, store = self._ensure_account_and_store()
@@ -100,16 +105,25 @@ class Command(BaseCommand):
         self._report(store)
 
     @staticmethod
-    def _require_safe_target(confirmed: bool):
+    def _require_safe_target(confirmed: bool, hosted_demo: bool):
         database_name = str(connection.settings_dict.get("NAME", ""))
         database_host = str(connection.settings_dict.get("HOST", ""))
         expected_name = os.environ.get(TARGET_DB_ENV, "").strip()
-        if not settings.DEBUG or not confirmed:
-            raise CommandError("Use DEBUG mode and --confirm-rupkotha for persistent synthetic insertion.")
-        if database_name not in LOCAL_DB_NAMES or database_host not in {"", "127.0.0.1", "localhost"}:
-            raise CommandError("Rupkotha seeding accepts only the configured local PostgreSQL database.")
-        if expected_name != database_name:
-            raise CommandError(f"{TARGET_DB_ENV} must exactly match the current local database name.")
+        deployment_demo = os.environ.get("SELLEROS_DEPLOYMENT_DEMO", "false").strip().lower() == "true"
+        if not confirmed:
+            raise CommandError("Pass --confirm-rupkotha to confirm persistent synthetic insertion.")
+        if hosted_demo:
+            if settings.DEBUG or not deployment_demo:
+                raise CommandError("Hosted demo seeding requires DEBUG=False and SELLEROS_DEPLOYMENT_DEMO=true.")
+            if not expected_name or database_name != expected_name:
+                raise CommandError(f"{TARGET_DB_ENV} must exactly match the hosted database name.")
+        else:
+            if not settings.DEBUG:
+                raise CommandError("Local persistent demo loading requires DEBUG=True.")
+            if database_name not in LOCAL_DB_NAMES or database_host not in {"", "127.0.0.1", "localhost"}:
+                raise CommandError("Rupkotha seeding accepts only the configured local PostgreSQL database.")
+            if expected_name != database_name:
+                raise CommandError(f"{TARGET_DB_ENV} must exactly match the current local database name.")
         if database_name in {"postgres", "production", "selleros_prod", "selleros_test"}:
             raise CommandError("Refusing a production-like database target.")
 

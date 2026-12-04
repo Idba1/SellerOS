@@ -16,6 +16,20 @@ class DatabaseConfigurationTests(SimpleTestCase):
         self.assertEqual(result["OPTIONS"]["connect_timeout"], 5)
         self.assertEqual(result["TEST"]["NAME"], "test_fixture")
 
+    def test_provider_database_url_supports_ssl_and_optional_test_settings(self):
+        result = postgres_database({
+            "DATABASE_URL": "postgresql://demo%20user:demo%20pass@db.example.test:5433/selleros?sslmode=require",
+            "DB_CONNECT_TIMEOUT": "7",
+        })
+        self.assertEqual(result["NAME"], "selleros")
+        self.assertEqual(result["USER"], "demo user")
+        self.assertEqual(result["PASSWORD"], "demo pass")
+        self.assertEqual(result["HOST"], "db.example.test")
+        self.assertEqual(result["PORT"], "5433")
+        self.assertEqual(result["OPTIONS"]["sslmode"], "require")
+        self.assertEqual(result["OPTIONS"]["connect_timeout"], 7)
+        self.assertNotIn("TEST", result)
+
     def test_missing_config_does_not_expose_values(self):
         values = self.configuration()
         values["DB_HOST"] = ""

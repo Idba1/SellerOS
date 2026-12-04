@@ -6,6 +6,8 @@ sqlparse==0.6.0
 tzdata==2026.5
 psycopg[binary]==3.3.6
 typing_extensions==4.16.0
+gunicorn==23.0.0
+django-cors-headers==4.9.0
 
 # SML-17 authenticated synthetic-research inference only. Training remains
 # isolated in .venv-ml; these pins match its required inference runtime.

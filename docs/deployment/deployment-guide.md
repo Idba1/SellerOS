@@ -1,0 +1,75 @@
+# SellerOS demo deployment
+
+This guide describes the public synthetic-data showcase deployment. It is not
+a production release: live ML qualification remains disabled, the database
+contains only fictional Rupkotha records, and hosted services may sleep or
+enforce free-tier limits.
+
+## Architecture
+
+The repository includes a Render Blueprint (`render.yaml`) with:
+
+- a Python/Gunicorn Django API (`selleros-api`);
+- a persistent Render PostgreSQL database (`selleros-db`); and
+- a Vite static site (`selleros-frontend`) that builds against the API host.
+
+Render's Blueprint flow creates the resources from the `main` branch. The API
+uses `config.settings.production`, `DATABASE_URL`, HTTPS proxy settings, and a
+strict frontend-origin CORS allow-list. The frontend contains only the public
+`VITE_API_BASE_URL`; no secret is bundled into the browser build.
+
+## First deployment
+
+1. In Render, choose **New → Blueprint**, connect `Idba1/SellerOS`, and select
+   `main`.
+2. Apply the Blueprint. If the workspace does not offer the declared `free`
+   plans, select the smallest available plans and review any billing prompt
+   before confirming.
+3. In the `selleros-api` environment, set `SELLEROS_CORS_ALLOWED_ORIGINS` and
+   `PASSWORD_RESET_FRONTEND_URL` to the final static-site HTTPS origin if the
+   generated hostname differs from `selleros-frontend.onrender.com`.
+4. Set `RUPKOTHA_SEED_PASSWORD` in the Render secret environment editor. Use a
+   new 12+ character demo password; never commit or paste it into chat.
+5. Confirm the API health endpoint (`/health/`) returns `{"status":"ok"}` and
+   `/ready/` reports database readiness.
+6. From the API service shell, run the one-time, additive seed:
+
+   ```bash
+   cd backend
+   python manage.py seed_rupkotha_data --hosted-demo --confirm-rupkotha
+   ```
+
+   The command requires `SELLEROS_DEPLOYMENT_DEMO=true`, an exact
+   `SELLEROS_RUPKOTHA_DATABASE_NAME` match, and never deletes or resets rows.
+   It creates only `RUP-SYN` synthetic records for Monira Islam's Rupkotha
+   workspace.
+
+## Verification checklist
+
+- Open the static-site URL and sign in with `moniraislam793@gmail.com` and the
+  privately configured demo password.
+- Refresh `/`, `/products`, `/inventory`, `/customers`, `/orders`,
+  `/expenses`, `/analytics`, `/profit`, `/segments`, `/forecast`,
+  `/simulator`, `/assistant`, `/advisor`, and `/notifications`.
+- Confirm API requests use the hosted HTTPS origin, not localhost, and that
+  browser console/network logs contain no CORS or mixed-content failures.
+- Confirm sign-out removes the token and a later refresh returns to login.
+- Check the service logs for migrations, health checks, and safe error messages;
+  never copy secret values into tickets or screenshots.
+
+## Redeploy, backup, and recovery
+
+Push verified changes to `main`; Render redeploys the linked services. Run
+migrations through the API service's deploy/start workflow only. Before any
+schema change, create a provider database backup/snapshot and record the
+current commit. To recover, redeploy the last verified commit and restore the
+provider snapshot through Render's database controls. Do not run reset,
+truncate, or local-only seed commands against the hosted database.
+
+## Limitations
+
+Render free resources can sleep, have bounded storage/compute, and may change
+their retention or quota policies. The showcase therefore has no uptime or
+performance guarantee. `RUP-SYN` data is fictional; analytics are suitable for
+demonstration only. Forecast/customer ML live-release flags and external LLM
+providers remain disabled.
