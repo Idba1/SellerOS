@@ -2,6 +2,8 @@
 
 DATA-01, 4 December 2026. This policy implements the approved PLAN-06 synthetic-only boundary for test, demo, and evaluation records. A guarded persistent local seed now exists for the explicitly authorized Rupkotha demonstration store; it never imports real data or enables provider use.
 
+HOSTED-DEMO-01, 5 December 2026. The project owner explicitly authorizes one additive, synthetic-only Rupkotha load in the named Render demo PostgreSQL database. The hosted path requires `DEBUG=False`, `SELLEROS_DEPLOYMENT_DEMO=true`, an exact `SELLEROS_RUPKOTHA_DATABASE_NAME` match, `--hosted-demo --confirm-rupkotha`, and a protected `RUPKOTHA_SEED_PASSWORD`. It never imports local rows, resets/truncates data, or enables ML production inference/provider execution. `SELLEROS_RUN_HOSTED_SEED` is a temporary operator switch and must be returned to `false` after the one-time idempotent load.
+
 ## 1. Default policy and data provenance
 
 SellerOS demo, automated-test, and evaluation records are **synthetic-only**. Every record must be fabricated specifically for SellerOS; it must not be copied, transformed, sampled, inferred, or anonymized from a production export, seller account, customer conversation, address book, payment record, or real-person contact detail.

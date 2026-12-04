@@ -10,7 +10,12 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r backend/requirements.txt
-    startCommand: cd backend && python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2
+    startCommand: >-
+      cd backend && python manage.py migrate --noinput &&
+      if [ "${SELLEROS_RUN_HOSTED_SEED:-false}" = "true" ]; then
+      python manage.py seed_rupkotha_data --hosted-demo --confirm-rupkotha;
+      fi &&
+      gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2
     healthCheckPath: /health/
     envVars:
       - key: DJANGO_SETTINGS_MODULE
@@ -41,6 +46,8 @@ services:
         value: "true"
       - key: SELLEROS_RUPKOTHA_DATABASE_NAME
         value: selleros
+      - key: SELLEROS_RUN_HOSTED_SEED
+        value: "false"
       - key: RUPKOTHA_SEED_PASSWORD
         sync: false
 
