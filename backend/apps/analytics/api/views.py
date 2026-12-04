@@ -23,6 +23,7 @@ from ml_research.scenario import simulate
 
 from .periods import ANALYTICS_PERIOD_QUERY_PARAMETERS, parse_aware_timestamp
 from .serializers import serialize_product_performance, serialize_sales_summary
+from apps.analytics.services.dashboard import summarize_dashboard_visuals
 
 
 SCENARIO_REQUIRED_FIELDS = {"price_bdt", "unit_cost_bdt", "volume"}
@@ -288,4 +289,9 @@ class DashboardSummaryView(APIView):
                 "low_stock_count": stock_thresholds.low_stock_count,
                 "configured_threshold_count": stock_thresholds.configured_threshold_count,
             },
+            "visuals": summarize_dashboard_visuals(
+                store=store,
+                start_date=start_date,
+                end_date=end_date,
+            ),
         })

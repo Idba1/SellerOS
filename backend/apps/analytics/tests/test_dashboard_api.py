@@ -45,3 +45,42 @@ class DashboardSummaryApiTests(APITestCase):
         self.assertEqual(response.data["products"]["products"][0]["delivered_gross_sales"], f"{products.products[0].delivered_gross_sales:.2f}")
         self.assertEqual(response.data["profit"]["estimated_operational_profit"], f"{profit.estimated_operational_profit:.2f}")
         self.assertEqual(response.data["inventory"]["low_stock_count"], 1)
+
+    def test_visual_payload_is_period_scoped_and_reconciles_with_sales(self):
+        delivered_at = datetime(2026, 1, 12, 9, tzinfo=self.tz)
+        order = SalesOrder.objects.create(
+            store=self.graph.store,
+            status=SalesOrder.Status.DELIVERED,
+            order_discount=Decimal("5.00"),
+        )
+        OrderItem.objects.create(
+            order=order,
+            product=self.product,
+            product_name_snapshot=self.product.name,
+            quantity=2,
+            selling_price_snapshot=Decimal("100.00"),
+            unit_cost_snapshot=Decimal("40.00"),
+            discount_allocation=Decimal("5.00"),
+        )
+        event = OrderStatusEvent.objects.create(
+            order=order,
+            from_status=SalesOrder.Status.SHIPPED,
+            to_status=SalesOrder.Status.DELIVERED,
+            initiated_by=self.graph.owner,
+        )
+        SalesOrder.objects.filter(pk=order.pk).update(created_at=delivered_at)
+        OrderStatusEvent.objects.filter(pk=event.pk).update(occurred_at=delivered_at)
+        token = Token.objects.create(user=self.graph.owner)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+        response = self.client.get(
+            f"{self.url}?{urlencode({'start_date': '2026-01-01', 'end_date': '2026-01-31'})}"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        visuals = response.data["visuals"]
+        self.assertEqual(len(visuals["daily_trend"]), 31)
+        self.assertEqual(visuals["daily_trend"][11]["date"], "2026-01-12")
+        self.assertEqual(visuals["daily_trend"][11]["revenue"], "195.00")
+        self.assertEqual(visuals["status_distribution"][4], {"status": "DELIVERED", "count": 1})
+        self.assertEqual(visuals["top_products"][0]["delivered_units"], 2)
