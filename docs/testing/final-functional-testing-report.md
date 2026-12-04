@@ -1,9 +1,9 @@
 # SellerOS final functional testing report
 
-Date: 2026-12-04  
-Environment: Windows 11, Python 3.12.14, Django 5.2.17, Node 22.14.0, npm 10.9.x, PostgreSQL 17.4  
-Database: `selleros_dev` (local development only)  
-Demo store: Rupkotha  
+Date: 2026-12-04
+Environment: Windows 11, Python 3.12.14, Django 5.2.17, Node 22.14.0, npm 10.9.x, PostgreSQL 17.4
+Database: `selleros_dev` (local development only)
+Demo store: Rupkotha
 
 ## Executive summary
 
