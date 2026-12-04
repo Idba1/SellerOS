@@ -114,8 +114,10 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
     }
     schedule()
     const onVisibility = () => { if (document.visibilityState === 'visible') void refresh() }
+    const onNotificationChange = () => { void refresh() }
     document.addEventListener('visibilitychange', onVisibility)
-    return () => { active = false; if (timer) window.clearTimeout(timer); document.removeEventListener('visibilitychange', onVisibility) }
+    window.addEventListener('selleros:notifications-changed', onNotificationChange)
+    return () => { active = false; if (timer) window.clearTimeout(timer); document.removeEventListener('visibilitychange', onVisibility); window.removeEventListener('selleros:notifications-changed', onNotificationChange) }
   }, [session?.account.id, path])
 
   function closeNavigation() {
@@ -157,7 +159,7 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
           </li>)}</ul>
         </div>)}
       </nav>
-      <div className="sidebar-note"><Badge>Project prototype</Badge><p>Business features are being developed. No live store data is connected.</p></div>
+      <div className="sidebar-note"><Badge>Authorized workspace</Badge><p>Live records are limited to your permitted store.</p></div>
     </aside>
     <div className="app-body">
       <header className="topbar">
