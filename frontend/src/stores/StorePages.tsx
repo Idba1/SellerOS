@@ -92,7 +92,7 @@ function StoreSetupForm({ onCreated }: { onCreated: (store: StoreProfile) => voi
     <div className="store-card-heading"><p className="eyebrow">STORE INFORMATION</p><h2>Set up your store</h2><p>Only required information is requested. Your store identity is always selected server-side.</p></div>
     {requestError ? <p className="auth-error" role="alert">{requestError}</p> : null}
     <form className="auth-form" onSubmit={submit} noValidate>
-      <TextField label="Store name" name="store-name" autoComplete="organization" value={name} onChange={event => setName(event.target.value)} error={nameError} required />
+      <TextField label="Store name" name="store-name" autoComplete="organization" placeholder="e.g. Aurora Crafts" helpText="Use the name you want to see throughout this seller workspace." value={name} onChange={event => setName(event.target.value)} error={nameError} required />
       <div className="form-field"><span className="store-field-label">Currency</span><output className="store-readonly-field">BDT — Bangladeshi Taka <small>Fixed for the SellerOS prototype</small></output></div>
       <SelectField label="Time zone" name="timezone" value={timezone} onChange={event => setTimezone(event.target.value)} required>{timezoneOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</SelectField>
       <div className="store-submit-row"><a className="button button-secondary" href="/">Back to dashboard</a><button className="button" type="submit" disabled={loading}>{loading ? 'Saving…' : 'Save and continue'}</button></div>

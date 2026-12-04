@@ -110,8 +110,8 @@ export function PasswordRecoveryPage() {
 
   return <AuthFrame>
     <div className="auth-card">
-      <div className="auth-card-heading"><p className="eyebrow">SELLER ACCESS</p><h2>Forgot your password?</h2><p>Enter your account email and we will send a password-reset link if the account is active.</p></div>
-      {confirmation ? <div className="auth-success" role="status"><p>{confirmation}</p><p>For local development, check the backend terminal for the generated link.</p></div> : <>
+      <div className="auth-card-heading"><p className="eyebrow">SELLER ACCESS</p><h2>Forgot your password?</h2><p>Enter your email address. If it is eligible for reset, SellerOS will send the next steps without revealing account status.</p></div>
+      {confirmation ? <div className="auth-success" role="status"><p>{confirmation}</p><p>Check the configured email inbox or the local development mail output.</p></div> : <>
         {submitError ? <p className="auth-error" role="alert">{submitError}</p> : null}
         <form className="auth-form" onSubmit={submit} noValidate>
           <TextField label="Email address" name="email" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} error={attempted ? emailError : undefined} required />
