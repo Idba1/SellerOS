@@ -49,6 +49,8 @@ class Account(UUIDTimeStampedModel):
     display_name = models.CharField(max_length=120, blank=True, default="")
     contact_phone = models.CharField(max_length=32, blank=True, default="")
     is_active = models.BooleanField(default=True)
+    profile_image = models.BinaryField(null=True, blank=True, editable=False)
+    profile_image_mime_type = models.CharField(max_length=32, blank=True, default="", editable=False)
 
     objects = AccountManager()
 
@@ -113,6 +115,8 @@ class Store(UUIDTimeStampedModel):
     business_contact_email = models.EmailField(max_length=254, blank=True, default="")
     business_contact_phone = models.CharField(max_length=32, blank=True, default="")
     description = models.CharField(max_length=500, blank=True, default="")
+    logo_image = models.BinaryField(null=True, blank=True, editable=False)
+    logo_image_mime_type = models.CharField(max_length=32, blank=True, default="", editable=False)
 
     class Channel(models.TextChoices):
         FACEBOOK = "FACEBOOK", "Facebook"

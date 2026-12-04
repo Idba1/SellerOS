@@ -5,6 +5,7 @@ export type AuthenticatedAccount = {
   email: string
   display_name?: string
   contact_phone?: string
+  profile_image_data_url?: string | null
 }
 
 export type AuthSession = {

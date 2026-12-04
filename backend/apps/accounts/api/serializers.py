@@ -1,5 +1,6 @@
 """Validation and public payloads for registration and token login."""
 from uuid import UUID
+import base64
 
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.password_validation import validate_password
@@ -18,9 +19,17 @@ _INVALID_CREDENTIALS_MESSAGE = "Unable to log in with provided credentials."
 
 
 class AccountSerializer(serializers.ModelSerializer):
+    profile_image_data_url = serializers.SerializerMethodField()
+
+    def get_profile_image_data_url(self, obj):
+        if not obj.profile_image or not obj.profile_image_mime_type:
+            return None
+        encoded = base64.b64encode(bytes(obj.profile_image)).decode("ascii")
+        return f"data:{obj.profile_image_mime_type};base64,{encoded}"
+
     class Meta:
         model = Account
-        fields = ("id", "email", "display_name", "contact_phone")
+        fields = ("id", "email", "display_name", "contact_phone", "profile_image_data_url")
         read_only_fields = fields
 
 

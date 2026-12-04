@@ -21,6 +21,7 @@ function NavMark({ intelligence }: { intelligence: boolean }) {
 type ProfileSummary = {
   name: string
   workspace: string
+  logo?: string | null
 }
 
 function accountDisplayName(email: string): string {
@@ -30,6 +31,7 @@ function accountDisplayName(email: string): string {
 function useProfileSummary(): ProfileSummary {
   const session = getAuthSession()
   const [workspace, setWorkspace] = useState(() => session ? 'Loading workspace…' : 'Sign in required')
+  const [logo, setLogo] = useState<string | null>(null)
 
   useEffect(() => {
     if (!session) return
@@ -37,7 +39,7 @@ function useProfileSummary(): ProfileSummary {
     let active = true
     getCurrentStore()
       .then(store => {
-        if (active) setWorkspace(store?.name || 'Store setup required')
+        if (active) { setWorkspace(store?.name || 'Store setup required'); setLogo(store?.logo_image_data_url ?? null) }
       })
       .catch(error => {
         if (!active) return
@@ -48,8 +50,9 @@ function useProfileSummary(): ProfileSummary {
   }, [session?.account.id])
 
   return {
-    name: session ? accountDisplayName(session.account.email) : 'Guest seller',
+    name: session ? session.account.display_name?.trim() || accountDisplayName(session.account.email) : 'Guest seller',
     workspace,
+    logo,
   }
 }
 
@@ -149,7 +152,7 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
     <a className="skip-link" href="#main-content">Skip to main content</a>
     {navigationOpen ? <button className="mobile-navigation-scrim" type="button" aria-label="Close navigation menu" onClick={closeNavigation} /> : null}
     <aside className={`sidebar${navigationOpen ? ' sidebar-open' : ''}`} aria-label="SellerOS workspace">
-      <a className="brand" href="/"><span className="brand-mark" aria-hidden="true">S</span><span>SellerOS<span className="brand-caption">Seller workspace</span></span></a>
+      <a className="brand" href="/"><span className="brand-mark" aria-hidden="true">{profile.logo ? <img src={profile.logo} alt="" /> : 'S'}</span><span>SellerOS<span className="brand-caption">Seller workspace</span></span></a>
       <button className="sidebar-close" type="button" onClick={() => { closeNavigation(); navigationButtonRef.current?.focus() }}>Close menu</button>
       <nav id="workspace-navigation" aria-label="Main navigation">
         {groups.map(group => <div className="nav-group" key={group.label}>
@@ -172,7 +175,7 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
         </div>
         <div className="topbar-actions"><a className="notification-bell" href="/notifications" aria-label={unreadCount ? `${unreadCount} unread notifications` : 'Notifications'}><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadCount > 0 ? <b>{unreadCount > 99 ? '99+' : unreadCount}</b> : null}</a><div className="profile-menu" ref={menuRef}>
           <button ref={profileButtonRef} className="profile" type="button" aria-label="Open seller account menu" aria-haspopup="menu" aria-controls="seller-account-menu" aria-expanded={menuOpen} onClick={() => menuOpen ? setMenuOpen(false) : openProfileMenu()}>
-            <span className="avatar" aria-hidden="true">{avatarInitial}</span><span className="profile-copy"><strong>{profile.name}</strong><span>{profile.workspace}</span></span><svg className="profile-caret" aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m4 6 4 4 4-4" /></svg>
+            <span className="avatar" aria-hidden="true">{session?.account.profile_image_data_url ? <img src={session.account.profile_image_data_url} alt="" /> : avatarInitial}</span><span className="profile-copy"><strong>{profile.name}</strong><span>{profile.workspace}</span></span><svg className="profile-caret" aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m4 6 4 4 4-4" /></svg>
           </button>
           {menuOpen ? <div id="seller-account-menu" className="profile-popover" role="menu" aria-label="Seller account menu">
             <div className="profile-menu-summary"><strong>{profile.name}</strong><span>{profile.workspace}</span></div>

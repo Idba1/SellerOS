@@ -3,8 +3,8 @@ import { TextField, SelectField } from '../components/FormFields'
 import { ErrorState, LoadingState } from '../components/StatusStates'
 import { Badge, Card } from '../ui/primitives'
 import { getAuthSession, saveAuthSession } from '../auth/session'
-import { updateAccount } from '../auth/api'
-import { createStore, getCurrentStore, isMissingStore, messageFromStoreError, updateStore, type StoreProfile } from './api'
+import { removeAccountImage, updateAccount, uploadAccountImage } from '../auth/api'
+import { createStore, getCurrentStore, isMissingStore, messageFromStoreError, removeStoreLogo, updateStore, uploadStoreLogo, type StoreProfile } from './api'
 import { useToast } from '../components/Toast'
 import { safeOperationError } from '../api/errors'
 
@@ -151,20 +151,57 @@ function AccountProfileEditor() {
   const [contactPhone, setContactPhone] = useState(session?.account.contact_phone ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [imageBusy, setImageBusy] = useState(false)
+  async function updateImage(file: File | null) {
+    if (!file || !session) return
+    if (file.size > 2 * 1024 * 1024) { setError('Images must be 2 MB or smaller.'); return }
+    setImageBusy(true); setError(null)
+    try { const account = await uploadAccountImage(file); if (!account) throw new Error('Image response was empty.'); saveAuthSession({ ...session, account }); toast.success('Profile picture updated', 'Your account avatar is now saved.', { dedupeKey: 'profile-image-updated' }) }
+    catch (requestError) { setError(messageFromStoreError(requestError)); toast.error('Profile picture failed', messageFromStoreError(requestError), { dedupeKey: 'profile-image-error' }) }
+    finally { setImageBusy(false) }
+  }
+  async function clearImage() {
+    if (!session) return
+    setImageBusy(true); setError(null)
+    try { const account = await removeAccountImage(); if (!account) throw new Error('Image response was empty.'); saveAuthSession({ ...session, account }); toast.success('Profile picture removed', 'The initials fallback is active.', { dedupeKey: 'profile-image-removed' }) }
+    catch (requestError) { setError(messageFromStoreError(requestError)) }
+    finally { setImageBusy(false) }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(null)
     try { const account = await updateAccount({ display_name: displayName.trim(), contact_phone: contactPhone.trim() }); if (!account || !session) throw new Error('Account response was empty.'); saveAuthSession({ ...session, account }); toast.success('Account profile saved', 'Your display name and contact phone were updated.', { dedupeKey: 'account-profile-updated' }) }
     catch (requestError) { setError(messageFromStoreError(requestError)); const feedback = safeOperationError(requestError, 'account profile update'); toast.error(feedback.title, feedback.description, { dedupeKey: 'account-profile-update-error' }) }
     finally { setSaving(false) }
   }
-  return <Card className="store-profile-editor" aria-labelledby="account-editor-title"><div className="section-heading"><div><p className="eyebrow">ACCOUNT SETTINGS</p><h2 id="account-editor-title">Your details</h2><p>Email remains the sign-in identity and cannot be changed here.</p></div></div>{error ? <p className="auth-error" role="alert">{error}</p> : null}<form className="auth-form" onSubmit={submit}><TextField label="Display name" name="account-display-name" value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={120} /><TextField label="Contact phone" name="account-contact-phone" type="tel" value={contactPhone} onChange={event => setContactPhone(event.target.value)} maxLength={32} /><button className="button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save account details'}</button></form></Card>
+  return <Card className="store-profile-editor" aria-labelledby="account-editor-title"><div className="section-heading"><div><p className="eyebrow">ACCOUNT SETTINGS</p><h2 id="account-editor-title">Your details</h2><p>Email remains the sign-in identity and cannot be changed here.</p></div></div>{error ? <p className="auth-error" role="alert">{error}</p> : null}<form className="auth-form" onSubmit={submit}><TextField label="Display name" name="account-display-name" value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={120} /><TextField label="Contact phone" name="account-contact-phone" type="tel" value={contactPhone} onChange={event => setContactPhone(event.target.value)} maxLength={32} /><button className="button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save account details'}</button></form><ImageUploader label="Profile picture" currentUrl={session?.account.profile_image_data_url} busy={imageBusy} onFile={updateImage} onRemove={clearImage} /></Card>
+}
+
+function ImageUploader({ label, currentUrl, busy, onFile, onRemove }: { label: string; currentUrl?: string | null; busy: boolean; onFile: (file: File | null) => void; onRemove: () => void }) {
+  return <div className="image-uploader"><div className="image-uploader-preview">{currentUrl ? <img src={currentUrl} alt="" /> : <span aria-hidden="true">{label.charAt(0)}</span>}</div><div><strong>{label}</strong><p>JPEG, PNG or WebP · max 2 MB</p><label className="button button-secondary image-upload-label">{busy ? 'Saving…' : currentUrl ? 'Replace image' : 'Choose image'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={event => { onFile(event.target.files?.[0] ?? null); event.currentTarget.value = '' }} /></label>{currentUrl ? <button className="text-button" type="button" onClick={onRemove} disabled={busy}>Remove</button> : null}</div></div>
 }
 
 function ProfileDetails({ store, compact = false, onSaved }: { store: StoreProfile; compact?: boolean; onSaved?: (store: StoreProfile) => void }) {
   const account = getAuthSession()?.account
+  const toast = useToast()
+  const [logoBusy, setLogoBusy] = useState(false)
+  async function updateLogo(file: File | null) {
+    if (!file || !onSaved) return
+    if (file.size > 2 * 1024 * 1024) { toast.error('Store logo failed', 'Images must be 2 MB or smaller.', { dedupeKey: 'store-logo-size' }); return }
+    setLogoBusy(true)
+    try { const saved = await uploadStoreLogo(file); if (!saved) throw new Error('Logo response was empty.'); onSaved(saved); toast.success('Store logo updated', 'The logo is saved with your store profile.', { dedupeKey: 'store-logo-updated' }) }
+    catch (error) { toast.error('Store logo failed', messageFromStoreError(error), { dedupeKey: 'store-logo-error' }) }
+    finally { setLogoBusy(false) }
+  }
+  async function clearLogo() {
+    if (!onSaved) return
+    setLogoBusy(true)
+    try { const saved = await removeStoreLogo(); if (!saved) throw new Error('Logo response was empty.'); onSaved(saved); toast.success('Store logo removed', 'The initials fallback is active.', { dedupeKey: 'store-logo-removed' }) }
+    catch (error) { toast.error('Store logo failed', messageFromStoreError(error), { dedupeKey: 'store-logo-error' }) }
+    finally { setLogoBusy(false) }
+  }
   return <>
     <div className={compact ? 'store-profile-grid compact' : 'store-profile-grid'}>
-      <Card aria-labelledby="store-profile-title"><div className="section-heading"><div><p className="eyebrow">STORE PROFILE</p><h2 id="store-profile-title">{store.name}</h2><p>Current store information returned by the authorized API.</p></div><Badge tone="accent">Authorized data</Badge></div><dl className="profile-facts"><div><dt>Currency</dt><dd>{store.currency_code}</dd></div><div><dt>Time zone</dt><dd>{store.timezone}</dd></div><div><dt>Business category</dt><dd>{store.business_category || 'Not recorded'}</dd></div><div><dt>Primary channel</dt><dd>{channelOptions.find(option => option.value === store.primary_channel)?.label ?? store.primary_channel}</dd></div><div><dt>Business contact</dt><dd>{store.business_contact_email || store.business_contact_phone || 'Not recorded'}</dd></div></dl><p className="profile-boundary">Only the owner can edit store metadata; staff can review the authorized profile.</p></Card>
+      <Card aria-labelledby="store-profile-title"><div className="section-heading"><div><p className="eyebrow">STORE PROFILE</p><h2 id="store-profile-title">{store.name}</h2><p>Current store information returned by the authorized API.</p></div><Badge tone="accent">Authorized data</Badge></div><div className="store-logo-row"><div className="store-logo-preview">{store.logo_image_data_url ? <img src={store.logo_image_data_url} alt={`${store.name} logo`} /> : <span>{store.name.charAt(0).toUpperCase()}</span>}</div>{onSaved ? <ImageUploader label="Store logo" currentUrl={store.logo_image_data_url} busy={logoBusy} onFile={updateLogo} onRemove={clearLogo} /> : null}</div><dl className="profile-facts"><div><dt>Currency</dt><dd>{store.currency_code}</dd></div><div><dt>Time zone</dt><dd>{store.timezone}</dd></div><div><dt>Business category</dt><dd>{store.business_category || 'Not recorded'}</dd></div><div><dt>Primary channel</dt><dd>{channelOptions.find(option => option.value === store.primary_channel)?.label ?? store.primary_channel}</dd></div><div><dt>Business contact</dt><dd>{store.business_contact_email || store.business_contact_phone || 'Not recorded'}</dd></div></dl><p className="profile-boundary">Only the owner can edit store metadata; staff can review the authorized profile.</p></Card>
       <Card aria-labelledby="user-profile-title"><p className="eyebrow">USER PROFILE</p><h2 id="user-profile-title">Your account</h2><dl className="profile-facts"><div><dt>Email address</dt><dd>{account?.email ?? 'Unavailable'}</dd></div><div><dt>Display name</dt><dd>{account?.display_name || 'Not recorded'}</dd></div><div><dt>Access</dt><dd>Authenticated seller</dd></div></dl>{onSaved ? <AccountProfileEditor /> : <p className="profile-boundary">Account details can be edited from Settings.</p>}</Card>
     </div>
       {onSaved ? <StoreProfileEditor store={store} onSaved={onSaved} /> : null}

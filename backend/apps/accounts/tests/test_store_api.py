@@ -1,4 +1,7 @@
 from django.urls import reverse
+from io import BytesIO
+from PIL import Image
+from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
@@ -14,6 +17,12 @@ class StoreProfileApiTests(APITestCase):
     def authenticate(self, account):
         token = Token.objects.create(user=account)
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+    @staticmethod
+    def image_upload(name="logo.png"):
+        buffer = BytesIO()
+        Image.new("RGBA", (12, 12), (35, 130, 120, 255)).save(buffer, format="PNG")
+        return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
 
     def test_owner_without_store_can_create_and_read_own_profile(self):
         owner = self.create_account("owner@example.test")
@@ -160,3 +169,27 @@ class StoreProfileApiTests(APITestCase):
 
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.data["error"]["code"], "not_authenticated")
+
+    def test_owner_can_upload_replace_and_remove_store_logo(self):
+        owner = self.create_account("branding-owner@example.test")
+        store = Store.objects.create(owner=owner, name="Branding Store")
+        self.authenticate(owner)
+
+        uploaded = self.client.post(reverse("store-current-branding"), {"image": self.image_upload()}, format="multipart")
+        self.assertEqual(uploaded.status_code, 200)
+        self.assertTrue(uploaded.data["logo_image_data_url"].startswith("data:image/png;base64,"))
+        store.refresh_from_db()
+        self.assertEqual(store.logo_image_mime_type, "image/png")
+
+        removed = self.client.delete(reverse("store-current-branding"))
+        self.assertEqual(removed.status_code, 200)
+        self.assertIsNone(removed.data["logo_image_data_url"])
+
+    def test_staff_cannot_change_store_logo(self):
+        owner = self.create_account("branding-staff-owner@example.test")
+        store = Store.objects.create(owner=owner, name="Shared Branding Store")
+        staff = self.create_account("branding-staff@example.test")
+        StoreMembership.objects.create(store=store, account=staff)
+        self.authenticate(staff)
+        response = self.client.post(reverse("store-current-branding"), {"image": self.image_upload()}, format="multipart")
+        self.assertEqual(response.status_code, 403)

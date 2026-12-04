@@ -1,4 +1,5 @@
 """Minimal store-profile representation and creation validation."""
+import base64
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -8,11 +9,20 @@ from apps.accounts.models import Store
 
 
 class StoreProfileSerializer(serializers.ModelSerializer):
+    logo_image_data_url = serializers.SerializerMethodField()
+
+    def get_logo_image_data_url(self, obj):
+        if not obj.logo_image or not obj.logo_image_mime_type:
+            return None
+        encoded = base64.b64encode(bytes(obj.logo_image)).decode("ascii")
+        return f"data:{obj.logo_image_mime_type};base64,{encoded}"
+
     class Meta:
         model = Store
         fields = (
             "id", "name", "timezone", "currency_code", "business_category",
             "primary_channel", "business_contact_email", "business_contact_phone", "description",
+            "logo_image_data_url",
         )
         read_only_fields = fields
 

@@ -12,6 +12,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+from rest_framework.parsers import FormParser, MultiPartParser
 
 from apps.accounts.models import Account
 from .serializers import (
@@ -23,6 +24,7 @@ from .serializers import (
     RegistrationSerializer,
 )
 from .tokens import password_reset_token_generator, rotate_token
+from ..image_uploads import normalize_branding_image
 
 
 def auth_response(account, token, response_status=status.HTTP_200_OK):
@@ -77,6 +79,25 @@ class CurrentAccountView(APIView):
         serializer.save()
         return Response(AccountSerializer(request.user).data)
 
+
+class CurrentAccountImageView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        image, mime_type = normalize_branding_image(request.FILES.get("image"))
+        account = request.user
+        account.profile_image = image
+        account.profile_image_mime_type = mime_type
+        account.save(update_fields=["profile_image", "profile_image_mime_type", "updated_at"])
+        return Response(AccountSerializer(account).data)
+
+    def delete(self, request):
+        account = request.user
+        account.profile_image = None
+        account.profile_image_mime_type = ""
+        account.save(update_fields=["profile_image", "profile_image_mime_type", "updated_at"])
+        return Response(AccountSerializer(account).data)
 
 class LogoutView(APIView):
     """Revoke the current account's API token before the browser clears it."""

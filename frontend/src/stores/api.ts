@@ -12,6 +12,7 @@ export type StoreProfile = {
   business_contact_email: string
   business_contact_phone: string
   description: string
+  logo_image_data_url?: string | null
 }
 
 function decodeStoreProfile(value: unknown): StoreProfile {
@@ -30,7 +31,17 @@ function decodeStoreProfile(value: unknown): StoreProfile {
     business_contact_email: typeof record.business_contact_email === 'string' ? record.business_contact_email : '',
     business_contact_phone: typeof record.business_contact_phone === 'string' ? record.business_contact_phone : '',
     description: typeof record.description === 'string' ? record.description : '',
+    logo_image_data_url: typeof record.logo_image_data_url === 'string' ? record.logo_image_data_url : null,
   }
+}
+
+export function uploadStoreLogo(file: File): Promise<StoreProfile | undefined> {
+  const body = new FormData(); body.append('image', file)
+  return getApiClient().request('stores/current/branding/', { method: 'POST', body, decode: decodeStoreProfile })
+}
+
+export function removeStoreLogo(): Promise<StoreProfile | undefined> {
+  return getApiClient().request('stores/current/branding/', { method: 'DELETE', decode: decodeStoreProfile })
 }
 
 export function getCurrentStore(): Promise<StoreProfile | undefined> {

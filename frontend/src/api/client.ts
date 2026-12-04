@@ -50,8 +50,9 @@ export function createApiClient(options: ClientOptions) {
       if (method === 'GET' && request.body !== undefined) throw new Error('GET requests cannot have a body.')
       const headers = new Headers(options.authHeaders?.())
       headers.set('Accept', 'application/json')
-      if (request.body !== undefined) headers.set('Content-Type', 'application/json')
-      const body = request.body === undefined ? undefined : JSON.stringify(request.body)
+      const multipart = typeof FormData !== 'undefined' && request.body instanceof FormData
+      if (request.body !== undefined && !multipart) headers.set('Content-Type', 'application/json')
+      const body: BodyInit | undefined = request.body === undefined ? undefined : multipart ? request.body as FormData : JSON.stringify(request.body)
       let response: Response
       try {
         response = await transport(url, { method, headers, body, signal: request.signal, credentials: options.credentials ?? 'omit', redirect: 'error' })
