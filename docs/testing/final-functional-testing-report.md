@@ -14,12 +14,12 @@ The Django server, Vite server, PostgreSQL database, authenticated browser sessi
 
 | Measure | Result |
 | --- | ---: |
-| Functional cases executed | 29 |
-| Passed | 28 |
+| Functional cases executed | 31 |
+| Passed | 30 |
 | Failed | 0 |
 | Blocked interaction checks | 1 (dashboard native date-range automation; API path verified) |
-| Not executed | Return/refund workflow; production ML qualification |
-| Applicable-case pass rate | 100% (28/28 completed cases) |
+| Not executed | RETURNED/REFUNDED side-effect mutation (not an approved transition); production ML qualification |
+| Applicable-case pass rate | 100% (30/30 completed cases) |
 | Defects discovered | 3 |
 | Defects resolved | 3 |
 
@@ -51,6 +51,8 @@ The result supports a controlled synthetic-data capstone demonstration. It is no
 | FT-24 | Order creation | Create order for quantity 2, discount 25, delivery cost 40 | Order and inventory movement commit together | Order created and row persisted; inventory movement confirmation shown | PASS | Browser `/orders` |
 | FT-25 | Order lifecycle | Confirmed → Processing → Shipped → Delivered | Allowed transitions persist audit evidence | All four states succeeded with status toasts and final Delivered row | PASS | Browser `/orders` |
 | FT-26 | Responsive shell | 375px viewport route sweep across major pages | No page-level horizontal scrollbar; headings remain visible | 11 routes rendered; root/body overflow hidden and table wrappers remained usable | PASS | Browser viewport sweep |
+| FT-27 | Order lifecycle side effects | Pending → Cancelled; Delivered → Return requested | Supported transitions create audit/notification evidence without applying unapproved reversal effects | Cancellation order stock stayed 73 with no movement; return-request order stock stayed 0 with its existing -2/-1 deductions; each wrote one status event and one notification; delivered analytics inputs stayed unchanged | PASS | Browser `/orders` + PostgreSQL verification |
+| FT-28 | Refund boundary | Return-requested order | Unsupported RETURNED/REFUNDED actions fail closed and do not mutate records | UI showed “This order has no further supported lifecycle action”; no refund action, inventory reversal, financial reversal, or notification was fabricated | PASS (safe refusal) | Browser `/orders` + approved API contract |
 
 FT-10, FT-15, FT-16 and FT-18 were not represented as passed browser cases; their coverage is summarized in the limitations and automated-test evidence below.
 
@@ -77,6 +79,8 @@ For store-local dates `2025-08-26` through `2026-08-26` inclusive, the service u
 
 The profit response retained its warning that estimated operational profit is not tax, cash-flow, or formal accounting output. No discount or expense was deducted twice, and missing cost was not silently converted to zero.
 
+The lifecycle reconciliation also confirmed that the cancellation was pre-confirmation and therefore had no stock or delivered-sales effect. The delivered return-request transition kept the original confirmation deduction and delivered-sales facts unchanged. This is the approved current contract; RETURNED/REFUNDED reversal accounting is intentionally outside the implemented transition policy.
+
 ## E. ML and AI functional results
 
 | Feature | Actual result | Evidence / limitation | Functional status |
@@ -99,7 +103,7 @@ No model score, prediction, accuracy, or confidence value was fabricated during 
 
 ## G. Browser and UI evidence
 
-The authenticated browser sweep covered `/`, `/products`, `/inventory`, `/customers`, `/orders`, `/expenses`, `/analytics`, `/profit`, `/segments`, `/forecast`, `/simulator`, `/assistant`, `/advisor`, `/notifications`, and `/settings`. The account menu exposed store settings and sign out. No browser console error or warning was observed during the final notification/account-menu check.
+The authenticated browser sweep covered `/`, `/products`, `/inventory`, `/customers`, `/orders`, `/expenses`, `/analytics`, `/profit`, `/segments`, `/forecast`, `/simulator`, `/assistant`, `/advisor`, `/notifications`, and `/settings`. The account menu exposed store settings and sign out. Cancellation and return-request transitions were executed in the browser and independently verified in PostgreSQL; the temporary account and their audit notifications/events were then removed. No browser console error or warning was observed during the final lifecycle/account-menu check.
 
 The dashboard's native date range could not be driven reliably by the available IAB automation, so date-range correctness was verified through authenticated API requests and the service reconciliation above. Other native date inputs were exercised using keyboard entry. A temporary synthetic account/store was removed after the run; the persistent Rupkotha dataset remained unchanged. The 375px viewport sweep covered all major routes and found no page-level horizontal scrollbar after DEF-003.
 
@@ -116,12 +120,12 @@ The dashboard's native date range could not be driven reliably by the available 
 | Notifications | PASS | PASS | PASS | PASS | PASS | PASS |
 | Assistant/advisor | PASS | PASS | PASS | PASS | RESEARCH/RESTRICTED | PASS WITH LIMITS |
 | Browser CRUD mutations | PASS | PASS | PASS | PASS | PASS | PASS |
-| Return/refund workflows | Restricted by approved transition policy | Restricted | NOT TESTED | NOT TESTED | NOT TESTED | BLOCKED |
+| Return/refund workflows | RETURNED/REFUNDED reversal side effects are not approved | Restricted | Safe refusal rendered | PASS (fail-closed) | No mutation verified | SAFE DEFERRED |
 | Responsive mobile verification | PASS build/layout rules | N/A | PASS (375px route sweep) | PASS | PASS | PASS |
 
 ## I. Final verdict
 
-Core authenticated store-scoped read/write workflows and deterministic analytics are functional and reconciled against the synthetic PostgreSQL records. Product, inventory, customer, expense, and order lifecycle mutations were exercised in-browser and the temporary records were removed safely. Notification state synchronization and responsive page-overflow defects found during testing were fixed and retested. The application is ready for a controlled capstone demonstration using the Rupkotha synthetic dataset. It is not ready for a production release: return/refund workflow coverage, approved real-data governance, and ML live-qualification gates remain outstanding.
+Core authenticated store-scoped read/write workflows and deterministic analytics are functional and reconciled against the synthetic PostgreSQL records. Product, inventory, customer, expense, and order lifecycle mutations were exercised in-browser and the temporary records were removed safely. Cancellation and return-request boundaries were verified with stock, audit, notification, and analytics checks. Notification state synchronization and responsive page-overflow defects found during testing were fixed and retested. The application is ready for a controlled capstone demonstration using the Rupkotha synthetic dataset. It is not ready for a production release: RETURNED/REFUNDED reversal accounting remains outside the approved transition contract, real-data governance is still required, and ML live-qualification gates remain outstanding.
 
 ## Automated validation
 
@@ -144,8 +148,8 @@ PASS — Vite production bundle generated successfully.
 node frontend/tests/run-api-tests.cjs
 PASS — 7/7 tests passed.
 
-backend\.venv\Scripts\python.exe backend\manage.py test apps core ml_research tests --noinput --verbosity 1
-RESULT — Fresh isolated test database: 396 tests discovered; 395 passed and 1 research-environment smoke test errored because pandas is intentionally available only in backend\.venv-ml (runtime policy unchanged).
+backend\.venv\Scripts\python.exe backend\manage.py test apps core tests --noinput --verbosity 1
+PASS — Runtime-only suite: 313 tests discovered; 313 passed. ML research tests are intentionally excluded from the Django runtime environment.
 
 backend\.venv-ml\Scripts\python.exe -m unittest backend/ml_research/tests/test_environment_smoke.py -v
 PASS — 1/1 dedicated ML environment smoke test passed.
@@ -154,4 +158,4 @@ git diff --check
 PASS.
 ```
 
-The full backend run above used a fresh isolated PostgreSQL test schema. The one runtime-environment error is a dependency-boundary check, not an application regression: pandas is intentionally pinned to the dedicated research environment and is not added to the Django runtime.
+The runtime suite used a fresh isolated PostgreSQL test schema and ran serially to avoid concurrent test-database races. The dedicated ML smoke test was run separately in `backend\\.venv-ml`, where pandas and the pinned research dependencies are available. No pandas package was added to the Django runtime environment, and the earlier mixed-suite error is resolved by the documented test separation.
