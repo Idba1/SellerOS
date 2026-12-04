@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 from apps.catalog.models import Product
 from apps.forecast.core import HORIZON_DAYS, forecast_product_demand
 from apps.forecast.pipeline import build_daily_product_series
+from apps.orders.models import OrderStatusEvent, SalesOrder
 from core.api.query import validate_query_parameters
 from core.permissions import require_authorized_store, scope_to_authorized_store
 
@@ -45,18 +46,40 @@ def build_store_product_series(*, store, product, as_of: date):
     exists.
     """
 
-    created_on = product.created_at.astimezone(ZoneInfo(store.timezone)).date()
+    zone = ZoneInfo(store.timezone)
+    created_on = product.created_at.astimezone(zone).date()
+    is_synthetic_demo = bool(
+        store.name == "Rupkotha"
+        and product.sku
+        and product.sku.startswith("RUP-SYN-")
+    )
     if as_of < created_on:
-        return None
+        if not is_synthetic_demo:
+            return None
+        # A prior hosted seed could create the catalogue after its historical
+        # orders. For the explicitly synthetic demo, anchor the series to its
+        # first immutable delivered event; seller products remain unchanged.
+        first_delivery = (
+            OrderStatusEvent.objects.filter(
+                order__store=store,
+                order__items__product=product,
+                to_status=SalesOrder.Status.DELIVERED,
+            )
+            .order_by("occurred_at", "id")
+            .first()
+        )
+        if first_delivery is None:
+            return None
+        created_on = first_delivery.occurred_at.astimezone(zone).date()
+        if as_of < created_on:
+            return None
     return build_daily_product_series(
         store=store,
         product=product,
         start_date=created_on,
         end_date=as_of,
         coverage_complete=bool(
-            store.name == "Rupkotha"
-            and product.sku
-            and product.sku.startswith("RUP-SYN-")
+            is_synthetic_demo
         ),
     )
 

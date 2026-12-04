@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch
 
 from django.test import TestCase, override_settings
@@ -7,6 +7,8 @@ from rest_framework.test import APIClient
 
 from apps.catalog.models import Product
 from apps.forecast.core import DailyDemandPoint, DailyDemandSeries
+from apps.forecast.api.views import build_store_product_series
+from apps.orders.models import OrderItem, OrderStatusEvent, SalesOrder
 from tests.factories import FactoryContext, create_store_graph
 
 
@@ -58,6 +60,39 @@ class ProductForecastApiTests(TestCase):
         self.assertEqual(response.data["result_state"], "unavailable")
         self.assertEqual(response.data["estimates"], [])
         self.assertEqual(response.data["observed_history"]["coverage_state"], "unknown")
+
+    def test_synthetic_history_anchors_to_delivered_evidence_when_catalogue_timestamp_is_late(self):
+        self.graph.store.name = "Rupkotha"
+        self.graph.store.save(update_fields=["name"])
+        product = Product.objects.create(
+            store=self.graph.store,
+            name="Synthetic forecast product",
+            sku="RUP-SYN-P-999",
+            selling_price=10,
+        )
+        occurred_at = datetime.combine(self.as_of - timedelta(days=10), datetime.min.time(), tzinfo=dt_timezone.utc)
+        Product.objects.filter(pk=product.pk).update(created_at=occurred_at + timedelta(days=30))
+        order = SalesOrder.objects.create(store=self.graph.store, status=SalesOrder.Status.DELIVERED, delivered_at=occurred_at)
+        OrderItem.objects.create(
+            order=order,
+            product=product,
+            product_name_snapshot=product.name,
+            quantity=2,
+            selling_price_snapshot=10,
+        )
+        event = OrderStatusEvent.objects.create(
+            order=order,
+            from_status=SalesOrder.Status.SHIPPED,
+            to_status=SalesOrder.Status.DELIVERED,
+            initiated_by=self.graph.owner,
+        )
+        OrderStatusEvent.objects.filter(pk=event.pk).update(occurred_at=occurred_at)
+
+        series = build_store_product_series(store=self.graph.store, product=product, as_of=self.as_of)
+
+        self.assertIsNotNone(series)
+        self.assertTrue(series.coverage_complete)
+        self.assertEqual(series.start_date, (self.as_of - timedelta(days=10)))
 
     def test_unauthenticated_and_cross_store_product_requests_disclose_no_forecast(self):
         anonymous = APIClient().get(self.path())
