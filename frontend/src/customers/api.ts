@@ -5,6 +5,8 @@ export type Customer = {
   display_name: string
   phone: string | null
   email: string | null
+  acquisition_channel: string
+  duplicate_contact_warning: boolean
   created_at: string
   updated_at: string
 }
@@ -15,7 +17,7 @@ export type CustomerHistory = {
   total_spend: string
 }
 
-export type CustomerPayload = Pick<Customer, 'display_name' | 'phone' | 'email'>
+export type CustomerPayload = Pick<Customer, 'display_name' | 'phone' | 'email' | 'acquisition_channel'>
 
 export type ResearchPredictionScore = {
   probability: number
@@ -57,6 +59,8 @@ function isCustomer(value: unknown): value is Customer {
     && 'display_name' in value && typeof value.display_name === 'string'
     && 'phone' in value && (typeof value.phone === 'string' || value.phone === null)
     && 'email' in value && (typeof value.email === 'string' || value.email === null)
+    && 'acquisition_channel' in value && typeof value.acquisition_channel === 'string'
+    && 'duplicate_contact_warning' in value && typeof value.duplicate_contact_warning === 'boolean'
     && 'created_at' in value && typeof value.created_at === 'string'
     && 'updated_at' in value && typeof value.updated_at === 'string'
 }

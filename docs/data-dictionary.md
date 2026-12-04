@@ -143,6 +143,9 @@ These are prototype decisions, not financial-accounting advice, provider approva
 
 **Delete policy:** `PROTECT`; close/deactivate the linked catalogue record instead of removing stock history.
 
+The inventory read API may expose `product_sku`, the latest movement timestamp/type, and a derived stock-state filter.
+These are read-only projections; stock quantity remains ledger-backed and can only change through the atomic movement service.
+
 ### InventoryMovement
 
 | Field | PostgreSQL / Django type | Null / default | Validation and ownership |
@@ -174,10 +177,11 @@ These are prototype decisions, not financial-accounting advice, provider approva
 | `display_name` | `varchar(160)` / `CharField` | required | Trimmed non-blank seller-visible name/label. |
 | `phone` | `varchar(32)` / `CharField` | nullable; default `NULL` | Optional trimmed contact value; no delivery/verification action is implied. |
 | `email` | `varchar(254)` / `EmailField` | nullable; default `NULL` | Optional normalized email syntax; not globally or store-unique. |
+| `acquisition_channel` | `varchar(32)` / `CharField` | required; default `NOT_RECORDED` | One of `FACEBOOK`, `INSTAGRAM`, `WHATSAPP`, `MARKETPLACE`, `OTHER`, or `NOT_RECORDED`; seller-entered attribution only. |
 | `created_at` | `timestamptz` / `DateTimeField` | required; server-set | UTC creation time. |
 | `updated_at` | `timestamptz` / `DateTimeField` | required; server-set | UTC latest profile update time. |
 
-**Constraints:** a customer belongs to one store. Same-store duplicate contacts are permitted; seller-side reconciliation is future work. No sensitive attributes, address, payment information, or social-platform identifier is part of this model.
+**Constraints:** a customer belongs to one store. Same-store duplicate contacts are permitted; the API can flag a same-store duplicate contact warning but does not merge or block records. No sensitive attributes, address, payment information, or social-platform identifier is part of this model.
 
 **Delete policy:** do not cascade-delete orders. Deactivate/anonymize only through a later approved privacy workflow; ordinary delete is disallowed.
 

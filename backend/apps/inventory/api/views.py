@@ -1,5 +1,6 @@
 """Store-scoped stock balances, movement history, and manual adjustments."""
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import F, Q
 from django.db.models.functions import Lower
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
@@ -24,7 +25,7 @@ from .serializers import (
 )
 
 
-PAGINATION_QUERY_PARAMETERS = {"page", "page_size"}
+PAGINATION_QUERY_PARAMETERS = {"page", "page_size", "search", "stock_state"}
 
 
 def get_store_stock_unit_or_404(account, stock_unit_id):
@@ -43,7 +44,26 @@ class InventoryListView(APIView):
         validate_query_parameters(request.query_params, PAGINATION_QUERY_PARAMETERS)
         stock_units = scope_to_authorized_store(
             StockUnit.objects.select_related("product", "variant"), request.user
-        ).order_by(Lower("product__name").asc(), "id")
+        )
+        search = request.query_params.get("search")
+        if search is not None:
+            search = search.strip()
+            if not search:
+                raise ValidationError({"search": ["Use a non-blank search term."]})
+            stock_units = stock_units.filter(Q(product__name__icontains=search) | Q(product__sku__icontains=search) | Q(variant__name__icontains=search) | Q(variant__sku__icontains=search))
+        stock_state = request.query_params.get("stock_state")
+        if stock_state is not None:
+            if stock_state not in {"in_stock", "low", "out", "no_threshold"}:
+                raise ValidationError({"stock_state": ["Use in_stock, low, out, or no_threshold."]})
+            if stock_state == "out":
+                stock_units = stock_units.filter(quantity_on_hand=0)
+            elif stock_state == "no_threshold":
+                stock_units = stock_units.filter(low_stock_threshold__isnull=True)
+            elif stock_state == "low":
+                stock_units = stock_units.filter(low_stock_threshold__isnull=False, quantity_on_hand__gt=0, quantity_on_hand__lte=F("low_stock_threshold"))
+            else:
+                stock_units = stock_units.filter(low_stock_threshold__isnull=False, quantity_on_hand__gt=F("low_stock_threshold"))
+        stock_units = stock_units.order_by(Lower("product__name").asc(), "id")
 
         paginator = StandardPagination()
         page = paginator.paginate_queryset(stock_units, request, view=self)

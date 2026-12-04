@@ -4,12 +4,15 @@ export type StockUnit = {
   id: string
   product_id: string
   product_name: string
+  product_sku: string | null
   variant_id: string | null
   variant_name: string | null
   quantity_on_hand: number
   low_stock_threshold: number | null
   is_low_stock: boolean
   updated_at: string
+  last_movement_at: string | null
+  last_movement_type: string | null
 }
 
 export type InventoryMovement = {
@@ -21,6 +24,7 @@ export type InventoryMovement = {
   created_by_id: string
   reversal_of_id: string | null
   occurred_at: string
+  order_id: string | null
 }
 
 export type InventoryRisk = {
@@ -41,12 +45,15 @@ function isStockUnit(value: unknown): value is StockUnit {
     && 'id' in value && typeof value.id === 'string'
     && 'product_id' in value && typeof value.product_id === 'string'
     && 'product_name' in value && typeof value.product_name === 'string'
+    && 'product_sku' in value && (typeof value.product_sku === 'string' || value.product_sku === null)
     && 'variant_id' in value && (typeof value.variant_id === 'string' || value.variant_id === null)
     && 'variant_name' in value && (typeof value.variant_name === 'string' || value.variant_name === null)
     && 'quantity_on_hand' in value && typeof value.quantity_on_hand === 'number'
     && 'low_stock_threshold' in value && (typeof value.low_stock_threshold === 'number' || value.low_stock_threshold === null)
     && 'is_low_stock' in value && typeof value.is_low_stock === 'boolean'
     && 'updated_at' in value && typeof value.updated_at === 'string'
+    && 'last_movement_at' in value && (typeof value.last_movement_at === 'string' || value.last_movement_at === null)
+    && 'last_movement_type' in value && (typeof value.last_movement_type === 'string' || value.last_movement_type === null)
 }
 
 export function decodeStockUnit(value: unknown): StockUnit {
@@ -64,6 +71,7 @@ function isMovement(value: unknown): value is InventoryMovement {
     && 'created_by_id' in value && typeof value.created_by_id === 'string'
     && 'reversal_of_id' in value && (typeof value.reversal_of_id === 'string' || value.reversal_of_id === null)
     && 'occurred_at' in value && typeof value.occurred_at === 'string'
+    && 'order_id' in value && (typeof value.order_id === 'string' || value.order_id === null)
 }
 
 function decodePage<T>(value: unknown, isItem: (item: unknown) => item is T, label: string): PaginatedResponse<T> {

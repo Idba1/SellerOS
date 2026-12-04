@@ -10,6 +10,11 @@ import { decodeCustomer, decodeCustomerHistory, decodeCustomerPage, decodeCustom
 const PAGE_SIZE = 20
 const money = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const shortDate = new Intl.DateTimeFormat('en-BD', { dateStyle: 'medium' })
+const channelOptions = [
+  { value: 'NOT_RECORDED', label: 'Not recorded' }, { value: 'FACEBOOK', label: 'Facebook' },
+  { value: 'INSTAGRAM', label: 'Instagram' }, { value: 'WHATSAPP', label: 'WhatsApp' },
+  { value: 'MARKETPLACE', label: 'Marketplace' }, { value: 'OTHER', label: 'Other' },
+]
 
 function errorMessage(error: unknown, task: 'customers' | 'details' | 'save') {
   if (error instanceof ApiClientError && error.isAuthError) return 'Your session is no longer authorized. Sign in again to continue.'
@@ -23,6 +28,8 @@ function contactLabel(customer: Customer) { return customer.email || customer.ph
 export function Customers() {
   const hasSession = Boolean(getAuthSession())
   const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [searchDraft, setSearchDraft] = useState('')
   const [customers, setCustomers] = useState<Customer[]>([])
   const [total, setTotal] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
@@ -35,11 +42,11 @@ export function Customers() {
   const [researchDemo, setResearchDemo] = useState<CustomerPredictionResearchDemo | null>(null)
   const [researchDemoError, setResearchDemoError] = useState<string | null>(null)
 
-  async function loadCustomers(nextPage: number) {
+  async function loadCustomers(nextPage: number, nextSearch = search) {
     if (!hasSession) return
     setLoading(true); setError(null); setSelected(null); setHistory(null); setDetailError(null)
     try {
-      const response = await getApiClient().request('customers/', { query: { page: nextPage, page_size: PAGE_SIZE }, decode: decodeCustomerPage })
+      const response = await getApiClient().request('customers/', { query: { page: nextPage, page_size: PAGE_SIZE, search: nextSearch.trim() || undefined }, decode: decodeCustomerPage })
       setCustomers(response?.results ?? []); setTotal(response?.count ?? 0)
     } catch (requestError) { setCustomers([]); setTotal(null); setError(errorMessage(requestError, 'customers')) }
     finally { setLoading(false) }
@@ -72,15 +79,17 @@ export function Customers() {
     finally { setDetailLoading(false) }
   }
   function changePage(nextPage: number) { setPage(nextPage); void loadCustomers(nextPage) }
+  function applySearch(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const next = searchDraft.trim(); setSearch(next); setPage(1); void loadCustomers(1, next) }
 
   return <>
     <div className="customers-hero"><div><p className="eyebrow">CUSTOMER RECORDS</p><h1>Customers</h1><p className="page-description">Maintain store-scoped customer details and review recorded purchase history.</p></div><div className="customers-hero-actions"><Badge tone="accent">Live customers</Badge>{hasSession ? <button className="button" onClick={() => setFormMode('create')}>Add customer</button> : null}</div></div>
     {!hasSession ? <CustomersState title="Sign in to view customers" description="Customer records are available only to an authenticated SellerOS account." action={<a className="button" href="/login">Go to sign in</a>} /> : <>
       {formMode ? <CustomerForm mode={formMode} customer={formMode === 'edit' ? selected : null} onCancel={() => setFormMode(null)} onSaved={(saved) => { setFormMode(null); void loadCustomers(page); void inspectCustomer(saved.id) }} /> : null}
+      <form className="card expenses-controls" onSubmit={applySearch}><label>Search name or contact<input className="input" type="search" value={searchDraft} onChange={event => setSearchDraft(event.target.value)} placeholder="Search authorized customers" /></label><button className="button" type="submit" disabled={loading}>{loading ? 'Searching…' : 'Search'}</button><button className="button button-secondary" type="button" onClick={() => { setSearchDraft(''); setSearch(''); setPage(1); void loadCustomers(1, '') }} disabled={loading}>Reset</button></form>
       {loading ? <CustomersState title="Loading customers" description="Retrieving authorized customer records." loading /> : null}
       {error ? <CustomersState title="Unable to load customers" description={error} action={<button className="button" onClick={() => void loadCustomers(page)}>Retry</button>} /> : null}
       {!loading && !error && total === 0 ? <CustomersState title="No customer records yet" description="Add a customer when you need a store-owned profile for an order or follow-up." action={<button className="button" onClick={() => setFormMode('create')}>Add customer</button>} /> : null}
-      {!loading && !error && total !== null && total > 0 ? <section className="customers-layout"><Card className="customers-table-card"><div className="section-heading"><div><p className="eyebrow">CUSTOMER DIRECTORY</p><h2>{total} {total === 1 ? 'customer' : 'customers'}</h2><p>Page {page} of {Math.ceil(total / PAGE_SIZE)}. The API does not provide search or segmentation filters.</p></div><Badge>Store scoped</Badge></div><div className="table-wrap" tabIndex={0}><table className="customers-table"><caption className="sr-only">Customers in the authorized SellerOS store</caption><thead><tr><th scope="col">Customer</th><th scope="col">Primary contact</th><th scope="col">Phone</th><th scope="col">Added</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead><tbody>{customers.map(customer => <tr key={customer.id}><th scope="row"><span className="product-name">{customer.display_name}</span><small>{customer.id}</small></th><td>{contactLabel(customer)}</td><td>{customer.phone || '—'}</td><td>{shortDate.format(new Date(customer.created_at))}</td><td><button className="table-action" onClick={() => void inspectCustomer(customer.id)}>Review</button></td></tr>)}</tbody></table></div><div className="products-pagination"><span>Page {page}</span><div><button className="button button-secondary" disabled={loading || page === 1} onClick={() => changePage(page - 1)}>Previous</button><button className="button button-secondary" disabled={loading || customers.length < PAGE_SIZE} onClick={() => changePage(page + 1)}>Next</button></div></div></Card><CustomerPanel customer={selected} history={history} loading={detailLoading} error={detailError} onEdit={() => setFormMode('edit')} /></section> : null}
+      {!loading && !error && total !== null && total > 0 ? <section className="customers-layout"><Card className="customers-table-card"><div className="section-heading"><div><p className="eyebrow">CUSTOMER DIRECTORY</p><h2>{total} {total === 1 ? 'customer' : 'customers'}</h2><p>Page {page} of {Math.ceil(total / PAGE_SIZE)}. Search matches name, phone or email.</p></div><Badge>Store scoped</Badge></div><div className="table-wrap" tabIndex={0}><table className="customers-table"><caption className="sr-only">Customers in the authorized SellerOS store</caption><thead><tr><th scope="col">Customer</th><th scope="col">Primary contact</th><th scope="col">Channel</th><th scope="col">Added</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead><tbody>{customers.map(customer => <tr key={customer.id}><th scope="row"><span className="product-name">{customer.display_name}</span><small>{customer.id}</small></th><td>{contactLabel(customer)}{customer.duplicate_contact_warning ? <small className="product-missing-cost">Shared contact warning</small> : null}</td><td>{channelOptions.find(option => option.value === customer.acquisition_channel)?.label ?? customer.acquisition_channel}</td><td>{shortDate.format(new Date(customer.created_at))}</td><td><button className="table-action" onClick={() => void inspectCustomer(customer.id)}>Review</button></td></tr>)}</tbody></table></div><div className="products-pagination"><span>Page {page}</span><div><button className="button button-secondary" disabled={loading || page === 1} onClick={() => changePage(page - 1)}>Previous</button><button className="button button-secondary" disabled={loading || customers.length < PAGE_SIZE} onClick={() => changePage(page + 1)}>Next</button></div></div></Card><CustomerPanel customer={selected} history={history} loading={detailLoading} error={detailError} onEdit={() => setFormMode('edit')} /></section> : null}
       <Card className="customer-contract-note"><p className="eyebrow">PRIVACY & DATA SCOPE</p><p>This directory displays only seller-entered contact details and order-derived purchase facts for the current authorized store. It does not infer customer traits, segment customers, or expose another store’s data.</p></Card>
       <CustomerPredictionResearchDemo demo={researchDemo} error={researchDemoError} onRetry={() => void loadResearchDemo()} />
     </>}
@@ -99,18 +108,18 @@ function CustomerPanel({ customer, history, loading, error, onEdit }: { customer
 
 function CustomerForm({ mode, customer, onCancel, onSaved }: { mode: 'create' | 'edit'; customer: Customer | null; onCancel: () => void; onSaved: (customer: Customer) => void }) {
   const toast = useToast()
-  const [name, setName] = useState(customer?.display_name ?? ''); const [email, setEmail] = useState(customer?.email ?? ''); const [phone, setPhone] = useState(customer?.phone ?? '')
+  const [name, setName] = useState(customer?.display_name ?? ''); const [email, setEmail] = useState(customer?.email ?? ''); const [phone, setPhone] = useState(customer?.phone ?? ''); const [channel, setChannel] = useState(customer?.acquisition_channel ?? 'NOT_RECORDED')
   const [error, setError] = useState<string | null>(null); const [submitting, setSubmitting] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSubmitting(true); setError(null)
-    const body: CustomerPayload = { display_name: name.trim(), email: email.trim() || null, phone: phone.trim() || null }
+    const body: CustomerPayload = { display_name: name.trim(), email: email.trim() || null, phone: phone.trim() || null, acquisition_channel: channel }
     try {
       const saved = await getApiClient().request(mode === 'create' ? 'customers/' : `customers/${customer?.id}/`, { method: mode === 'create' ? 'POST' : 'PATCH', body, decode: decodeCustomer })
       if (saved) { toast.success(mode === 'create' ? 'Customer added' : 'Customer updated', 'The store-scoped customer record was saved.', { dedupeKey: `customer-${mode}-success` }); onSaved(saved) }
     } catch (requestError) { setError(errorMessage(requestError, 'save')); const feedback = safeOperationError(requestError, 'customer save'); toast.error(feedback.title, feedback.description, { dedupeKey: 'customer-save-error' }) }
     finally { setSubmitting(false) }
   }
-  return <Card className="customer-form" aria-labelledby="customer-form-title"><div className="section-heading"><div><p className="eyebrow">{mode === 'create' ? 'NEW CUSTOMER' : 'EDIT CUSTOMER'}</p><h2 id="customer-form-title">{mode === 'create' ? 'Add customer' : 'Update customer'}</h2><p>Only profile fields supported by the customer API are included.</p></div><button className="table-action" onClick={onCancel}>Close</button></div>{error ? <p className="product-form-error" role="alert">{error}</p> : null}<form onSubmit={submit}><label>Customer name<input className="input" value={name} onChange={event => setName(event.target.value)} required maxLength={160} /></label><label>Email <span>(optional)</span><input className="input" type="email" value={email} onChange={event => setEmail(event.target.value)} maxLength={254} /></label><label>Phone <span>(optional)</span><input className="input" value={phone} onChange={event => setPhone(event.target.value)} maxLength={32} /></label><div className="customer-form-actions"><button className="button button-secondary" type="button" onClick={onCancel} disabled={submitting}>Cancel</button><button className="button" type="submit" disabled={submitting}>{submitting ? 'Saving…' : mode === 'create' ? 'Add customer' : 'Save changes'}</button></div></form></Card>
+  return <Card className="customer-form" aria-labelledby="customer-form-title"><div className="section-heading"><div><p className="eyebrow">{mode === 'create' ? 'NEW CUSTOMER' : 'EDIT CUSTOMER'}</p><h2 id="customer-form-title">{mode === 'create' ? 'Add customer' : 'Update customer'}</h2><p>Only minimal, non-sensitive customer fields are collected.</p></div><button className="table-action" onClick={onCancel}>Close</button></div>{error ? <p className="product-form-error" role="alert">{error}</p> : null}<form onSubmit={submit}><label>Customer name<input className="input" value={name} onChange={event => setName(event.target.value)} required maxLength={160} /></label><label>Email <span>(optional)</span><input className="input" type="email" value={email} onChange={event => setEmail(event.target.value)} maxLength={254} /></label><label>Phone <span>(optional)</span><input className="input" value={phone} onChange={event => setPhone(event.target.value)} maxLength={32} /></label><label>Acquisition channel<select className="input" value={channel} onChange={event => setChannel(event.target.value)}>{channelOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><p className="customer-history-note">Do not enter sensitive demographics, payment details, or private social identifiers.</p><div className="customer-form-actions"><button className="button button-secondary" type="button" onClick={onCancel} disabled={submitting}>Cancel</button><button className="button" type="submit" disabled={submitting}>{submitting ? 'Saving…' : mode === 'create' ? 'Add customer' : 'Save changes'}</button></div></form></Card>
 }
 
 function CustomersState({ title, description, action, loading = false }: { title: string; description: string; action?: ReactNode; loading?: boolean }) {

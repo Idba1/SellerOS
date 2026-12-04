@@ -29,7 +29,18 @@ class StockUnitSerializer(serializers.ModelSerializer):
     variant_name = serializers.CharField(
         source="variant.name", read_only=True, allow_null=True
     )
+    product_sku = serializers.CharField(source="product.sku", read_only=True, allow_null=True)
     is_low_stock = serializers.BooleanField(read_only=True)
+    last_movement_at = serializers.SerializerMethodField()
+    last_movement_type = serializers.SerializerMethodField()
+
+    def get_last_movement_at(self, stock_unit):
+        movement = stock_unit.movements.order_by("-occurred_at", "-id").first()
+        return movement.occurred_at if movement else None
+
+    def get_last_movement_type(self, stock_unit):
+        movement = stock_unit.movements.order_by("-occurred_at", "-id").first()
+        return movement.movement_type if movement else None
 
     class Meta:
         model = StockUnit
@@ -37,11 +48,14 @@ class StockUnitSerializer(serializers.ModelSerializer):
             "id",
             "product_id",
             "product_name",
+            "product_sku",
             "variant_id",
             "variant_name",
             "quantity_on_hand",
             "low_stock_threshold",
             "is_low_stock",
+            "last_movement_at",
+            "last_movement_type",
             "updated_at",
         )
         read_only_fields = fields
@@ -53,6 +67,7 @@ class InventoryMovementSerializer(serializers.ModelSerializer):
     stock_unit_id = serializers.UUIDField(read_only=True)
     created_by_id = serializers.UUIDField(read_only=True)
     reversal_of_id = serializers.UUIDField(read_only=True, allow_null=True)
+    order_id = serializers.UUIDField(source="order_item.order_id", read_only=True, allow_null=True)
 
     class Meta:
         model = InventoryMovement
@@ -64,6 +79,7 @@ class InventoryMovementSerializer(serializers.ModelSerializer):
             "reason",
             "created_by_id",
             "reversal_of_id",
+            "order_id",
             "occurred_at",
         )
         read_only_fields = fields

@@ -75,6 +75,37 @@ class CustomerApiTests(APITestCase):
         self.assertIsNone(customer.email)
         self.assertNotIn("store", response.data)
 
+    def test_customer_search_channel_and_duplicate_warning_are_store_scoped(self):
+        Customer.objects.create(
+            store=self.graph_a.store,
+            display_name="Channel Duplicate",
+            phone="synthetic-contact-a",
+            acquisition_channel=Customer.Channel.INSTAGRAM,
+        )
+        self.authenticate(self.graph_a.owner)
+
+        response = self.client.get(f"{self.list_url}?search=alpha")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        row = response.data["results"][0]
+        self.assertEqual(row["acquisition_channel"], Customer.Channel.NOT_RECORDED)
+        self.assertTrue(row["duplicate_contact_warning"])
+        self.assertNotIn("Foreign Buyer", str(response.data))
+
+    def test_customer_write_accepts_acquisition_channel(self):
+        self.authenticate(self.graph_a.owner)
+
+        response = self.client.post(
+            self.list_url,
+            {"display_name": "Instagram Buyer", "acquisition_channel": "INSTAGRAM"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["acquisition_channel"], Customer.Channel.INSTAGRAM)
+        self.assertEqual(Customer.objects.get(pk=response.data["id"]).acquisition_channel, Customer.Channel.INSTAGRAM)
+
     def test_active_staff_updates_same_store_customer(self):
         self.authenticate(self.graph_a.staff)
 

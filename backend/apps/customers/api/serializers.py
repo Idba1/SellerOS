@@ -1,6 +1,7 @@
 """Customer representations with server-owned store context."""
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
+from django.db.models import Q
 
 from apps.accounts.models import Store
 from apps.customers.models import Customer
@@ -33,10 +34,25 @@ class CustomerSerializer(serializers.ModelSerializer):
             "display_name",
             "phone",
             "email",
+            "acquisition_channel",
+            "duplicate_contact_warning",
             "created_at",
             "updated_at",
         )
         read_only_fields = fields
+
+    duplicate_contact_warning = serializers.SerializerMethodField()
+
+    def get_duplicate_contact_warning(self, customer):
+        if not customer.phone and not customer.email:
+            return False
+        matches = Customer.objects.filter(store_id=customer.store_id).exclude(pk=customer.pk)
+        conditions = Q()
+        if customer.phone:
+            conditions |= Q(phone=customer.phone)
+        if customer.email:
+            conditions |= Q(email__iexact=customer.email)
+        return matches.filter(conditions).exists()
 
 
 class CustomerWriteSerializer(StrictCustomerPayloadSerializer):
@@ -48,10 +64,11 @@ class CustomerWriteSerializer(StrictCustomerPayloadSerializer):
     email = serializers.EmailField(
         max_length=254, required=False, allow_blank=True, allow_null=True
     )
+    acquisition_channel = serializers.ChoiceField(choices=Customer.Channel.choices, required=False)
 
     class Meta:
         model = Customer
-        fields = ("display_name", "phone", "email")
+        fields = ("display_name", "phone", "email", "acquisition_channel")
 
     def validate_display_name(self, value):
         value = value.strip()

@@ -1,4 +1,5 @@
 """Store-scoped customer list, detail, create, and update endpoints."""
+from django.db.models import Q
 from django.db.models.functions import Lower
 from rest_framework import status
 from rest_framework.generics import get_object_or_404
@@ -19,7 +20,7 @@ from .serializers import (
 )
 
 
-PAGINATION_QUERY_PARAMETERS = {"page", "page_size"}
+PAGINATION_QUERY_PARAMETERS = {"page", "page_size", "search"}
 
 
 class CustomerListView(APIView):
@@ -28,6 +29,12 @@ class CustomerListView(APIView):
     def get(self, request):
         validate_query_parameters(request.query_params, PAGINATION_QUERY_PARAMETERS)
         customers = scope_to_authorized_store(Customer.objects.all(), request.user)
+        search = request.query_params.get("search")
+        if search is not None:
+            search = search.strip()
+            if not search:
+                raise ValidationError({"search": ["Use a non-blank search term."]})
+            customers = customers.filter(Q(display_name__icontains=search) | Q(phone__icontains=search) | Q(email__icontains=search))
         customers = customers.order_by(Lower("display_name").asc(), "id")
 
         paginator = StandardPagination()

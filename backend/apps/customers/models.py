@@ -17,6 +17,15 @@ class Customer(UUIDTimeStampedModel):
     display_name = models.CharField(max_length=160)
     phone = models.CharField(max_length=32, null=True, blank=True, default=None)
     email = models.EmailField(max_length=254, null=True, blank=True, default=None)
+    acquisition_channel = models.CharField(max_length=32, blank=True, default="NOT_RECORDED")
+
+    class Channel(models.TextChoices):
+        FACEBOOK = "FACEBOOK", "Facebook"
+        INSTAGRAM = "INSTAGRAM", "Instagram"
+        WHATSAPP = "WHATSAPP", "WhatsApp"
+        MARKETPLACE = "MARKETPLACE", "Marketplace"
+        OTHER = "OTHER", "Other"
+        NOT_RECORDED = "NOT_RECORDED", "Not recorded"
 
     def __str__(self):
         return self.display_name
@@ -30,12 +39,16 @@ class Customer(UUIDTimeStampedModel):
             self.phone = self.phone.strip() or None
         if isinstance(self.email, str):
             self.email = BaseUserManager.normalize_email(self.email.strip()) or None
+        if isinstance(self.acquisition_channel, str):
+            self.acquisition_channel = self.acquisition_channel.strip().upper() or self.Channel.NOT_RECORDED
 
     def clean(self):
         super().clean()
         self.normalize_fields()
         if not self.display_name:
             raise ValidationError({"display_name": "A customer name is required."})
+        if self.acquisition_channel not in self.Channel.values:
+            raise ValidationError({"acquisition_channel": "Choose a supported acquisition channel."})
 
     def save(self, *args, **kwargs):
         self.normalize_fields()

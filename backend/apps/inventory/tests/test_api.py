@@ -68,6 +68,21 @@ class InventoryApiTests(APITestCase):
         self.assertNotIn("store", row)
         self.assertNotIn(str(self.stock_unit_b.pk), str(response.data))
 
+    def test_list_supports_search_and_stock_state_filters(self):
+        self.stock_unit_a.product.sku = "TOTE-001"
+        self.stock_unit_a.product.save(update_fields={"sku"})
+        self.authenticate(self.graph_a.owner)
+
+        search_response = self.client.get(f"{reverse('inventory-list')}?search=TOTE-001")
+        low_response = self.client.get(f"{reverse('inventory-list')}?stock_state=low")
+        out_response = self.client.get(f"{reverse('inventory-list')}?stock_state=out")
+
+        self.assertEqual(search_response.status_code, 200)
+        self.assertEqual(search_response.data["count"], 1)
+        self.assertEqual(search_response.data["results"][0]["product_sku"], "TOTE-001")
+        self.assertEqual(low_response.data["count"], 1)
+        self.assertEqual(out_response.data["count"], 0)
+
     def test_active_staff_can_read_same_store_movement_history(self):
         self.authenticate(self.graph_a.staff)
 
