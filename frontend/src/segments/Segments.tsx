@@ -6,6 +6,7 @@ import { decodeCustomerPage, type Customer } from '../customers/api'
 import { Badge, Card } from '../ui/primitives'
 
 type Assignment = {
+  customer_id?: string
   segment: string
   rule_version: string
   as_of: string
@@ -29,9 +30,12 @@ function message(error: unknown) {
   return 'SellerOS could not calculate this customer segment. Please try again.'
 }
 
-function currentUtcInput() {
-  return new Date().toISOString().slice(0, 16)
+function currentStoreInput() {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date())
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]))
+  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`
 }
+function storeInputToUtc(value: string) { return new Date(`${value}:00+06:00`).toISOString() }
 
 export function Segments() {
   const signedIn = Boolean(getAuthSession())
@@ -40,11 +44,13 @@ export function Segments() {
   const [customerHasMore, setCustomerHasMore] = useState(false)
   const [customerId, setCustomerId] = useState('')
   const [customerSearch, setCustomerSearch] = useState('')
-  const [asOf, setAsOf] = useState(currentUtcInput)
+  const [asOf, setAsOf] = useState(currentStoreInput)
   const [assignment, setAssignment] = useState<Assignment | null>(null)
   const [loadingCustomers, setLoadingCustomers] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const calculationRequest = useRef<AbortController | null>(null)
+  const calculationVersion = useRef(0)
 
   async function loadCustomerPage(nextPage: number, append = false, search = customerSearch, signal?: AbortSignal) {
     if (!signedIn) return
@@ -56,7 +62,7 @@ export function Segments() {
       setCustomerPage(nextPage)
       setCustomerHasMore(Boolean(page?.next))
       if (!append) setCustomerId(current => current || results[0]?.id || '')
-    } catch (requestError) { setError(message(requestError)) }
+    } catch (requestError) { if (!(requestError instanceof ApiClientError && requestError.kind === 'aborted')) setError(message(requestError)) }
     finally { setLoadingCustomers(false) }
   }
 
@@ -65,11 +71,12 @@ export function Segments() {
 
   async function calculate() {
     if (!customerId || !asOf) return
+    const version = ++calculationVersion.current; calculationRequest.current?.abort(); const controller = new AbortController(); calculationRequest.current = controller
     setLoading(true); setError(null); setAssignment(null)
     try {
-      const response = await getApiClient().request(`customers/${customerId}/segment/`, { query: { as_of: `${asOf}:00Z` }, decode: decodeAssignment })
-      setAssignment(response ?? null)
-    } catch (requestError) { setError(message(requestError)) } finally { setLoading(false) }
+      const response = await getApiClient().request(`customers/${customerId}/segment/`, { query: { as_of: storeInputToUtc(asOf) }, signal: controller.signal, decode: decodeAssignment })
+      if (version === calculationVersion.current) setAssignment(response ?? null)
+    } catch (requestError) { if (!(requestError instanceof ApiClientError && requestError.kind === 'aborted')) setError(message(requestError)) } finally { if (version === calculationVersion.current) setLoading(false) }
   }
 
   return <>
@@ -78,23 +85,23 @@ export function Segments() {
       <Card className="segments-policy"><div><p className="eyebrow">EVIDENCE-BOUND ASSIGNMENT</p><h2>Use recorded delivered-order facts</h2><p>The service returns one versioned rule outcome for the chosen customer and time. It does not predict future customer value or make automated decisions.</p></div><a className="text-link" href="/customers">Review customer records <span aria-hidden="true">→</span></a></Card>
       <form className="card segments-controls" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void calculate() }}>
         <label>Search customers<input className="input" type="search" value={customerSearch} onChange={event => { setCustomerSearch(event.target.value); setCustomerId(''); setAssignment(null) }} placeholder="Name or email" aria-label="Search authorized customers" /></label>
-        <label>Customer<select className="input" value={customerId} onChange={event => { setCustomerId(event.target.value); setAssignment(null) }} disabled={loadingCustomers || customers.length === 0} required><option value="">{loadingCustomers ? 'Searching customers…' : 'Choose a customer'}</option>{customers.map(customer => <option key={customer.id} value={customer.id}>{customer.display_name}{customer.email ? ` · ${customer.email}` : ''}</option>)}</select>{customerHasMore ? <button className="table-action" type="button" onClick={() => void loadCustomerPage(customerPage + 1, true)} disabled={loadingCustomers}>{loadingCustomers ? 'Loading more…' : 'Load more authorized customers'}</button> : null}</label>
-        <label>As of (UTC)<input className="input" type="datetime-local" value={asOf} onChange={event => setAsOf(event.target.value)} required /></label>
+        <label>Customer<select className="input" value={customerId} onChange={event => { setCustomerId(event.target.value); setAssignment(null) }} disabled={loadingCustomers || customers.length === 0} required><option value="">{loadingCustomers ? 'Searching customers…' : 'Choose a customer'}</option>{customers.map(customer => <option key={customer.id} value={customer.id}>{customer.display_name}{customer.email ? ` · ${customer.email}` : ''}</option>)}</select></label>{customerHasMore ? <div className="segments-pagination"><button className="table-action" type="button" onClick={() => void loadCustomerPage(customerPage + 1, true)} disabled={loadingCustomers}>{loadingCustomers ? 'Loading more…' : 'Load more authorized customers'}</button></div> : null}
+        <label>Analysis date/time (Asia/Dhaka)<input className="input" type="datetime-local" value={asOf} onChange={event => { setAsOf(event.target.value); setAssignment(null) }} required /><small className="field-help">Converted to UTC for the authorized API request.</small></label>
         <button className="button" disabled={!customerId || !asOf || loading || loadingCustomers}>{loading ? 'Calculating…' : 'Calculate segment'}</button>
       </form>
       {error ? <State title="Unable to load segmentation" description={error} action={<button className="button" onClick={() => void calculate()}>Retry</button>} /> : null}
       {!error && !loading && !loadingCustomers && customers.length === 0 ? <State title="No customer records yet" description="Add an authorized customer record before calculating a behaviour segment." action={<a className="button" href="/customers">Open customers</a>} /> : null}
       {loading ? <State title="Calculating segment" description="Checking eligible recorded-order facts for this customer." /> : null}
       {!loading && !error && !assignment && customers.length > 0 ? <State title="Choose a customer and time" description="The result will include the segment, source values, and an explanation of the rule used." /> : null}
-      {assignment ? <AssignmentView assignment={assignment} /> : null}
+      {assignment ? <AssignmentView assignment={assignment} customer={customers.find(customer => customer.id === customerId) ?? null} /> : null}
     </>}
   </>
 }
 
-function AssignmentView({ assignment }: { assignment: Assignment }) {
+function AssignmentView({ assignment, customer }: { assignment: Assignment; customer: Customer | null }) {
   const values = assignment.values
   const lastPurchase = values.last_recorded_purchase_at ? new Intl.DateTimeFormat('en-BD', { dateStyle: 'medium', timeZone: assignment.store_timezone }).format(new Date(values.last_recorded_purchase_at)) : 'No eligible purchase'
-  return <section className="segments-result" aria-live="polite"><Card className="segments-result-head"><div><p className="eyebrow">CURRENT ASSIGNMENT</p><h2>{label(assignment.segment)}</h2><p>{assignment.explanation}</p></div><Badge tone="accent">{assignment.rule_version}</Badge></Card><div className="segments-values"><Metric label="Recorded purchases" value={String(values.recorded_purchase_count)} /><Metric label="Last eligible purchase" value={lastPurchase} /><Metric label="Recency" value={values.recency_days === null ? 'Unavailable' : `${values.recency_days} days`} /><Metric label="Trailing 365-day spend" value={money.format(Number(values.trailing_365_day_spend_bdt))} /></div><Card className="segments-evidence"><p className="eyebrow">CALCULATION CONTEXT</p><p>The assignment is calculated as of <strong>{new Intl.DateTimeFormat('en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(assignment.as_of))} UTC</strong>. Store timezone: <strong>{assignment.store_timezone}</strong>.</p><p>Only eligible purchase history in the authorized store is considered. The source values above are returned by the server with this assignment.</p></Card></section>
+  return <section className="segments-result" aria-live="polite"><Card className="segments-result-head"><div><p className="eyebrow">CURRENT ASSIGNMENT</p>{customer ? <div className="segments-customer-identity"><span className="segments-customer-avatar">{customer.display_name.trim().charAt(0).toUpperCase()}</span><div><h3>{customer.display_name}</h3><p>{customer.email || customer.phone || 'Authorized customer record'}</p></div></div> : null}<h2>{label(assignment.segment)}</h2><p>{assignment.explanation}</p><p className="segments-customer-safe">Evidence for the selected authorized customer{customer ? <> · <a className="text-link" href={`/customers/${customer.id}`}>View customer details <span aria-hidden="true">→</span></a></> : ''}</p></div><Badge tone="accent">{assignment.rule_version}</Badge></Card><div className="segments-values"><Metric label="Recorded purchases" value={String(values.recorded_purchase_count)} /><Metric label="Last eligible purchase" value={lastPurchase} /><Metric label="Recency" value={values.recency_days === null ? 'Unavailable' : `${values.recency_days} days`} /><Metric label="Trailing 365-day spend" value={money.format(Number(values.trailing_365_day_spend_bdt))} /></div><Card className="segments-evidence"><p className="eyebrow">CALCULATION CONTEXT</p><p>The assignment is calculated as of <strong>{new Intl.DateTimeFormat('en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: assignment.store_timezone }).format(new Date(assignment.as_of))} {assignment.store_timezone}</strong>. The server converted the Asia/Dhaka input to UTC for evaluation.</p><p>Only eligible purchase history in the authorized store is considered. The source values above are returned by the server with this assignment.</p></Card></section>
 }
 
 function label(value: string) { return value.split('_').map(part => part.charAt(0) + part.slice(1).toLowerCase()).join(' ') }
