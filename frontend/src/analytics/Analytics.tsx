@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiClientError } from '../api/client'
 import { getApiClient } from '../api/config'
 import { getAuthSession } from '../auth/session'
@@ -35,22 +35,30 @@ export function Analytics() {
   const [productNames, setProductNames] = useState<ReadonlyMap<string, string>>(new Map())
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const requestVersion = useRef(0)
+  const activeRequest = useRef<AbortController | null>(null)
   const invalid = Boolean(start && end && start >= end)
 
   async function load() {
     if (!signedIn || !start || !end || invalid) return
+    const version = ++requestVersion.current
+    activeRequest.current?.abort()
+    const controller = new AbortController()
+    activeRequest.current = controller
     setLoading(true); setError(null); setData(null)
     try {
       const client = getApiClient()
-      const sales = await client.request('analytics/sales-summary/', { query: { period_start: `${start}T00:00:00Z`, period_end: `${end}T00:00:00Z` }, decode })
+      const sales = await client.request('analytics/sales-summary/', { query: { period_start: `${start}T00:00:00Z`, period_end: `${end}T00:00:00Z` }, signal: controller.signal, decode })
+      if (version !== requestVersion.current) return
       setData(sales ?? null)
       if (sales) {
         try {
-          const catalogue = await client.request('products/', { query: { page: 1, page_size: 100, ordering: 'name' }, decode: decodeProductPage })
+          const catalogue = await client.request('products/', { query: { page: 1, page_size: 100, ordering: 'name' }, signal: controller.signal, decode: decodeProductPage })
+          if (version !== requestVersion.current) return
           setProductNames(new Map((catalogue?.results ?? []).map(product => [product.id, product.name])))
-        } catch { setProductNames(new Map()) }
+        } catch (catalogueError) { if (version !== requestVersion.current || (catalogueError instanceof ApiClientError && catalogueError.kind === 'aborted')) return; setProductNames(new Map()) }
       }
-    } catch (requestError) { setError(failure(requestError)) } finally { setLoading(false) }
+    } catch (requestError) { if (version !== requestVersion.current || (requestError instanceof ApiClientError && requestError.kind === 'aborted')) return; setError(failure(requestError)) } finally { if (version === requestVersion.current) setLoading(false) }
   }
 
   useEffect(() => { if (signedIn) void load() }, [signedIn]) // eslint-disable-line react-hooks/exhaustive-deps
