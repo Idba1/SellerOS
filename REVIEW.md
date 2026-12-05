@@ -80,3 +80,9 @@ No source changes or local tests were performed by the supervisor during this in
 - Implementation: `correct_synthetic_catalogue` is dry-run by default, requires exact local DB/store identity plus `--apply --confirm-local`, is idempotent, rejects unexpected provenance, and writes private ignored rollback manifests. Shared family mappings/rendering are reused by future seed image population and corrected seed categories.
 - Evidence: focused Django catalogue/media suite 9/9; pre-apply dry-run 72 category / 80 media changes; post-apply dry-run 0/0; authenticated Playwright 11-route PASS with decoded catalogue/detail media, 375/1440 checks, August metrics and no unexpected responses or console errors. Sanitized screenshots refreshed under `docs/testing/review-03-products-1440.png` and `review-03-product-detail-1440.png`.
 - Verdict: `VERIFIED_LOCAL`; imagery is intentionally synthetic representative illustration (not licensed product photography), and hosted data remains untouched.
+
+## Owner acceptance intelligence completion (2026-12-06)
+- OA-01–OA-06 implemented on the authorized non-deploying branch without reopening accepted reviews or mutating persistent Rupkotha data.
+- Product reactivation, independent seller-avatar presentation, annual/monthly dashboard view, deterministic advisor prompts, searchable segmentation, and forecast history/evaluation presentation are complete.
+- Evidence: `manage.py check` PASS; focused Django 79/79 OK; frontend typecheck/build PASS; `git diff --check` PASS. Existing accepted authenticated browser evidence remains the source for end-to-end UI/data reconciliation; no review token was available for a second browser run in this session.
+- Limitations: dashboard annual data remains bounded by the returned daily evidence; advisor remains provider-disabled and seller-review-only; forecast remains fail-closed when trusted coverage is unavailable; production ML restrictions are unchanged.

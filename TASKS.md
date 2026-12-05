@@ -37,6 +37,16 @@ Acceptance criteria:
 Verification commands and evidence:
 Suggested commit subject:
 
+## Owner acceptance intelligence completion (2026-12-06)
+Execution: `LOCAL_ONLY` on `codex/sup-01-04-local-only`; no hosted database, Render deployment, reseed or main push.
+- OA-01 `VERIFIED_LOCAL`: product detail now supports authenticated reactivation with explicit status and historical-record preservation.
+- OA-02 `VERIFIED_LOCAL`: seller avatar is shown independently in profile, account menu and settings; removal dispatches identity refresh without affecting store/platform branding.
+- OA-03 `VERIFIED_LOCAL`: dashboard defaults to 365 completed store-local days (12-month overview), groups daily evidence into daily/weekly/monthly chart modes, and preserves unknown comparison coverage wording.
+- OA-04 `VERIFIED_LOCAL`: advisor auto-loads deterministic, evidence-backed seller-review prompts with metric evidence, limitations and no autonomous actions/provider calls.
+- OA-05 `VERIFIED_LOCAL`: customer segmentation search uses debounced, cancellable server-side `customers/?search=` requests and remains store-scoped/responsive.
+- OA-06 `VERIFIED_LOCAL`: forecast supports product/SKU search, server-returned observed history, chronological evaluation evidence, cutoff context and honest unavailable states.
+- Verification: frontend typecheck/build pass; focused Django advisor/catalog/forecast suite 79/79 OK; `manage.py check` PASS; `git diff --check` PASS. Authenticated Playwright was not rerun because no review token was present in the environment; existing accepted browser evidence remains unchanged.
+
 ## Review 01 correction batch (2026-12-05)
 Status: VERIFIED_LOCAL (LOCAL_ONLY; no deployment or hosted database access)
 - R01-01 analytics period and customer-growth semantics: implemented; focused dashboard test passes.

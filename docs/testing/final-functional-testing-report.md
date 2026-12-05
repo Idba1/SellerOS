@@ -230,3 +230,8 @@ Focused Django catalogue/media tests passed 9/9. The pre-apply dry-run reported
 authenticated localhost browser run passed all 11 routes with decoded updated
 catalogue/detail media, 375/1440 checks, August KPI assertions and no
 unexpected responses or console errors. Hosted data and `main` remain untouched.
+## Owner acceptance intelligence completion (2026-12-06)
+
+OA-01 through OA-06 were implemented locally on `codex/sup-01-04-local-only` without touching hosted services or persistent Rupkotha rows. Product reactivation uses the existing authenticated status endpoint; account avatars remain independent from store/platform branding; dashboard defaults to 365 completed Asia/Dhaka days and supports daily/weekly/monthly aggregation; advisor recommendations are deterministic seller-review prompts; segmentation search is debounced and server-side; forecast responses expose observed history and chronological evaluation evidence while preserving fail-closed eligibility.
+
+Verification: `manage.py check` PASS; focused Django `apps.forecast apps.advisor apps.catalog` 79/79 OK; frontend typecheck/build PASS; `git diff --check` PASS. Authenticated browser credentials were not present for a new run, so prior accepted Playwright evidence remains referenced rather than duplicated. Production ML/provider restrictions and hosted-data boundaries remain unchanged.

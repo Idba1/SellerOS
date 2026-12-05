@@ -87,6 +87,13 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Evidence: `docs/testing/review-03-dashboard-375.png`, `review-03-dashboard-1440.png`, `review-03-analytics-1440.png`, `review-03-products-1440.png`, `review-03-product-detail-1440.png`, `review-03-order-detail-1440.png`, `review-03-settings-1440.png`.
 - Data preservation: 80 products/81 images were audited read-only; no Rupkotha rows, hosted database, migrations or seed commands were changed. Category/image corrections remain a proposed owner-approval manifest only.
 - Remaining limitation: generated catalogue illustrations are generic rather than semantic product photography, and 68/80 repeated seed category assignments are proposed for review. Forecast fail-closed and production ML restrictions remain unchanged.
+
+## Owner acceptance intelligence completion (2026-12-06)
+- Task/status: OA-01 through OA-06 implemented and locally verified on `codex/sup-01-04-local-only`; execution remains LOCAL_ONLY.
+- Changes: product reactivation; persistent independent seller avatar presentation; 365-day dashboard default with monthly aggregation; evidence-backed advisor prompts; debounced server-side segmentation search; forecast product/SKU search with observed history and evaluation evidence.
+- Tests: `manage.py check` PASS; focused Django `apps.forecast apps.advisor apps.catalog` 79/79 OK; `npm run typecheck --prefix frontend` PASS; `npm run build --prefix frontend` PASS; `git diff --check` PASS.
+- Browser: existing accepted Playwright evidence remains valid; this run did not rerun authenticated Playwright because review credentials were not present in the environment. No persistent Rupkotha rows were changed.
+- Remaining limitation: authenticated browser rerun requires the owner-controlled local review token; production ML/provider restrictions remain unchanged.
 - Next action: supervisor visual acceptance review; freeze implementation afterward.
 
 ## Final synthetic catalogue correction (2026-12-06)
