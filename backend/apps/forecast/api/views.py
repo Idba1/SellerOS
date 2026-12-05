@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 from apps.catalog.models import Product
 from apps.forecast.core import HORIZON_DAYS, forecast_product_demand
 from apps.forecast.pipeline import build_daily_product_series
+from apps.forecast.provenance import is_trusted_synthetic_product, synthetic_coverage_window
 from apps.orders.models import OrderStatusEvent, SalesOrder
 from core.api.query import validate_query_parameters
 from core.permissions import require_authorized_store, scope_to_authorized_store
@@ -48,11 +49,12 @@ def build_store_product_series(*, store, product, as_of: date):
 
     zone = ZoneInfo(store.timezone)
     created_on = product.created_at.astimezone(zone).date()
-    is_synthetic_demo = bool(
-        store.name == "Rupkotha"
-        and product.sku
-        and product.sku.startswith("RUP-SYN-")
-    )
+    is_synthetic_demo = is_trusted_synthetic_product(store=store, product=product, as_of=as_of)
+    _, trusted_end = synthetic_coverage_window()
+    if product.sku and product.sku.upper().startswith("RUP-SYN-P-") and as_of > trusted_end:
+        # A lookalike or out-of-manifest request must remain an honest
+        # unavailable state rather than claiming complete future coverage.
+        return None
     if as_of < created_on:
         if not is_synthetic_demo:
             return None

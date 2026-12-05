@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 from urllib.parse import urlparse
+from datetime import date
 
 from django.core.exceptions import ImproperlyConfigured
 from apps.ai.providers.configuration import load_llm_provider_policy
@@ -28,6 +29,31 @@ _forecast_baseline_api_flag = os.environ.get("FORECAST_BASELINE_API_ENABLED", "f
 if _forecast_baseline_api_flag not in {"true", "false"}:
     raise ImproperlyConfigured("FORECAST_BASELINE_API_ENABLED must be true or false.")
 FORECAST_BASELINE_API_ENABLED = _forecast_baseline_api_flag == "true"
+
+# The only complete-history exception is a server-configured, synthetic demo
+# manifest.  Editable store/product labels are not sufficient provenance by
+# themselves; the forecast view also checks the owner identity, SKU namespace,
+# and evidenced date window below.
+TRUSTED_SYNTHETIC_DEMO_OWNER_EMAIL = os.environ.get(
+    "SELLEROS_SYNTHETIC_DEMO_OWNER_EMAIL", "moniraislam793@gmail.com"
+).strip().lower()
+TRUSTED_SYNTHETIC_DEMO_STORE_NAME = os.environ.get(
+    "SELLEROS_SYNTHETIC_DEMO_STORE_NAME", "Rupkotha"
+).strip()
+TRUSTED_SYNTHETIC_DEMO_PRODUCT_PREFIX = os.environ.get(
+    "SELLEROS_SYNTHETIC_DEMO_PRODUCT_PREFIX", "RUP-SYN-P-"
+).strip()
+try:
+    TRUSTED_SYNTHETIC_HISTORY_START = date.fromisoformat(
+        os.environ.get("SELLEROS_SYNTHETIC_HISTORY_START", "2025-01-01")
+    )
+    TRUSTED_SYNTHETIC_HISTORY_END = date.fromisoformat(
+        os.environ.get("SELLEROS_SYNTHETIC_HISTORY_END", "2026-08-23")
+    )
+except ValueError as error:
+    raise ImproperlyConfigured("Synthetic history dates must use YYYY-MM-DD.") from error
+if TRUSTED_SYNTHETIC_HISTORY_END < TRUSTED_SYNTHETIC_HISTORY_START:
+    raise ImproperlyConfigured("Synthetic history end must not precede its start.")
 
 # Live customer scores stay disabled pending independent qualification. The
 # separate synthetic demo never reads SellerOS customer records.

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone as dt_timezone
+from datetime import date, datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch
 
 from django.test import TestCase, override_settings
@@ -61,7 +61,31 @@ class ProductForecastApiTests(TestCase):
         self.assertEqual(response.data["estimates"], [])
         self.assertEqual(response.data["observed_history"]["coverage_state"], "unknown")
 
+    def test_lookalike_synthetic_identity_and_out_of_manifest_date_remain_unavailable(self):
+        self.graph.store.name = "Rupkotha"
+        self.graph.store.save(update_fields=["name"])
+        self.product.sku = "RUP-SYN-P-LOOKALIKE"
+        self.product.save(update_fields=["sku"])
+        lookalike = self.client.get(self.path())
+        self.assertEqual(lookalike.status_code, 200)
+        self.assertEqual(lookalike.data["result_state"], "unavailable")
+        self.assertEqual(lookalike.data["observed_history"]["coverage_state"], "unknown")
+
+        with self.settings(TRUSTED_SYNTHETIC_DEMO_OWNER_EMAIL=self.graph.owner.email, TRUSTED_SYNTHETIC_HISTORY_END=self.as_of - timedelta(days=1)):
+            out_of_window = self.client.get(self.path())
+        self.assertEqual(out_of_window.status_code, 200)
+        self.assertEqual(out_of_window.data["result_state"], "unavailable")
+        self.assertEqual(out_of_window.data["observed_history"]["coverage_state"], "unknown")
+
+    @override_settings(
+        TRUSTED_SYNTHETIC_DEMO_OWNER_EMAIL="forecast-api-owner-001@example.test",
+        TRUSTED_SYNTHETIC_HISTORY_END=date(2030, 1, 1),
+    )
     def test_synthetic_history_anchors_to_delivered_evidence_when_catalogue_timestamp_is_late(self):
+        from apps.accounts.models import Account
+
+        Account.objects.filter(pk=self.graph.owner.pk).update(email="forecast-api-owner-001@example.test")
+        self.graph.owner.email = "forecast-api-owner-001@example.test"
         self.graph.store.name = "Rupkotha"
         self.graph.store.save(update_fields=["name"])
         product = Product.objects.create(
