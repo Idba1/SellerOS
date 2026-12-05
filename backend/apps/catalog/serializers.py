@@ -6,7 +6,7 @@ from rest_framework import serializers
 
 from apps.accounts.models import Store
 
-from .models import Product, ProductVariant
+from .models import Product, ProductImage, ProductVariant
 
 
 class StrictPayloadModelSerializer(serializers.ModelSerializer):
@@ -44,8 +44,24 @@ class ProductSerializer(serializers.ModelSerializer):
             "is_active",
             "created_at",
             "updated_at",
+            "images",
         )
         read_only_fields = fields
+
+    images = serializers.SerializerMethodField()
+
+    def get_images(self, product):
+        return ProductImageSerializer(product.images.all(), many=True).data
+
+
+class ProductImageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductImage
+        fields = ("id", "mime_type", "size_bytes", "width", "height", "alt_text", "is_primary", "display_order", "created_at", "updated_at")
+        read_only_fields = ("id", "mime_type", "size_bytes", "width", "height", "created_at", "updated_at")
+
+    def validate_alt_text(self, value):
+        return value.strip()
 
 
 class ProductWriteSerializer(StrictPayloadModelSerializer):

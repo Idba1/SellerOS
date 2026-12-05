@@ -2,9 +2,11 @@
 from django.db import transaction
 from django.db.models import Q
 from django.db.models.functions import Lower
+from django.http import HttpResponse
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -14,7 +16,8 @@ from core.permissions import require_authorized_store, scope_to_authorized_store
 
 from apps.inventory.models import StockUnit
 
-from ..models import Product, ProductVariant
+from ..image_uploads import normalize_product_image
+from ..models import Product, ProductImage, ProductVariant
 from ..recommendations import build_product_suggestions
 from ..serializers import (
     ProductDetailSerializer,
@@ -22,6 +25,7 @@ from ..serializers import (
     ProductVariantSerializer,
     ProductVariantWriteSerializer,
     ProductWriteSerializer,
+    ProductImageSerializer,
 )
 
 
@@ -66,7 +70,7 @@ class ProductListView(APIView):
 
     def get(self, request):
         validate_query_parameters(request.query_params, PRODUCT_LIST_QUERY_PARAMETERS)
-        products = scope_to_authorized_store(Product.objects.all(), request.user)
+        products = scope_to_authorized_store(Product.objects.prefetch_related("images"), request.user)
 
         category = request.query_params.get("category")
         if category is not None:
@@ -128,7 +132,7 @@ class ProductDetailView(APIView):
     def get(self, request, product_id):
         validate_query_parameters(request.query_params, set())
         products = scope_to_authorized_store(
-            Product.objects.prefetch_related("variants"), request.user
+            Product.objects.prefetch_related("variants", "images"), request.user
         )
         product = get_object_or_404(products, pk=product_id)
         return Response(ProductDetailSerializer(product).data)
@@ -166,3 +170,69 @@ class ProductVariantListView(APIView):
                 variant=variant,
             )
         return Response(ProductVariantSerializer(variant).data, status=201)
+
+
+class ProductImageListView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def get_product(self, request, product_id):
+        return get_object_or_404(scope_to_authorized_store(Product.objects.all(), request.user), pk=product_id)
+
+    def get(self, request, product_id):
+        validate_query_parameters(request.query_params, set())
+        return Response(ProductImageSerializer(self.get_product(request, product_id).images.all(), many=True).data)
+
+    def post(self, request, product_id):
+        product = self.get_product(request, product_id)
+        if product.images.count() >= 5:
+            raise ValidationError({"image": ["A product can have at most five images."]})
+        normalized = normalize_product_image(request.FILES.get("image"))
+        requested_primary = str(request.data.get("is_primary", "false")).lower() in {"1", "true", "yes"}
+        make_primary = requested_primary or not product.images.filter(is_primary=True).exists()
+        with transaction.atomic():
+            if make_primary:
+                product.images.filter(is_primary=True).update(is_primary=False)
+            image = ProductImage.objects.create(product=product, is_primary=make_primary, display_order=product.images.count(), alt_text=request.data.get("alt_text", ""), **normalized)
+        return Response(ProductImageSerializer(image).data, status=201)
+
+
+class ProductImageDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_image(self, request, product_id, image_id):
+        products = scope_to_authorized_store(Product.objects.all(), request.user)
+        return get_object_or_404(ProductImage.objects.filter(product_id=product_id, product__in=products), pk=image_id)
+
+    def patch(self, request, product_id, image_id):
+        image = self.get_image(request, product_id, image_id)
+        serializer = ProductImageSerializer(image, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            saved = serializer.save()
+            if saved.is_primary:
+                ProductImage.objects.filter(product=saved.product).exclude(pk=saved.pk).update(is_primary=False)
+        return Response(ProductImageSerializer(saved).data)
+
+    def delete(self, request, product_id, image_id):
+        image = self.get_image(request, product_id, image_id)
+        was_primary, product = image.is_primary, image.product
+        image.delete()
+        if was_primary:
+            replacement = product.images.order_by("display_order", "created_at").first()
+            if replacement:
+                replacement.is_primary = True
+                replacement.save(update_fields=["is_primary", "updated_at"])
+        return Response(status=204)
+
+
+class ProductImageContentView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, product_id, image_id):
+        products = scope_to_authorized_store(Product.objects.all(), request.user)
+        image = get_object_or_404(ProductImage.objects.filter(product_id=product_id, product__in=products), pk=image_id)
+        response = HttpResponse(bytes(image.image), content_type=image.mime_type)
+        response["Content-Length"] = str(image.size_bytes)
+        response["Cache-Control"] = "private, max-age=300"
+        return response

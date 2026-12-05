@@ -1,4 +1,5 @@
 import type { PaginatedResponse } from '../api/types'
+import { getApiClient } from '../api/config'
 
 export type Product = {
   id: string
@@ -14,7 +15,22 @@ export type Product = {
   is_active: boolean
   created_at: string
   updated_at: string
+  images: ProductImage[]
 }
+
+export type ProductImage = { id: string; mime_type: string; size_bytes: number; width: number; height: number; alt_text: string; is_primary: boolean; display_order: number; created_at: string; updated_at: string }
+
+export function uploadProductImage(productId: string, file: File, altText = '', isPrimary = false) {
+  const body = new FormData(); body.append('image', file); body.append('alt_text', altText); body.append('is_primary', String(isPrimary))
+  return getApiClient().request(`products/${productId}/images/`, { method: 'POST', body, decode: value => value as ProductImage })
+}
+export function updateProductImage(productId: string, imageId: string, payload: Partial<Pick<ProductImage, 'alt_text' | 'is_primary' | 'display_order'>>) {
+  return getApiClient().request(`products/${productId}/images/${imageId}/`, { method: 'PATCH', body: payload, decode: value => value as ProductImage })
+}
+export function deleteProductImage(productId: string, imageId: string) {
+  return getApiClient().request(`products/${productId}/images/${imageId}/`, { method: 'DELETE', decode: value => value as undefined })
+}
+export function productImageContentPath(productId: string, imageId: string) { return `products/${productId}/images/${imageId}/content/` }
 
 export type ProductDetail = Product & {
   variants: Array<{
@@ -58,6 +74,7 @@ function isProduct(value: unknown): value is Product {
     && 'is_active' in value && typeof value.is_active === 'boolean'
     && 'created_at' in value && typeof value.created_at === 'string'
     && 'updated_at' in value && typeof value.updated_at === 'string'
+    && 'images' in value && Array.isArray(value.images)
 }
 
 export function decodeProduct(value: unknown): Product {

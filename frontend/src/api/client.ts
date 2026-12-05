@@ -79,6 +79,22 @@ export function createApiClient(options: ClientOptions) {
       }
       try { return request.decode(payload) } catch { throw new ApiClientError('protocol', response.status, 'invalid_response', {}) }
     },
+    async requestBlob(path: string, request: Omit<RequestOptions<Blob>, 'decode'> = {}): Promise<Blob> {
+      const url = resolve(path)
+      for (const [key, value] of Object.entries(request.query ?? {})) {
+        if (value !== undefined) url.searchParams.set(key, String(value))
+      }
+      const headers = new Headers(options.authHeaders?.())
+      headers.set('Accept', 'image/*')
+      let response: Response
+      try {
+        response = await transport(url, { method: request.method ?? 'GET', headers, signal: request.signal, credentials: options.credentials ?? 'omit', redirect: 'error' })
+      } catch {
+        throw new ApiClientError(request.signal?.aborted ? 'aborted' : 'network', null, request.signal?.aborted ? 'request_aborted' : 'network_error', {})
+      }
+      if (!response.ok) throw new ApiClientError('http', response.status, 'image_unavailable', {})
+      return response.blob()
+    },
   }
 }
 

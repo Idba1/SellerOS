@@ -66,6 +66,40 @@ class Product(UUIDTimeStampedModel):
         return super().save(*args, **kwargs)
 
 
+class ProductImage(UUIDTimeStampedModel):
+    """Store-scoped product media kept in the database for portable demos."""
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
+    image = models.BinaryField(editable=False)
+    mime_type = models.CharField(max_length=32, editable=False)
+    size_bytes = models.PositiveIntegerField(editable=False)
+    width = models.PositiveIntegerField(editable=False)
+    height = models.PositiveIntegerField(editable=False)
+    content_hash = models.CharField(max_length=64, editable=False)
+    alt_text = models.CharField(max_length=160, blank=True, default="")
+    is_primary = models.BooleanField(default=False)
+    display_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ("display_order", "created_at", "id")
+        constraints = [
+            models.UniqueConstraint(fields=("product", "content_hash"), name="catalog_product_image_hash_unique"),
+            models.UniqueConstraint(fields=("product",), condition=models.Q(is_primary=True), name="catalog_product_one_primary_image"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.size_bytes != len(self.image or b""):
+            raise ValidationError({"size_bytes": "Image size metadata is invalid."})
+        if not self.image or self.width < 1 or self.height < 1:
+            raise ValidationError("A non-empty image with valid dimensions is required.")
+        self.alt_text = self.alt_text.strip()[:160]
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+
 class ProductVariant(UUIDTimeStampedModel):
     """A named option for a variant-based product; product fields remain canonical."""
 
