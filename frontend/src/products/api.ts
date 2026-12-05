@@ -27,6 +27,10 @@ export function uploadProductImage(productId: string, file: File, altText = '', 
 export function updateProductImage(productId: string, imageId: string, payload: Partial<Pick<ProductImage, 'alt_text' | 'is_primary' | 'display_order'>>) {
   return getApiClient().request(`products/${productId}/images/${imageId}/`, { method: 'PATCH', body: payload, decode: value => value as ProductImage })
 }
+export function replaceProductImage(productId: string, imageId: string, file: File, altText = '') {
+  const body = new FormData(); body.append('image', file); body.append('alt_text', altText)
+  return getApiClient().request(`products/${productId}/images/${imageId}/`, { method: 'PUT', body, decode: value => value as ProductImage })
+}
 export function deleteProductImage(productId: string, imageId: string) {
   return getApiClient().request(`products/${productId}/images/${imageId}/`, { method: 'DELETE', decode: value => value as undefined })
 }

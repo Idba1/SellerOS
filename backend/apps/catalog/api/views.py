@@ -1,12 +1,12 @@
 """Store-scoped, read-only catalogue endpoints."""
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.db.models.functions import Lower
 from django.http import HttpResponse
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -184,45 +184,99 @@ class ProductImageListView(APIView):
         return Response(ProductImageSerializer(self.get_product(request, product_id).images.all(), many=True).data)
 
     def post(self, request, product_id):
-        product = self.get_product(request, product_id)
-        if product.images.count() >= 5:
-            raise ValidationError({"image": ["A product can have at most five images."]})
         normalized = normalize_product_image(request.FILES.get("image"))
         requested_primary = str(request.data.get("is_primary", "false")).lower() in {"1", "true", "yes"}
-        make_primary = requested_primary or not product.images.filter(is_primary=True).exists()
         with transaction.atomic():
-            if make_primary:
-                product.images.filter(is_primary=True).update(is_primary=False)
-            image = ProductImage.objects.create(product=product, is_primary=make_primary, display_order=product.images.count(), alt_text=request.data.get("alt_text", ""), **normalized)
+            product = get_object_or_404(
+                scope_to_authorized_store(Product.objects.all(), request.user).select_for_update(),
+                pk=product_id,
+            )
+            images = product.images.select_for_update()
+            if images.count() >= 5:
+                raise ValidationError({"image": ["A product can have at most five images."]})
+            duplicate = images.filter(content_hash=normalized["content_hash"]).first()
+            if duplicate is not None:
+                if requested_primary and not duplicate.is_primary:
+                    images.filter(is_primary=True).update(is_primary=False)
+                    duplicate.is_primary = True
+                    duplicate.save(update_fields=["is_primary", "updated_at"])
+                return Response(ProductImageSerializer(duplicate).data, status=200)
+            make_primary = requested_primary or not images.filter(is_primary=True).exists()
+            try:
+                if make_primary:
+                    images.filter(is_primary=True).update(is_primary=False)
+                image = ProductImage.objects.create(product=product, is_primary=make_primary, display_order=images.count(), alt_text=request.data.get("alt_text", ""), **normalized)
+            except IntegrityError as error:
+                raise ValidationError({"image": ["This image is already in the product gallery."]}) from error
         return Response(ProductImageSerializer(image).data, status=201)
 
 
 class ProductImageDetailView(APIView):
     permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_image(self, request, product_id, image_id):
         products = scope_to_authorized_store(Product.objects.all(), request.user)
         return get_object_or_404(ProductImage.objects.filter(product_id=product_id, product__in=products), pk=image_id)
 
     def patch(self, request, product_id, image_id):
-        image = self.get_image(request, product_id, image_id)
-        serializer = ProductImageSerializer(image, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
         with transaction.atomic():
-            saved = serializer.save()
-            if saved.is_primary:
-                ProductImage.objects.filter(product=saved.product).exclude(pk=saved.pk).update(is_primary=False)
+            product = get_object_or_404(
+                scope_to_authorized_store(Product.objects.all(), request.user).select_for_update(),
+                pk=product_id,
+            )
+            image = get_object_or_404(ProductImage.objects.select_for_update(), product=product, pk=image_id)
+            serializer = ProductImageSerializer(image, data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            requested_primary = serializer.validated_data.get("is_primary", image.is_primary)
+            if image.is_primary and requested_primary is False:
+                raise ValidationError({"is_primary": ["Select another gallery image as primary before demoting this image."]})
+            if requested_primary:
+                ProductImage.objects.filter(product=product, is_primary=True).exclude(pk=image.pk).update(is_primary=False)
+            try:
+                saved = serializer.save()
+            except IntegrityError as error:
+                raise ValidationError({"image": ["This image is already in the product gallery."]}) from error
         return Response(ProductImageSerializer(saved).data)
 
+    def put(self, request, product_id, image_id):
+        """Atomically replace image bytes while preserving the gallery slot."""
+        normalized = normalize_product_image(request.FILES.get("image"))
+        with transaction.atomic():
+            product = get_object_or_404(
+                scope_to_authorized_store(Product.objects.all(), request.user).select_for_update(),
+                pk=product_id,
+            )
+            image = get_object_or_404(ProductImage.objects.select_for_update(), product=product, pk=image_id)
+            if ProductImage.objects.filter(product=product, content_hash=normalized["content_hash"]).exclude(pk=image.pk).exists():
+                raise ValidationError({"image": ["This image is already in the product gallery."]})
+            image.image = normalized["image"]
+            image.mime_type = normalized["mime_type"]
+            image.size_bytes = normalized["size_bytes"]
+            image.width = normalized["width"]
+            image.height = normalized["height"]
+            image.content_hash = normalized["content_hash"]
+            if "alt_text" in request.data:
+                image.alt_text = str(request.data.get("alt_text", "")).strip()[:160]
+            image.save()
+        return Response(ProductImageSerializer(image).data)
+
     def delete(self, request, product_id, image_id):
-        image = self.get_image(request, product_id, image_id)
-        was_primary, product = image.is_primary, image.product
-        image.delete()
-        if was_primary:
-            replacement = product.images.order_by("display_order", "created_at").first()
-            if replacement:
-                replacement.is_primary = True
-                replacement.save(update_fields=["is_primary", "updated_at"])
+        with transaction.atomic():
+            product = get_object_or_404(
+                scope_to_authorized_store(Product.objects.all(), request.user).select_for_update(),
+                pk=product_id,
+            )
+            image = get_object_or_404(ProductImage.objects.select_for_update(), product=product, pk=image_id)
+            was_primary = image.is_primary
+            replacement = None
+            if was_primary:
+                replacement = product.images.exclude(pk=image.pk).order_by("display_order", "created_at").first()
+            image.delete()
+            if was_primary and replacement:
+                # Delete the old primary before promoting its replacement so
+                # the immediate uniqueness constraint is never violated.
+                ProductImage.objects.filter(pk=replacement.pk).update(is_primary=True)
         return Response(status=204)
 
 
