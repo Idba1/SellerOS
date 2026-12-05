@@ -45,3 +45,14 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Fixes/retest: corrected immediate primary-image uniqueness ordering on delete, primary demotion guard, multipart PUT parser support and frontend dashboard type contract; focused suite rerun 15/15.
 - Remaining blocker: authenticated browser evidence for numeric dashboard/UI and media persistence still requires owner-controlled local sign-in; no password was exposed or reset.
 - Commit/push/deploy: commits `22263ed`, `945da77`, `d5323bf`, `4ddbc6b`, `cb77af4`; working tree clean. No remote push was performed because LOCAL_ONLY policy requires an explicitly confirmed non-deploying authorized ref; no Render deploy or hosted DB modification occurred.
+
+## Supervisor Review 01 final verification and handoff (2026-12-05)
+- Task/status: SUP-04 / R01-11–R01-12 `VERIFIED_LOCAL`; all applicable R01 findings accepted locally. No Render deployment or hosted database access.
+- Branch/starting SHA: `codex/sup-01-04-local-only`, `8d99e10` before the final handoff changes.
+- Changes: pinned dev-only Playwright 1.57.0; current signed-out and authenticated smoke scripts; binary image renderer negotiation fix and explicit Accept-header regression; desktop/mobile synthetic dashboard screenshots; evidence updates.
+- Tests: catalog/analytics/forecast focused suite 15/15 after fix; authenticated Playwright route sweep PASS (11 routes, 375/1440 widths, zero console errors/unexpected responses); dashboard smoke PASS; forecast smoke PASS; fresh ORM/service/API/UI August reconciliation all differences zero; `manage.py check` PASS; `migrate --plan` reports no operations; frontend typecheck/build PASS; API-client tests 7/7 PASS; `git diff --check` PASS.
+- Browser evidence: `frontend/tests/review-authenticated.cjs`; `docs/testing/review-01-dashboard-375.png`; `docs/testing/review-01-dashboard-1440.png`. Temporary local token was deleted after use.
+- Data preservation: local `selleros_dev` Rupkotha records were read-only during reconciliation and browser verification; no reseed, migration, persistent mutation, hosted write or Render access.
+- Failure and fix: authenticated browser initially exposed HTTP 406 for private image content under `Accept: image/*`; `ProductImageContentView` now provides an image renderer and the explicit regression passes.
+- Remaining limitations: persistent branding/gallery mutations were not run against Rupkotha rows; isolated Django tests cover those writes. RETURNED/REFUNDED reversal accounting and live ML release restrictions remain unchanged.
+- Push/deploy: authorized non-main branch push is pending final verification of repository/provider trigger safety; no main push and no deployment hook invoked.

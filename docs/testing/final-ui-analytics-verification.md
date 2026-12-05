@@ -38,7 +38,7 @@ All 80 products had at least one image at inspection time. The extra image row i
 - `git diff --check` — passed (only normal Git LF/CRLF advisory warnings were emitted).
 - Local reachability: `http://127.0.0.1:5173/` returned HTTP 200; `http://127.0.0.1:8000/health/` returned HTTP 200.
 
-Browser automation was not rerun because the repository does not include an installed Playwright runtime. This is an environment limitation, not a suppressed test. Manual browser review should use the running local links and an authenticated account.
+The initial Review-01 baseline did not include Playwright. The final handoff added the pinned development-only `playwright@1.57.0` package and ran the reproducible authenticated localhost smoke against the existing Vite proxy; no production runtime dependency was added.
 
 ## Reconciliation status
 
@@ -56,7 +56,7 @@ The one-day API check (2026-08-15 to 2026-08-16) returned 4 delivery events, 12 
 
 Dashboard and analytics filter requests now cancel superseded requests and ignore stale completions, so a slower earlier range cannot overwrite a newer selected range.
 
-The local browser review verified the SellerOS shell, protected direct detail routes, navigation labels and guest authorization states. The dashboard was visually inspected at the available localhost viewport; the existing responsive CSS covers the 900px and 640px breakpoints. A fully authenticated browser data screenshot could not be captured without exposing or resetting the private local demo password, so the numeric API/UI comparison above is the authoritative evidence for this pass.
+The final authenticated browser review verified the SellerOS shell, protected direct detail routes, navigation labels, product image retrieval, reporting filters and responsive layout at 375px and 1440px. Screenshots use synthetic aggregate data only: [desktop](review-01-dashboard-1440.png) and [mobile](review-01-dashboard-375.png). The temporary review token was removed immediately after the run; no credential is stored in the repository.
 
 ## Release boundary
 
@@ -74,10 +74,30 @@ The applicable R01 findings were compared with the current implementation and co
 Focused verification executed:
 
 - `manage.py test apps.catalog.tests.test_product_image_api apps.analytics.tests.test_dashboard_api apps.forecast.tests.test_forecast_api --keepdb --noinput` — **15 tests, OK**.
-- `npm run build` — **passed** (`tsc --noEmit` and Vite production build).
-- Connected localhost browser — signed-out Dashboard, Forecast and Products routes rendered their protected states; browser error log was empty.
-- Updated `frontend/tests/dashboard-smoke.cjs` and `frontend/tests/forecast-smoke.cjs` to current selectors/contracts. Automated Playwright execution remains **BLOCKED** because `frontend/node_modules` does not contain the `playwright` module; no dependency was installed solely to hide this limitation.
+- `npm run typecheck` and `npm run build` — **passed** (`tsc --noEmit` and Vite production build).
+- `node frontend/tests/dashboard-smoke.cjs` — **passed** (signed-out, validation, configuration-error and responsive states).
+- `node frontend/tests/forecast-smoke.cjs` — **passed** (sign-in, safe unavailable state and responsive route).
+- `REVIEW_AUTH_TOKEN=<protected local token> node frontend/tests/review-authenticated.cjs` — **passed**: dashboard, analytics, products, product detail, orders, customers, inventory, expenses, settings, notifications and forecast; no page errors or unexpected HTTP responses; 375px/1440px overflow checks passed. The token was never logged and was deleted after the run.
+- The authenticated run exposed one real defect: image content requests returned 406 for browser `Accept: image/*`; `ProductImageContentView` now negotiates an image renderer and the explicit `image/webp` regression passes.
 
 The existing independent ORM/API reconciliation values in this report remain unchanged and continue to match (August 2026: 76 delivery events, 296 units, BDT 467,850.32 net sales, BDT 84,250.00 expenses, BDT 186,051.26 estimated profit; zero differences). No local database rows, hosted records, migrations, or Render settings were changed by this correction batch.
 
-Authenticated browser screenshots for numeric UI and media persistence remain owner-controlled evidence because no private local password was exposed or reset.
+The remaining limitation is that destructive branding/gallery mutations were not run against persistent Rupkotha rows; their store-isolated create/replace/primary/delete coverage remains in the isolated Django API suite. This protects the existing synthetic demonstration dataset while retaining executable mutation coverage.
+
+## Final Review-01 handoff (2026-12-05)
+
+Fresh read-only reconciliation for `selleros_dev`, store `Rupkotha`, timezone `Asia/Dhaka`, 2026-08-01 through 2026-08-31 inclusive:
+
+| Metric | Independent ORM/service | Authenticated API | Authenticated dashboard UI | Difference |
+| --- | ---: | ---: | ---: | ---: |
+| Delivery events / orders | 76 | 76 | 76 | 0 |
+| Delivered units | 296 | 296 | 296 | 0 |
+| Gross delivered sales | BDT 472,637.00 | BDT 472,637.00 | — | 0 |
+| Discounts | BDT 4,786.68 | BDT 4,786.68 | — | 0 |
+| Net delivered sales before reversals | BDT 467,850.32 | BDT 467,850.32 | BDT 467,850.32 | 0 |
+| Product cost | BDT 190,329.06 | BDT 190,329.06 | — | 0 |
+| Seller delivery cost | BDT 7,220.00 | BDT 7,220.00 | — | 0 |
+| Recorded operating expenses | BDT 84,250.00 | BDT 84,250.00 | — | 0 |
+| Estimated operational profit | BDT 186,051.26 | BDT 186,051.26 | BDT 186,051.26 | 0 |
+
+The dashboard response contained 31 daily buckets whose net-revenue sum matched BDT 467,850.32. Low-stock watch rendered 54 units with 160 configured thresholds. No database rows were created, deleted or reseeded by this verification.

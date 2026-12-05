@@ -35,3 +35,12 @@ No source changes or local tests were performed by the supervisor during this in
 - R01-11/R01-12: current smoke selectors were updated; `npm run build` passed and focused Django suite passed 15/15. Playwright execution is blocked because the repository has no installed `playwright` module; localhost signed-out routes were manually checked with empty browser error logs.
 - Data preservation: no local database writes, migrations, reseeds, Render deployment or hosted database access.
 - Verdict: NOT_REVIEWED pending owner-controlled authenticated browser evidence for numeric UI and media persistence.
+
+## Supervisor Review 01 final verification response (2026-12-05)
+- Scope: final local-only handoff after the R01 correction commits; no duplicate implementation audit was performed.
+- R01-11: accepted locally. `playwright@1.57.0` is pinned as a development-only dependency. Signed-out dashboard/forecast smoke and authenticated localhost route sweep pass. The authenticated run covers dashboard, analytics, products, routed product detail, orders, customers, inventory, expenses, settings, notifications and forecast, with zero console errors/unexpected responses and no horizontal overflow at 375px/1440px.
+- R01-12: accepted locally. Fresh ORM/service/API/UI reconciliation for 2026-08-01..2026-08-31 reports 76 delivery events, 296 units, BDT 467,850.32 net sales, BDT 84,250.00 expenses and BDT 186,051.26 estimated operational profit; all reported differences are zero. The 31 dashboard revenue buckets sum to the same net sales value.
+- Defect resolved during handoff: browser image requests with `Accept: image/*` returned 406; `ProductImageContentView` now negotiates the binary response and its regression test passes.
+- Evidence: `docs/testing/final-ui-analytics-verification.md`, `docs/testing/final-functional-testing-report.md`, `frontend/tests/review-authenticated.cjs`, and the two synthetic dashboard screenshots under `docs/testing/`.
+- Data and deployment safety: the temporary local review token was deleted; Rupkotha rows were not mutated; no hosted database, Render service, production configuration, or main branch was touched. Persistent branding/gallery mutations remain covered by isolated store-scoped tests rather than risking the demo records.
+- Verdict: `VERIFIED_LOCAL / HANDOFF_READY`; remaining production restrictions are unchanged. Non-main push remains contingent only on confirming that `codex/sup-01-04-local-only` is not a deployment-triggering ref.

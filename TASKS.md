@@ -38,7 +38,7 @@ Verification commands and evidence:
 Suggested commit subject:
 
 ## Review 01 correction batch (2026-12-05)
-Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated owner browser evidence still required)
+Status: VERIFIED_LOCAL (LOCAL_ONLY; no deployment or hosted database access)
 - R01-01 analytics period and customer-growth semantics: implemented; focused dashboard test passes.
 - R01-02 dashboard zero-stock precedence: implemented; focused dashboard test passes.
 - R01-03 product media gallery invariants: implemented; 5-image, duplicate, primary-switch, demotion, replacement and delete tests pass.
@@ -49,5 +49,7 @@ Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated owner browser evidence
 - R01-08 list/detail navigation: implemented; catalogue list now uses routed detail links.
 - R01-09 honest dashboard empty-history disclosure: implemented; zero-event warning and coverage wording added.
 - R01-10 forecast cutoff wording: implemented; Asia/Dhaka completed-date picker and disclosure added.
-- R01-11 stale smoke selectors: corrected for current dashboard/forecast UI; browser execution remains blocked by missing local Playwright package.
-- R01-12 repository tests/docs: implemented; focused Django tests 15/15 and frontend build pass.
+- R01-11 stale smoke selectors: corrected for current dashboard/forecast UI; pinned Playwright 1.57.0 smoke and authenticated route sweep pass.
+- R01-12 repository tests/docs: implemented; focused Django tests 15/15, image Accept-header regression, browser smoke, typecheck/build and reconciliation pass.
+- Final evidence: `frontend/tests/review-authenticated.cjs`, `docs/testing/review-01-dashboard-375.png`, `docs/testing/review-01-dashboard-1440.png`, and `docs/testing/final-ui-analytics-verification.md`.
+- Remaining boundary: persistent Rupkotha branding/gallery mutation was not used in the browser; store-isolated mutation coverage remains in the isolated Django suite to protect the demonstration dataset.

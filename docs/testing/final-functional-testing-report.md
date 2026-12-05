@@ -159,3 +159,9 @@ PASS.
 ```
 
 The runtime suite used a fresh isolated PostgreSQL test schema and ran serially to avoid concurrent test-database races. The dedicated ML smoke test was run separately in `backend\\.venv-ml`, where pandas and the pinned research dependencies are available. No pandas package was added to the Django runtime environment, and the earlier mixed-suite error is resolved by the documented test separation.
+
+## Supervisor Review 01 final handoff (2026-12-05)
+
+The remaining local verification gate was completed without reseeding or changing Rupkotha. A pinned development-only Playwright runtime (`1.57.0`) was added and the authenticated browser smoke passed on the existing localhost Vite/Django services. It covered `/`, `/analytics`, `/products`, a routed product detail with private image retrieval, `/orders`, `/customers`, `/inventory`, `/expenses`, `/settings`, `/notifications`, and `/forecast`; no page errors or unexpected HTTP responses were observed, and page-level overflow checks passed at 375px and 1440px. Evidence screenshots are `docs/testing/review-01-dashboard-375.png` and `docs/testing/review-01-dashboard-1440.png`.
+
+Fresh August reconciliation matched independent ORM/service, authenticated API, and rendered dashboard values: 76 delivery events, 296 units, gross BDT 472,637.00, discounts BDT 4,786.68, net BDT 467,850.32, product cost BDT 190,329.06, seller delivery cost BDT 7,220.00, expenses BDT 84,250.00, and estimated operational profit BDT 186,051.26; every reported difference was zero. The browser run exposed and fixed a 406 image-content negotiation defect; an explicit image Accept-header regression now passes. The temporary local review token was deleted after verification. No hosted database, Render service, production configuration, or main branch was modified.
