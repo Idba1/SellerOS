@@ -109,11 +109,15 @@ def serialize_product_forecast(*, product, as_of: date, series):
         },
     }
     if series is None:
+        reason = "outside_verified_history_window" if (
+            (product.sku or "").upper().startswith("RUP-SYN-P-")
+            and not settings.TRUSTED_SYNTHETIC_HISTORY_START <= as_of <= settings.TRUSTED_SYNTHETIC_HISTORY_END
+        ) else "history_before_product_record"
         return {
             **base,
             "result_state": "unavailable",
             "source": None,
-            "eligibility": {"eligible": False, "reasons": ["history_before_product_record"]},
+            "eligibility": {"eligible": False, "reasons": [reason]},
             "estimates": [],
             "warnings": ["history_coverage_unknown", "no_calibrated_prediction_interval"],
         }
@@ -155,6 +159,9 @@ def serialize_product_forecast(*, product, as_of: date, series):
             "candidate_mae": result.evaluation.candidate_mae,
             "baseline_rmse": result.evaluation.baseline_rmse,
             "candidate_rmse": result.evaluation.candidate_rmse,
+            "selected_method": result.method,
+            "selected_mae": result.evaluation.candidate_mae if result.method == "seasonal_naive_7_day" else result.evaluation.baseline_mae,
+            "selected_rmse": result.evaluation.candidate_rmse if result.method == "seasonal_naive_7_day" else result.evaluation.baseline_rmse,
         },
     }
 

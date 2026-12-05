@@ -10,7 +10,7 @@ export type ForecastResponse = {
   interval: null
   model: { policy_version: string; artifact_id: null; model_version: null; provenance: string; ml_artifact_state: string }
   warnings: string[]
-  evaluation?: { fold_count: number; baseline_mae: number | null; candidate_mae: number | null; baseline_rmse: number | null; candidate_rmse: number | null } | null
+  evaluation?: { fold_count: number; baseline_mae: number | null; candidate_mae: number | null; baseline_rmse: number | null; candidate_rmse: number | null; selected_method?: string | null; selected_mae?: number | null; selected_rmse?: number | null } | null
 }
 
 export function decodeForecast(value: unknown): ForecastResponse {
