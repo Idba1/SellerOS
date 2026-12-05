@@ -3,6 +3,7 @@ import { ApiClientError } from '../api/client'
 import { getApiClient } from '../api/config'
 import { getAuthSession } from '../auth/session'
 import { decodeProductPage } from '../products/api'
+import { decodeDashboard, TrendChart, type DashboardData } from '../dashboard/Dashboard'
 import { Badge, Card } from '../ui/primitives'
 
 type Sales = {
@@ -19,6 +20,7 @@ function localBoundary(date: string) {
   return `${date}T00:00:00${offset}`
 }
 function reportDate(offsetDays: number) { const today = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date()) + 'T00:00:00Z'); today.setUTCDate(today.getUTCDate() - offsetDays); return today.toISOString().slice(0, 10) }
+function shiftDate(value: string, days: number) { const date = new Date(`${value}T00:00:00Z`); date.setUTCDate(date.getUTCDate() + days); return date.toISOString().slice(0, 10) }
 
 function decode(value: unknown): Sales {
   if (value === null || typeof value !== 'object' || !('period' in value) || !('totals' in value) || !('products' in value) || !Array.isArray(value.products)) throw new Error('Invalid analytics response.')
@@ -40,6 +42,7 @@ export function Analytics() {
   const [end, setEnd] = useState(() => reportDate(0))
   const [data, setData] = useState<Sales | null>(null)
   const [productNames, setProductNames] = useState<ReadonlyMap<string, string>>(new Map())
+  const [trend, setTrend] = useState<DashboardData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const requestVersion = useRef(0)
@@ -58,7 +61,13 @@ export function Analytics() {
       const sales = await client.request('analytics/sales-summary/', { query: { period_start: localBoundary(start), period_end: localBoundary(end) }, signal: controller.signal, decode })
       if (version !== requestVersion.current) return
       setData(sales ?? null)
+      setTrend(null)
       if (sales) {
+        try {
+          const dashboard = await client.request('analytics/dashboard/', { query: { start_date: start, end_date: shiftDate(end, -1) }, signal: controller.signal, decode: decodeDashboard })
+          if (version !== requestVersion.current) return
+          setTrend(dashboard ?? null)
+        } catch (trendError) { if (version !== requestVersion.current || (trendError instanceof ApiClientError && trendError.kind === 'aborted')) return }
         try {
           const catalogue = await client.request('products/', { query: { page: 1, page_size: 100, ordering: 'name' }, signal: controller.signal, decode: decodeProductPage })
           if (version !== requestVersion.current) return
@@ -78,19 +87,23 @@ export function Analytics() {
       {loading ? <State title="Loading analytics" description="Retrieving authorized deterministic sales records." loading /> : null}
       {error ? <State title="Unable to load analytics" description={error} action={<button className="button" onClick={() => void load()}>Retry</button>} /> : null}
       {!loading && !error && !data ? <State title="Select an analytics period" description="Choose explicit store-local dates; the end date is exclusive and must be after the start." /> : null}
-      {data ? <Data data={data} productNames={productNames} /> : null}
+      {data ? <Data data={data} productNames={productNames} trend={trend} /> : null}
     </>}
   </>
 }
 
-function Data({ data, productNames }: { data: Sales; productNames: ReadonlyMap<string, string> }) {
+function Data({ data, productNames, trend }: { data: Sales; productNames: ReadonlyMap<string, string>; trend: DashboardData | null }) {
   const totals = data.totals
   const maxGross = Math.max(...data.products.map(row => Number(row.delivered_gross_sales)), 0)
+  const rankedProducts = [...data.products].sort((left, right) => Number(right.delivered_gross_sales) - Number(left.delivered_gross_sales))
   return <>
     <div className="analytics-period"><span>{data.period.start}</span><span>to (exclusive)</span><span>{data.period.end_exclusive}</span><Badge>{data.period.store_timezone}</Badge></div>
+    <nav className="analytics-report-nav" aria-label="Analytics reports"><a href="#revenue-trend">Revenue trend</a><a href="#product-ranking">Product ranking</a><a href="#product-facts">Detailed product facts</a></nav>
     {data.result_state !== 'data_present' ? <State title="No eligible delivery events" description="The selected period has no eligible delivery records. This does not prove the history is complete." /> : <>
       <section className="analytics-live-metrics">{[['Delivered gross sales', money.format(Number(totals.delivered_gross_sales)), 'Original delivery evidence'], ['Delivered net sales', money.format(Number(totals.delivered_net_sales_before_reversals)), 'Before reversal adjustments'], ['Delivered orders', String(totals.delivered_order_count), 'Eligible delivery events'], ['Delivered units', String(totals.delivered_units), 'From item snapshots']].map(([label, value, note]) => <Card className="analytics-live-metric" key={label}><p>{label}</p><strong>{value}</strong><span>{note}</span></Card>)}</section>
-      <Card className="analytics-products"><div className="section-heading"><div><p className="eyebrow">PRODUCT PERFORMANCE</p><h2>Delivered product facts</h2><p>Actual rows only; this is not a profitability ranking or recommendation.</p></div><Badge>{totals.data_completeness_status}</Badge></div><div className="table-wrap" tabIndex={0}><table><caption className="sr-only">Delivered product facts for the selected period</caption><thead><tr><th scope="col">Product</th><th scope="col">Units</th><th scope="col">Delivered gross sales</th><th scope="col"><span className="sr-only">Relative gross sales comparison</span></th></tr></thead><tbody>{data.products.map(row => { const name = productNames.get(row.product_id); const width = maxGross > 0 ? `${Number(row.delivered_gross_sales) / maxGross * 100}%` : '0%'; return <tr key={row.product_id}><th scope="row">{name ?? <><span>Product {row.product_id.slice(0, 8)}…</span><small>Catalogue name unavailable</small></>}</th><td>{row.delivered_units}</td><td>{money.format(Number(row.delivered_gross_sales))}</td><td aria-label={`${name ?? row.product_id} relative gross-sales comparison`}><span className="analytics-bar" style={{ width, background: '#536fbd', borderRadius: '99px', display: 'inline-block', height: '8px', minWidth: '0' }} aria-hidden="true" /></td></tr> })}</tbody></table></div><p className="dashboard-disclosure">Product names are matched from one bounded authorized catalogue page. No daily trend endpoint is available, so no trend is drawn.</p></Card>
+      {trend?.visuals.daily_trend?.length ? <section id="revenue-trend" className="analytics-trend"><TrendChart rows={trend.visuals.daily_trend} comparisonRows={[]} /></section> : null}
+      <Card id="product-ranking" className="analytics-ranking"><div className="section-heading"><div><p className="eyebrow">PRODUCT RANKING</p><h2>Top delivered products</h2><p>Gross-sales ranking from the selected delivery period; not a recommendation.</p></div><Badge>{rankedProducts.length} products</Badge></div><div className="analytics-ranking-bars">{rankedProducts.slice(0, 8).map(row => { const name = productNames.get(row.product_id) ?? `Product ${row.product_id.slice(0, 8)}…`; const width = maxGross > 0 ? `${Number(row.delivered_gross_sales) / maxGross * 100}%` : '0%'; return <a className="analytics-ranking-row" href={`/products/${row.product_id}`} key={row.product_id}><span>{name}</span><i><b style={{ width }} /></i><strong>{money.format(Number(row.delivered_gross_sales))}</strong></a> })}</div></Card>
+      <Card id="product-facts" className="analytics-products"><div className="section-heading"><div><p className="eyebrow">PRODUCT PERFORMANCE</p><h2>Delivered product facts</h2><p>Actual rows only; this is not a profitability ranking or recommendation.</p></div><Badge>{totals.data_completeness_status}</Badge></div><div className="table-wrap" tabIndex={0}><table><caption className="sr-only">Delivered product facts for the selected period</caption><thead><tr><th scope="col">Product</th><th scope="col">Units</th><th scope="col">Delivered gross sales</th></tr></thead><tbody>{data.products.map(row => { const name = productNames.get(row.product_id); return <tr key={row.product_id}><th scope="row">{name ?? <><span>Product {row.product_id.slice(0, 8)}…</span><small>Catalogue name unavailable</small></>}</th><td>{row.delivered_units}</td><td>{money.format(Number(row.delivered_gross_sales))}</td></tr> })}</tbody></table></div><p className="dashboard-disclosure">Product names are matched from one bounded authorized catalogue page. Trend and ranking data use the same selected period and store-local semantics.</p></Card>
     </>}
     <Card className="analytics-boundary"><p className="eyebrow">CALCULATION BOUNDARY</p><p>Return adjustment status: {totals.return_adjustment_status}. Daily trends, profit/margin, forecasts, AI recommendations, and customer segments are not included in this endpoint.</p></Card>
   </>
