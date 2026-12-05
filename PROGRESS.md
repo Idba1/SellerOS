@@ -30,8 +30,8 @@
 - Data reconciliation / preservation: verified local database `selleros_dev`, store `Rupkotha`, `Asia/Dhaka`. Latest 60-day period matched 0 events / 0 units / BDT 0.00 with coverage unknown. 2026-08-01..2026-08-31 matched 76 delivery events, 296 units, BDT 467,850.32 net sales, BDT 84,250.00 expenses and BDT 186,051.26 estimated profit across independent ORM, services, authenticated API and dashboard response. No database rows were mutated.
 - Failures, fixes and retests: identified stale filter response race in dashboard/analytics; added AbortController and request-version guards; frontend build and analytics/profit tests passed after the fix.
 - Remaining blocker / next exact action: owner must complete one authenticated browser review (or provide a controlled local sign-in takeover) for numeric UI screenshot and upload/media persistence evidence. Do not expose the password in chat or source.
-- Code commit SHA / push ref: pending local-only commit on a verified non-deploy branch; no main push.
+- Code commit SHA / push ref: `e3d9e0d` (SUP-01), `43df6b5` (SUP-03), `3ba94ac` (SUP-04 evidence); local branch `codex/sup-01-04-local-only`. No main push.
 - Deploy trigger status / hosted modifications: no Render deploy, hosted migration or hosted database write. `render.yaml` remains unchanged.
-- Review status: pending supervisor review.
+- Review status: pending supervisor review; push remains blocked until the owner verifies that this non-main ref is excluded from provider auto-deploy.
 
 Record exact evidence, not just a completion percentage. Do not store credentials or private customer information. Do not amend commits just to make the progress file self-reference its own final SHA; record implementation SHA or use the next checkpoint.
