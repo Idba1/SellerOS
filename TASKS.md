@@ -65,3 +65,12 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; authorized branch only)
 - Verification boundary: no hosted database, Render deployment, migrations, reseed, or `main` push.
 - Evidence: focused Django suite 18/18; frontend typecheck/build pass; Playwright authenticated PASS with no 4xx/5xx or console errors, 375/1440 screenshots, decoded product media, August dashboard/analytics reconciliation, chart keyboard/touch interaction, isolated temp-store media/branding mutations, cross-store rejection, and cleanup.
 - All R02 findings are verified locally. No persistent Rupkotha rows, hosted database, Render service, or main branch were changed.
+
+## Supervisor Review 03 targeted acceptance closure (2026-12-06)
+Status: VERIFIED_LOCAL (LOCAL_ONLY; pushed only to `codex/sup-01-04-local-only`)
+- R03-01: Playwright waits for the selected August 2026 API response, completed KPI values, store identity and chart points before capture. It verifies the latest-60-day `coverage_unknown` empty state and captures completed desktop/mobile dashboard, Analytics, catalogue, product detail, order detail and settings evidence with redacted account fields.
+- R03-02: Forecast eligibility is bound to a protected store UUID, exact SKU-to-product UUID manifest, exact 2,000 generated order references and all 600 expected store-local delivery dates. Modified/lookalike products and partial windows fail closed to an unavailable forecast.
+- R03-03: The browser regression treats only the fixture cross-store 404 as expected, requires isolated fixtures, verifies distinct replacement bytes through authenticated content retrieval, and drives product/branding upload, replacement and removal through UI controls. Temporary fixtures are deleted in the same run.
+- Evidence: `docs/testing/review-03-dashboard-375.png`, `review-03-dashboard-1440.png`, `review-03-analytics-1440.png`, `review-03-products-1440.png`, `review-03-product-detail-1440.png`, `review-03-order-detail-1440.png`, `review-03-settings-1440.png`.
+- Actual browser values: August 2026 delivered net sales BDT 467,850.32; 76 delivered orders; 296 units; estimated profit BDT 186,051.26. Latest 60-day coverage remains honestly unknown.
+- No persistent Rupkotha rows, hosted database, Render deployment, migration, reseed, or `main` push was performed.

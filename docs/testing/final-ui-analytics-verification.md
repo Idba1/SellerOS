@@ -101,3 +101,9 @@ Fresh read-only reconciliation for `selleros_dev`, store `Rupkotha`, timezone `A
 | Estimated operational profit | BDT 186,051.26 | BDT 186,051.26 | BDT 186,051.26 | 0 |
 
 The dashboard response contained 31 daily buckets whose net-revenue sum matched BDT 467,850.32. Low-stock watch rendered 54 units with 160 configured thresholds. No database rows were created, deleted or reseeded by this verification.
+
+## Supervisor Review 03 browser evidence (2026-12-06)
+
+The corrected Playwright run captured completed (not loading) states after waiting for the authorized APIs and rendered content. At 1440px and 375px, the August 2026 dashboard displayed BDT 467,850.32 delivered net sales, 76 delivered orders, BDT 186,051.26 estimated profit, and 54 low-stock items; charts contained populated points and supported daily/weekly switching plus keyboard tooltips. Analytics showed the same labeled August period and completed values. Product catalogue, product detail/gallery, order detail, and settings evidence contained actual record content; account identifiers were masked.
+
+Screenshot paths: `docs/testing/review-03-dashboard-1440.png`, `docs/testing/review-03-dashboard-375.png`, `docs/testing/review-03-analytics-1440.png`, `docs/testing/review-03-products-1440.png`, `docs/testing/review-03-product-detail-1440.png`, `docs/testing/review-03-order-detail-1440.png`, `docs/testing/review-03-settings-1440.png`. The latest-60-day empty state is intentionally reported with unknown coverage rather than inferred completeness. Temporary isolated fixtures and tokens were removed; persistent Rupkotha data was read-only.

@@ -69,3 +69,12 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Browser evidence: authenticated route/detail sweep, all 4xx/5xx rejection, no console errors, decoded media, chart daily/weekly/keyboard tooltip, equal-period analytics reconciliation, isolated cross-store/media/branding mutations and cleanup, screenshots `docs/testing/review-02-dashboard-375.png` and `docs/testing/review-02-dashboard-1440.png`.
 - August reconciliation: net sales BDT 467,850.32; delivered orders 76; estimated profit BDT 186,051.26. No persistent Rupkotha rows, hosted database, Render deployment, or `main` push was changed.
 - Next action: commit verified R02 changes and push only to `origin/codex/sup-01-04-local-only`.
+
+## Supervisor Review 03 final acceptance checkpoint (2026-12-06)
+- Task/status: R03-01 through R03-03 `VERIFIED_LOCAL`; execution mode `LOCAL_ONLY`.
+- Branch/starting SHA: `codex/sup-01-04-local-only`, `49f9356e2efba7ed0c00af0badcdff8e3dd94b62`.
+- Changes: immutable synthetic forecast manifest and full seed-window verification; synchronized authenticated Playwright evidence with explicit August assertions, empty-state coverage disclosure, isolated UI media/branding mutations, detail-content checks, chart interactions and redaction.
+- Tests executed: focused Django forecast/catalog image suite `16/16 OK`; `node --check frontend/tests/review-authenticated.cjs` PASS; authenticated Playwright `PASS` (11 routes, August dashboard/Analytics, 375/1440 screenshots, isolated temporary fixtures, explicit cross-store 404, no console errors/unexpected 4xx/5xx); screenshot inspection confirmed completed dashboards/Analytics and redacted settings.
+- Reconciliation/preservation: August dashboard/API values matched existing ORM/service evidence (net BDT 467,850.32; 76 orders; 296 units; estimated profit BDT 186,051.26). Latest 60-day result remains `coverage_unknown`. Temporary fixtures were removed; Rupkotha rows were read-only.
+- Reports/evidence: `docs/testing/final-functional-testing-report.md`, `docs/testing/final-ui-analytics-verification.md`, and `docs/testing/review-03-*.png`.
+- Remaining limitation: trusted research forecasts require protected deployment-time store/product UUID configuration; absent or altered evidence fails closed. Production ML restrictions remain unchanged.
