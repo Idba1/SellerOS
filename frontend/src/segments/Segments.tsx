@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiClientError } from '../api/client'
 import { getApiClient } from '../api/config'
 import { getAuthSession } from '../auth/session'
@@ -39,17 +39,18 @@ export function Segments() {
   const [customerPage, setCustomerPage] = useState(1)
   const [customerHasMore, setCustomerHasMore] = useState(false)
   const [customerId, setCustomerId] = useState('')
+  const [customerSearch, setCustomerSearch] = useState('')
   const [asOf, setAsOf] = useState(currentUtcInput)
   const [assignment, setAssignment] = useState<Assignment | null>(null)
   const [loadingCustomers, setLoadingCustomers] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function loadCustomerPage(nextPage: number, append = false) {
+  async function loadCustomerPage(nextPage: number, append = false, search = customerSearch, signal?: AbortSignal) {
     if (!signedIn) return
     setLoadingCustomers(true); setError(null)
     try {
-      const page = await getApiClient().request('customers/', { query: { page: nextPage, page_size: 20 }, decode: decodeCustomerPage })
+      const page = await getApiClient().request('customers/', { query: { page: nextPage, page_size: 20, ...(search.trim() ? { search: search.trim() } : {}) }, signal, decode: decodeCustomerPage })
       const results = page?.results ?? []
       setCustomers(current => append ? [...current, ...results] : results)
       setCustomerPage(nextPage)
@@ -59,7 +60,8 @@ export function Segments() {
     finally { setLoadingCustomers(false) }
   }
 
-  useEffect(() => { void loadCustomerPage(1) }, [signedIn])
+  const searchRequest = useRef<AbortController | null>(null)
+  useEffect(() => { if (!signedIn) return; const handle = window.setTimeout(() => { searchRequest.current?.abort(); const controller = new AbortController(); searchRequest.current = controller; void loadCustomerPage(1, false, customerSearch, controller.signal) }, 300); return () => { window.clearTimeout(handle); searchRequest.current?.abort() } }, [signedIn, customerSearch])
 
   async function calculate() {
     if (!customerId || !asOf) return
@@ -75,7 +77,8 @@ export function Segments() {
     {!signedIn ? <State title="Sign in to review segments" description="Customer segmentation is available only to an authenticated SellerOS account." /> : <>
       <Card className="segments-policy"><div><p className="eyebrow">EVIDENCE-BOUND ASSIGNMENT</p><h2>Use recorded delivered-order facts</h2><p>The service returns one versioned rule outcome for the chosen customer and time. It does not predict future customer value or make automated decisions.</p></div><a className="text-link" href="/customers">Review customer records <span aria-hidden="true">→</span></a></Card>
       <form className="card segments-controls" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void calculate() }}>
-        <label>Customer<select className="input" value={customerId} onChange={event => setCustomerId(event.target.value)} disabled={loadingCustomers || customers.length === 0} required><option value="">{loadingCustomers ? 'Loading customers…' : 'Choose a customer'}</option>{customers.map(customer => <option key={customer.id} value={customer.id}>{customer.display_name}</option>)}</select>{customerHasMore ? <button className="table-action" type="button" onClick={() => void loadCustomerPage(customerPage + 1)} disabled={loadingCustomers}>{loadingCustomers ? 'Loading more…' : 'Load more authorized customers'}</button> : null}</label>
+        <label>Search customers<input className="input" type="search" value={customerSearch} onChange={event => { setCustomerSearch(event.target.value); setCustomerId(''); setAssignment(null) }} placeholder="Name or email" aria-label="Search authorized customers" /></label>
+        <label>Customer<select className="input" value={customerId} onChange={event => { setCustomerId(event.target.value); setAssignment(null) }} disabled={loadingCustomers || customers.length === 0} required><option value="">{loadingCustomers ? 'Searching customers…' : 'Choose a customer'}</option>{customers.map(customer => <option key={customer.id} value={customer.id}>{customer.display_name}{customer.email ? ` · ${customer.email}` : ''}</option>)}</select>{customerHasMore ? <button className="table-action" type="button" onClick={() => void loadCustomerPage(customerPage + 1, true)} disabled={loadingCustomers}>{loadingCustomers ? 'Loading more…' : 'Load more authorized customers'}</button> : null}</label>
         <label>As of (UTC)<input className="input" type="datetime-local" value={asOf} onChange={event => setAsOf(event.target.value)} required /></label>
         <button className="button" disabled={!customerId || !asOf || loading || loadingCustomers}>{loading ? 'Calculating…' : 'Calculate segment'}</button>
       </form>
