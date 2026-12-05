@@ -77,7 +77,7 @@ class AdvisorSummaryView(APIView):
                 "warnings": list(dict.fromkeys(warnings)),
                 "limitations": [
                     "No LLM or external provider generated this summary.",
-                    "This is a seller-reviewable metric description, not a recommendation, forecast, or autonomous action.",
+                    "Recommendations are deterministic seller-review prompts; no autonomous action or outreach is performed.",
                 ],
                 "recommendations": build_advisor_recommendations(context),
             }
@@ -104,6 +104,6 @@ def _unavailable_payload(start_date, end_date) -> dict:
         "warnings": ["advisor_context_unavailable"],
         "limitations": [
             "No numeric advisor claim is returned when required deterministic evidence is unavailable.",
-            "No LLM or external provider was called.",
+            "No LLM or external provider was called; no autonomous action or outreach is performed.",
         ],
     }

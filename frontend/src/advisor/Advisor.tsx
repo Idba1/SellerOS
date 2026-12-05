@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 
 import { ApiClientError } from '../api/client'
 import { getApiClient } from '../api/config'
@@ -28,6 +28,7 @@ export function Advisor() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const invalid = Boolean(startDate && endDate && startDate > endDate)
+  useEffect(() => { if (signedIn) void load() }, [signedIn])
 
   async function load() {
     if (!signedIn || !startDate || !endDate || invalid) return
@@ -59,13 +60,13 @@ export function Advisor() {
         <h1>Evidence-backed advisor</h1>
         <p className="page-description">Read concise, seller-reviewable descriptions generated only from verified store metrics.</p>
       </div>
-      <Badge tone="accent">Provider disabled</Badge>
+      <Badge tone="accent">Evidence-backed</Badge>
     </div>
     {!signedIn ? <State title="Sign in to view advisor evidence" description="Advisor summaries are available only to an authenticated SellerOS account." action={<a className="button" href="/login">Go to sign in</a>} /> : <>
       <Card className="advisor-policy">
         <p className="eyebrow">GROUNDING BOUNDARY</p>
         <h2>Deterministic, source-linked summaries</h2>
-        <p>This screen does not call an LLM. It does not forecast, recommend actions, or change data; it only renders approved templates from current authorized sales, profit, and stock evidence.</p>
+        <p>This screen does not call an LLM. It turns current authorized sales, profit, stock and data-quality evidence into seller-reviewable prompts. No automatic action or outreach is performed.</p>
       </Card>
       <form className="card advisor-controls" onSubmit={submit} noValidate>
         <label>Start date<input className="input" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required /></label>
@@ -91,7 +92,7 @@ function AdvisorResult({ summary }: { summary: AdvisorSummary }) {
       <NoticeList title="Warnings" values={summary.warnings} />
       <NoticeList title="Limitations" values={summary.limitations} />
     </Card>
-    {summary.recommendations?.length ? <section className="advisor-recommendations" aria-label="Seller-reviewable recommendations"><div className="section-heading"><div><p className="eyebrow">ACTIONABLE REVIEW</p><h2>Recommendations from verified evidence</h2></div><Badge tone="accent">No automatic actions</Badge></div><div className="advisor-recommendation-grid">{summary.recommendations.map(item => <Card className="advisor-recommendation" key={`${item.category}-${item.title}`}><div className="advisor-recommendation-top"><Badge>{item.category}</Badge><span className={`advisor-priority advisor-priority-${item.priority}`}>{item.priority}</span></div><h3>{item.title}</h3><p><strong>Finding:</strong> {item.finding}</p><p><strong>Suggested review:</strong> {item.suggested_action}</p><p className="advisor-recommendation-meta">Source: {item.evidence_source}. {item.limitation}</p><a className="text-link" href={item.href}>Review details <span aria-hidden="true">→</span></a></Card>)}</div></section> : null}
+    {summary.recommendations?.length ? <section className="advisor-recommendations" aria-label="Seller-reviewable recommendations"><div className="section-heading"><div><p className="eyebrow">ACTIONABLE REVIEW</p><h2>Recommendations from verified evidence</h2><p>Prioritized prompts are grounded in returned metrics, not predictions.</p></div><Badge tone="accent">No automatic actions</Badge></div><div className="advisor-recommendation-grid">{summary.recommendations.map(item => <Card className="advisor-recommendation" key={`${item.category}-${item.title}`}><div className="advisor-recommendation-top"><Badge>{item.category}</Badge><span className={`advisor-priority advisor-priority-${item.priority}`}>{item.priority}</span></div><h3>{item.title}</h3><p><strong>Finding:</strong> {item.finding}</p><p><strong>Suggested review:</strong> {item.suggested_action}</p><dl className="advisor-recommendation-metrics">{Object.entries(item.metrics).map(([key, value]) => <div key={key}><dt>{key.replaceAll('_', ' ')}</dt><dd>{String(value)}</dd></div>)}</dl><p className="advisor-recommendation-meta">Source: {item.evidence_source}. {item.limitation}</p><a className="text-link" href={item.href}>Review details <span aria-hidden="true">→</span></a></Card>)}</div></section> : null}
     {summary.evidence.length > 0 ? <Card className="advisor-evidence">
       <p className="eyebrow">TRACEABLE EVIDENCE</p>
       <h2>Sources used</h2>
