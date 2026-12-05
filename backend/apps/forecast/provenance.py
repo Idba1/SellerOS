@@ -16,13 +16,13 @@ def _store_has_verified_seed_window(*, store, as_of: date) -> bool:
     if str(store.pk).lower() != settings.TRUSTED_SYNTHETIC_DEMO_STORE_ID:
         return False
     manifest = getattr(settings, "TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS", {})
-    if set(manifest) != set(settings.TRUSTED_SYNTHETIC_DEMO_PRODUCT_SKUS):
+    if len(manifest) != settings.TRUSTED_SYNTHETIC_SEED_PRODUCT_COUNT:
         return False
     products = dict(
         Product.objects.filter(store=store, sku__in=manifest)
         .values_list("sku", "pk")
     )
-    if len(products) != settings.TRUSTED_SYNTHETIC_SEED_PRODUCT_COUNT:
+    if len(products) != settings.TRUSTED_SYNTHETIC_SEED_PRODUCT_COUNT or set(products) != set(manifest):
         return False
     if any(str(products.get(sku, "")).lower() != str(product_id).lower() for sku, product_id in manifest.items()):
         return False
