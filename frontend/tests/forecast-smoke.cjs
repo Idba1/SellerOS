@@ -5,6 +5,7 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const productId = '00000000-0000-4000-8000-000000000801'
 const unavailable = { product_id: productId, as_of: '2026-11-29', horizon_days: 7, result_state: 'unavailable', observed_history: { start_date: null, end_date: '2026-11-29', coverage_state: 'unknown', observed_day_count: 0 }, source: null, eligibility: { eligible: false, reasons: ['history_coverage_unknown'] }, estimates: [], interval: null, model: { policy_version: 'forecast-v1-daily', artifact_id: null, model_version: null, provenance: 'not_available', ml_artifact_state: 'unavailable_synthetic_research_only' }, warnings: ['history_coverage_unknown'] }
+const product = { id: productId, name: 'Synthetic research product', sku: 'RUP-SYN-P-0001', category: 'Research', description: '', brand: '', supplier_name: '', selling_price: '100.00', unit_cost: '50.00', has_variants: false, is_active: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', images: [] }
 ;(async () => {
   const root = path.resolve(__dirname, '..'); const port = '18779'
   const server = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', port, '--strictPort'], { cwd: root, stdio: 'pipe', windowsHide: true, env: { ...process.env, VITE_API_BASE_URL: `http://127.0.0.1:${port}/api/v1/` } })
@@ -15,9 +16,10 @@ const unavailable = { product_id: productId, as_of: '2026-11-29', horizon_days: 
     browser = await chromium.launch({ channel: 'msedge', headless: true }); const page = await browser.newPage(); const errors = []
     page.on('pageerror', error => errors.push(error.message)); page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
     await page.goto(`http://127.0.0.1:${port}/forecast`); assert.equal(await page.getByText('Sign in required').count(), 1)
+    await page.route('**/api/v1/products/**', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ count: 1, next: null, previous: null, results: [product] }) }))
     await page.route('**/api/v1/forecasts/products/**', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify(unavailable) }))
     await page.addInitScript(() => window.sessionStorage.setItem('selleros.auth.session.v1', JSON.stringify({ account: { id: '00000000-0000-4000-8000-000000000001', email: 'seller@example.test' }, token: 'test-token' })))
-    await page.goto(`http://127.0.0.1:${port}/forecast`); await page.getByLabel('Product ID').fill(productId); await page.getByRole('button', { name: 'Check forecast' }).click()
+    await page.goto(`http://127.0.0.1:${port}/forecast`); await page.getByLabel('Authorized product').selectOption(productId); await page.getByRole('button', { name: 'Check forecast' }).click()
     await page.getByRole('heading', { name: 'A numerical forecast is not available' }).waitFor(); assert.equal(await page.getByText('Synthetic-trained research models are not used for seller data.').count(), 1)
     for (const width of [375, 1280]) { await page.setViewportSize({ width, height: 800 }); await page.goto(`http://127.0.0.1:${port}/forecast`); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)) }
     assert.deepEqual(errors, []); console.log('PASS: forecast sign-in, unavailable safety state, and responsive route')

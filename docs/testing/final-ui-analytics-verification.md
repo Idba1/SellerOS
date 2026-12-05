@@ -61,3 +61,23 @@ The local browser review verified the SellerOS shell, protected direct detail ro
 ## Release boundary
 
 This is a local, non-deploy verification commit. ML research-only restrictions, authentication, store isolation, and production qualification gates remain unchanged.
+
+## Supervisor Review 01 correction evidence (2026-12-05)
+
+The applicable R01 findings were compared with the current implementation and corrected without reseeding or changing the local database:
+
+- Dashboard customer growth now distinguishes prior repeat purchasers from first-time purchasers, and zero stock is classified before low-stock/unconfigured states.
+- Product gallery writes are store-scoped and transactional: duplicate uploads are idempotent, only one primary is allowed, demotion is rejected until another image is selected, replacement uses an atomic `PUT`, and deleting the primary promotes a replacement safely.
+- Forecast synthetic research eligibility is bound to server-configured owner/store/SKU-prefix/date provenance; lookalike identities and requests outside the trusted history manifest remain unavailable.
+- Dashboard/analytics copy now states Asia/Dhaka local-period semantics and empty-history uncertainty. Forecast uses a completed Asia/Dhaka cutoff. Store/account identity changes notify the shared layout, and product catalogue rows link to routed detail pages.
+
+Focused verification executed:
+
+- `manage.py test apps.catalog.tests.test_product_image_api apps.analytics.tests.test_dashboard_api apps.forecast.tests.test_forecast_api --keepdb --noinput` — **15 tests, OK**.
+- `npm run build` — **passed** (`tsc --noEmit` and Vite production build).
+- Connected localhost browser — signed-out Dashboard, Forecast and Products routes rendered their protected states; browser error log was empty.
+- Updated `frontend/tests/dashboard-smoke.cjs` and `frontend/tests/forecast-smoke.cjs` to current selectors/contracts. Automated Playwright execution remains **BLOCKED** because `frontend/node_modules` does not contain the `playwright` module; no dependency was installed solely to hide this limitation.
+
+The existing independent ORM/API reconciliation values in this report remain unchanged and continue to match (August 2026: 76 delivery events, 296 units, BDT 467,850.32 net sales, BDT 84,250.00 expenses, BDT 186,051.26 estimated profit; zero differences). No local database rows, hosted records, migrations, or Render settings were changed by this correction batch.
+
+Authenticated browser screenshots for numeric UI and media persistence remain owner-controlled evidence because no private local password was exposed or reset.

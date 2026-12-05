@@ -38,7 +38,7 @@ const path = require('node:path')
     await page.getByLabel('To').fill('2026-01-01')
     assert.equal(await page.getByRole('alert').count(), 1)
     await page.getByLabel('To').fill('2026-01-31')
-    await page.locator('form').getByRole('button', { name: 'Load overview' }).click()
+    await page.locator('form').getByRole('button', { name: 'Refresh overview' }).click()
     assert.equal(await page.getByRole('heading', { name: 'Unable to load dashboard data' }).count(), 1)
     assert.ok((await page.getByText('frontend API URL is configured.', { exact: false }).count()) > 0)
 

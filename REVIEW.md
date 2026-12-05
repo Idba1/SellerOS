@@ -25,3 +25,13 @@ No source changes or local tests were performed by the supervisor during this in
 - R-03 / SUP-03: existing dashboard chart system and responsive CSS were inspected; stale range responses were fixed with request cancellation/version guards. Build and regression tests passed.
 - R-04: LOCAL_ONLY boundary preserved. No Render deployment, hosted migration, hosted database write, or main push was performed.
 - Supervisor verdict: NOT_REVIEWED. Owner/supervisor should review the evidence and complete the controlled authenticated-browser step before marking the batch VERIFIED.
+
+## Review 01 correction response (2026-12-05)
+- Reviewed revision: local `codex/sup-01-04-local-only` after `9990bf1`; supervisor files `REVIEW-01.md` and `TASKS-REVIEW-01.md` were preserved.
+- R01-01/R01-02: corrected delivered customer-growth classification and zero-stock precedence; `test_dashboard_api` focused coverage passes.
+- R01-03/R01-06: corrected product gallery locking, duplicate handling, primary invariants, atomic PUT replacement and primary-delete promotion; product-image tests pass.
+- R01-04: synthetic forecast eligibility now requires server-configured owner/store/SKU/date provenance; lookalike and out-of-manifest tests pass.
+- R01-05/R01-07/R01-08/R01-09/R01-10: corrected local-date disclosures, identity refresh event, routed product details, empty-history warning and forecast cutoff wording.
+- R01-11/R01-12: current smoke selectors were updated; `npm run build` passed and focused Django suite passed 15/15. Playwright execution is blocked because the repository has no installed `playwright` module; localhost signed-out routes were manually checked with empty browser error logs.
+- Data preservation: no local database writes, migrations, reseeds, Render deployment or hosted database access.
+- Verdict: NOT_REVIEWED pending owner-controlled authenticated browser evidence for numeric UI and media persistence.

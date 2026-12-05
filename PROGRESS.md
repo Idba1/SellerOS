@@ -35,3 +35,13 @@
 - Review status: pending supervisor review; push remains blocked until the owner verifies that this non-main ref is excluded from provider auto-deploy.
 
 Record exact evidence, not just a completion percentage. Do not store credentials or private customer information. Do not amend commits just to make the progress file self-reference its own final SHA; record implementation SHA or use the next checkpoint.
+
+## Review 01 correction batch checkpoint (2026-12-05)
+- Task/status: Review 01 R01-01 through R01-12 implemented locally; `IMPLEMENTED_UNVERIFIED` pending authenticated owner browser evidence.
+- Branch/starting SHA: `codex/sup-01-04-local-only`, `9990bf1`.
+- Changes: analytics semantics and empty-history disclosure; atomic product gallery API; trusted synthetic forecast provenance; local-date frontend presentation; routed product/media workflows; identity refresh; current dashboard/forecast smoke selectors; review docs.
+- Tests: focused Django command for analytics, catalog image API and forecast API — 15 tests, OK. `npm run build` — passed (`tsc --noEmit`, Vite build). Connected localhost browser checked signed-out Dashboard, Forecast and Products routes; console error log empty. `node tests/dashboard-smoke.cjs` remains blocked by missing `playwright` module and was not falsely marked passed.
+- Reconciliation/preservation: existing documented local ORM/API values retained; no migrations, reseed, database writes or hosted access. No database-derived values were fabricated.
+- Fixes/retest: corrected immediate primary-image uniqueness ordering on delete, primary demotion guard, multipart PUT parser support and frontend dashboard type contract; focused suite rerun 15/15.
+- Remaining blocker: authenticated browser evidence for numeric dashboard/UI and media persistence still requires owner-controlled local sign-in; no password was exposed or reset.
+- Commit/push/deploy: pending commit after final diff review; no remote push, Render deploy or hosted DB modification.
