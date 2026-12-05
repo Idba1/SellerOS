@@ -186,7 +186,7 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
             <span className="avatar" aria-hidden="true">{session?.account.profile_image_data_url ? <img src={session.account.profile_image_data_url} alt="" /> : avatarInitial}</span><span className="profile-copy"><strong>{profile.name}</strong><span>{profile.workspace}</span></span><svg className="profile-caret" aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m4 6 4 4 4-4" /></svg>
           </button>
           {menuOpen ? <div id="seller-account-menu" className="profile-popover" role="menu" aria-label="Seller account menu">
-            <div className="profile-menu-summary"><strong>{profile.name}</strong><span>{profile.workspace}</span></div>
+            <div className="profile-menu-summary"><span className="profile-menu-avatar">{session?.account.profile_image_data_url ? <img src={session.account.profile_image_data_url} alt="" /> : avatarInitial}</span><div><strong>{profile.name}</strong><span>{session?.account.email ?? profile.workspace}</span><small>{profile.workspace}</small></div></div>
             {session ? <>
               <a id="account-menu-settings" className="profile-menu-link" href="/settings" role="menuitem" onClick={() => setMenuOpen(false)}>Store settings</a>
               <button className="profile-sign-out" type="button" role="menuitem" onClick={() => { void signOut() }}>Sign out</button>
