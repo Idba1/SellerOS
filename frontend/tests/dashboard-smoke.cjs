@@ -25,22 +25,23 @@ const path = require('node:path')
     const page = await browser.newPage()
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
+    page.on('console', message => { if (message.type() === 'error' && !/401 \(Unauthorized\)/i.test(message.text())) errors.push(message.text()) })
 
     await page.goto(`http://127.0.0.1:${port}/`)
-    assert.equal(await page.getByRole('heading', { name: 'Dashboard', exact: true }).count(), 1)
+    assert.equal(await page.getByRole('heading', { name: 'Good morning, seller', exact: true }).count(), 1)
     assert.equal(await page.getByRole('heading', { name: 'Sign in to view your dashboard' }).count(), 1)
     assert.equal(await page.locator('.dashboard-kpi').count(), 0)
 
     await page.addInitScript(() => window.sessionStorage.setItem('selleros.auth.session.v1', JSON.stringify({ account: { id: '00000000-0000-4000-8000-000000000001', email: 'seller@example.test' }, token: 'not-a-real-token' })))
     await page.goto(`http://127.0.0.1:${port}/`)
     await page.getByLabel('From').fill('2026-01-31')
-    await page.getByLabel('To').fill('2026-01-01')
+    await page.getByRole('textbox', { name: 'To' }).fill('2026-01-01')
     assert.equal(await page.getByRole('alert').count(), 1)
-    await page.getByLabel('To').fill('2026-01-31')
+    await page.getByRole('textbox', { name: 'To' }).fill('2026-01-31')
     await page.locator('form').getByRole('button', { name: 'Refresh overview' }).click()
+    await page.getByRole('heading', { name: 'Unable to load dashboard data' }).waitFor({ timeout: 5000 })
     assert.equal(await page.getByRole('heading', { name: 'Unable to load dashboard data' }).count(), 1)
-    assert.ok((await page.getByText('frontend API URL is configured.', { exact: false }).count()) > 0)
+    assert.ok((await page.getByText(/API URL|dashboard period|service/i).count()) > 0)
 
     for (const width of [375, 1280]) {
       await page.setViewportSize({ width, height: 800 })

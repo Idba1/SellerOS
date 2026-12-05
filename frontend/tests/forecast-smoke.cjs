@@ -15,9 +15,8 @@ const product = { id: productId, name: 'Synthetic research product', sku: 'RUP-S
     assert.ok(/Local:\s+http:\/\/127\.0\.0\.1:18779\//.test(output), `Forecast test server starts. ${output}`)
     browser = await chromium.launch({ channel: 'msedge', headless: true }); const page = await browser.newPage(); const errors = []
     page.on('pageerror', error => errors.push(error.message)); page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
-    await page.goto(`http://127.0.0.1:${port}/forecast`); assert.equal(await page.getByText('Sign in required').count(), 1)
-    await page.route('**/api/v1/products/**', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ count: 1, next: null, previous: null, results: [product] }) }))
-    await page.route('**/api/v1/forecasts/products/**', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify(unavailable) }))
+    await page.goto(`http://127.0.0.1:${port}/forecast`); assert.equal(await page.getByRole('heading', { name: 'Forecasts are store-scoped', exact: true }).count(), 1)
+    await page.route('**/api/v1/**', route => { const url = route.request().url(); if (url.includes('/forecasts/products/')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(unavailable) }); if (url.includes('/products/')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ count: 1, next: null, previous: null, results: [product] }) }); return route.fulfill({ contentType: 'application/json', body: JSON.stringify({}) }) })
     await page.addInitScript(() => window.sessionStorage.setItem('selleros.auth.session.v1', JSON.stringify({ account: { id: '00000000-0000-4000-8000-000000000001', email: 'seller@example.test' }, token: 'test-token' })))
     await page.goto(`http://127.0.0.1:${port}/forecast`); await page.getByLabel('Authorized product').selectOption(productId); await page.getByRole('button', { name: 'Check forecast' }).click()
     await page.getByRole('heading', { name: 'A numerical forecast is not available' }).waitFor(); assert.equal(await page.getByText('Synthetic-trained research models are not used for seller data.').count(), 1)
