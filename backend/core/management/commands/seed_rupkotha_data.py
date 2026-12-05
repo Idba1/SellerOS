@@ -19,6 +19,7 @@ from django.db import connection, transaction
 
 from apps.accounts.models import Account, Store
 from apps.catalog.models import Product, ProductVariant
+from apps.catalog.synthetic_catalogue import category_for_product
 from apps.customers.models import Customer
 from apps.expenses.models import Expense
 from apps.inventory.models import InventoryMovement, StockUnit
@@ -173,8 +174,8 @@ class Command(BaseCommand):
                     store=store,
                     name=f"{base_name}{suffix}",
                     sku=sku,
-                    category=CATEGORIES[index % len(CATEGORIES)],
-                    description=f"Fictional {CATEGORIES[index % len(CATEGORIES)].lower()} item for the Rupkotha synthetic demo.",
+                    category=category_for_product(f"{base_name}{suffix}") or CATEGORIES[index % len(CATEGORIES)],
+                    description=f"Fictional {(category_for_product(f'{base_name}{suffix}') or CATEGORIES[index % len(CATEGORIES)]).lower()} item for the Rupkotha synthetic demo.",
                     brand="Rupkotha Studio",
                     supplier_name="Synthetic Bangladesh Supply Co.",
                     selling_price=price,

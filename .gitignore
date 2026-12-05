@@ -44,6 +44,7 @@ artifacts/
 *.joblib
 backend/ml_research/outputs/
 backend/var/ml-artifacts/
+backend/var/catalogue-correction/
 
 # Operating-system and private editor files.
 .DS_Store
