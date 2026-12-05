@@ -13,7 +13,12 @@ type Sales = {
 }
 
 const money = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 2, maximumFractionDigits: 2 })
-function reportDate(offsetDays: number) { const date = new Date(); date.setUTCDate(date.getUTCDate() - offsetDays); return date.toISOString().slice(0, 10) }
+function localBoundary(date: string) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dhaka', timeZoneName: 'longOffset' }).formatToParts(new Date(`${date}T00:00:00Z`))
+  const offset = parts.find(part => part.type === 'timeZoneName')?.value.replace('GMT', '') || '+06:00'
+  return `${date}T00:00:00${offset}`
+}
+function reportDate(offsetDays: number) { const today = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date()) + 'T00:00:00Z'); today.setUTCDate(today.getUTCDate() - offsetDays); return today.toISOString().slice(0, 10) }
 
 function decode(value: unknown): Sales {
   if (value === null || typeof value !== 'object' || !('period' in value) || !('totals' in value) || !('products' in value) || !Array.isArray(value.products)) throw new Error('Invalid analytics response.')
@@ -30,6 +35,8 @@ function failure(error: unknown) {
 export function Analytics() {
   const signedIn = Boolean(getAuthSession())
   const [start, setStart] = useState(() => reportDate(60))
+  // The API end boundary is exclusive, so today keeps the default period to
+  // the latest 60 completed store-local calendar days.
   const [end, setEnd] = useState(() => reportDate(0))
   const [data, setData] = useState<Sales | null>(null)
   const [productNames, setProductNames] = useState<ReadonlyMap<string, string>>(new Map())
@@ -48,7 +55,7 @@ export function Analytics() {
     setLoading(true); setError(null); setData(null)
     try {
       const client = getApiClient()
-      const sales = await client.request('analytics/sales-summary/', { query: { period_start: `${start}T00:00:00Z`, period_end: `${end}T00:00:00Z` }, signal: controller.signal, decode })
+      const sales = await client.request('analytics/sales-summary/', { query: { period_start: localBoundary(start), period_end: localBoundary(end) }, signal: controller.signal, decode })
       if (version !== requestVersion.current) return
       setData(sales ?? null)
       if (sales) {
@@ -64,13 +71,13 @@ export function Analytics() {
   useEffect(() => { if (signedIn) void load() }, [signedIn]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return <>
-    <div className="analytics-hero"><div><p className="eyebrow">BUSINESS ANALYTICS</p><h1>Analytics</h1><p className="page-description">Review deterministic delivered-sales facts for an explicit UTC period.</p></div><Badge tone="accent">Live analytics</Badge></div>
+    <div className="analytics-hero"><div><p className="eyebrow">BUSINESS ANALYTICS</p><h1>Analytics</h1><p className="page-description">Review deterministic delivered-sales facts for an explicit store-local period.</p></div><Badge tone="accent">Live analytics</Badge></div>
     {!signedIn ? <State title="Sign in to view analytics" description="Analytics facts are available only to an authenticated SellerOS account." /> : <>
-      <form className="card analytics-live-controls" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void load() }}><label>Period start (UTC)<input className="input" type="date" value={start} onChange={event => setStart(event.target.value)} required /></label><label>Period end (UTC, exclusive)<input className="input" type="date" value={end} onChange={event => setEnd(event.target.value)} aria-invalid={invalid || undefined} required /></label><button className="button" disabled={!start || !end || invalid || loading}>{loading ? 'Loading…' : 'Refresh analytics'}</button></form>
+      <form className="card analytics-live-controls" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void load() }}><label>Period start (store local)<input className="input" type="date" value={start} onChange={event => setStart(event.target.value)} required /></label><label>Period end (exclusive, store local)<input className="input" type="date" value={end} onChange={event => setEnd(event.target.value)} aria-invalid={invalid || undefined} required /></label><button className="button" disabled={!start || !end || invalid || loading}>{loading ? 'Loading…' : 'Refresh analytics'}</button></form>
       {invalid ? <p className="date-error" role="alert">Period end must be after period start.</p> : null}
       {loading ? <State title="Loading analytics" description="Retrieving authorized deterministic sales records." loading /> : null}
       {error ? <State title="Unable to load analytics" description={error} action={<button className="button" onClick={() => void load()}>Retry</button>} /> : null}
-      {!loading && !error && !data ? <State title="Select an analytics period" description="Choose explicit UTC start and end times to retrieve recorded sales facts." /> : null}
+      {!loading && !error && !data ? <State title="Select an analytics period" description="Choose explicit store-local dates; the end date is exclusive and must be after the start." /> : null}
       {data ? <Data data={data} productNames={productNames} /> : null}
     </>}
   </>
@@ -83,7 +90,7 @@ function Data({ data, productNames }: { data: Sales; productNames: ReadonlyMap<s
     <div className="analytics-period"><span>{data.period.start}</span><span>to (exclusive)</span><span>{data.period.end_exclusive}</span><Badge>{data.period.store_timezone}</Badge></div>
     {data.result_state !== 'data_present' ? <State title="No eligible delivery events" description="The selected period has no eligible delivery records. This does not prove the history is complete." /> : <>
       <section className="analytics-live-metrics">{[['Delivered gross sales', money.format(Number(totals.delivered_gross_sales)), 'Original delivery evidence'], ['Delivered net sales', money.format(Number(totals.delivered_net_sales_before_reversals)), 'Before reversal adjustments'], ['Delivered orders', String(totals.delivered_order_count), 'Eligible delivery events'], ['Delivered units', String(totals.delivered_units), 'From item snapshots']].map(([label, value, note]) => <Card className="analytics-live-metric" key={label}><p>{label}</p><strong>{value}</strong><span>{note}</span></Card>)}</section>
-      <Card className="analytics-products"><div className="section-heading"><div><p className="eyebrow">PRODUCT PERFORMANCE</p><h2>Delivered product facts</h2><p>Actual rows only; this is not a profitability ranking or recommendation.</p></div><Badge>{totals.data_completeness_status}</Badge></div><div className="table-wrap" tabIndex={0}><table><caption className="sr-only">Delivered product facts for the selected period</caption><thead><tr><th scope="col">Product</th><th scope="col">Units</th><th scope="col">Delivered gross sales</th><th scope="col"><span className="sr-only">Relative gross sales comparison</span></th></tr></thead><tbody>{data.products.map(row => { const name = productNames.get(row.product_id); const width = maxGross > 0 ? `${Math.max(2, Number(row.delivered_gross_sales) / maxGross * 100)}%` : '0%'; return <tr key={row.product_id}><th scope="row">{name ?? <><span>Product {row.product_id.slice(0, 8)}…</span><small>Catalogue name unavailable</small></>}</th><td>{row.delivered_units}</td><td>{money.format(Number(row.delivered_gross_sales))}</td><td aria-label={`${name ?? row.product_id} relative gross-sales comparison`}><span className="analytics-bar" style={{ width, background: '#536fbd', borderRadius: '99px', display: 'inline-block', height: '8px', minWidth: width === '0%' ? '0' : '2px' }} aria-hidden="true" /></td></tr> })}</tbody></table></div><p className="dashboard-disclosure">Product names are matched from one bounded authorized catalogue page. No daily trend endpoint is available, so no trend is drawn.</p></Card>
+      <Card className="analytics-products"><div className="section-heading"><div><p className="eyebrow">PRODUCT PERFORMANCE</p><h2>Delivered product facts</h2><p>Actual rows only; this is not a profitability ranking or recommendation.</p></div><Badge>{totals.data_completeness_status}</Badge></div><div className="table-wrap" tabIndex={0}><table><caption className="sr-only">Delivered product facts for the selected period</caption><thead><tr><th scope="col">Product</th><th scope="col">Units</th><th scope="col">Delivered gross sales</th><th scope="col"><span className="sr-only">Relative gross sales comparison</span></th></tr></thead><tbody>{data.products.map(row => { const name = productNames.get(row.product_id); const width = maxGross > 0 ? `${Number(row.delivered_gross_sales) / maxGross * 100}%` : '0%'; return <tr key={row.product_id}><th scope="row">{name ?? <><span>Product {row.product_id.slice(0, 8)}…</span><small>Catalogue name unavailable</small></>}</th><td>{row.delivered_units}</td><td>{money.format(Number(row.delivered_gross_sales))}</td><td aria-label={`${name ?? row.product_id} relative gross-sales comparison`}><span className="analytics-bar" style={{ width, background: '#536fbd', borderRadius: '99px', display: 'inline-block', height: '8px', minWidth: '0' }} aria-hidden="true" /></td></tr> })}</tbody></table></div><p className="dashboard-disclosure">Product names are matched from one bounded authorized catalogue page. No daily trend endpoint is available, so no trend is drawn.</p></Card>
     </>}
     <Card className="analytics-boundary"><p className="eyebrow">CALCULATION BOUNDARY</p><p>Return adjustment status: {totals.return_adjustment_status}. Daily trends, profit/margin, forecasts, AI recommendations, and customer segments are not included in this endpoint.</p></Card>
   </>

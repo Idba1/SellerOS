@@ -142,25 +142,34 @@ def summarize_dashboard_visuals(*, store, start_date: date, end_date: date) -> d
     ]
 
     customer_ids = {event.order.customer_id for event in delivered_events if event.order.customer_id}
-    customer_order_counts: dict[object, int] = defaultdict(int)
-    for event in delivered_events:
-        if event.order.customer_id:
-            customer_order_counts[event.order.customer_id] += 1
+    # A customer is a first-time purchaser only when no eligible delivery
+    # exists before the selected period.  Counting only in-period events
+    # incorrectly labels returning customers who happened to buy once here.
+    prior_customer_ids = set(
+        OrderStatusEvent.objects.filter(
+            order__store=store,
+            to_status=SalesOrder.Status.DELIVERED,
+            occurred_at__lt=period_start,
+            order__customer_id__in=customer_ids,
+        ).values_list("order__customer_id", flat=True)
+    )
     customer_growth = {
         "new_customers": Customer.objects.filter(
             store=store, created_at__gte=period_start, created_at__lt=period_end
         ).count(),
-        "first_time_purchasers": sum(1 for count in customer_order_counts.values() if count == 1),
-        "repeat_purchasers": sum(1 for count in customer_order_counts.values() if count > 1),
+        "first_time_purchasers": sum(1 for customer_id in customer_ids if customer_id not in prior_customer_ids),
+        "repeat_purchasers": sum(1 for customer_id in customer_ids if customer_id in prior_customer_ids),
         "purchasing_customers": len(customer_ids),
     }
 
     health = {"healthy": 0, "low_stock": 0, "out_of_stock": 0, "unconfigured": 0}
     for stock in StockUnit.objects.filter(store=store).only("quantity_on_hand", "low_stock_threshold"):
-        if stock.low_stock_threshold is None:
-            health["unconfigured"] += 1
-        elif stock.quantity_on_hand == 0:
+        # Zero stock is the operationally stronger state even when the seller
+        # has not configured a threshold; keep the categories mutually exclusive.
+        if stock.quantity_on_hand == 0:
             health["out_of_stock"] += 1
+        elif stock.low_stock_threshold is None:
+            health["unconfigured"] += 1
         elif stock.quantity_on_hand <= stock.low_stock_threshold:
             health["low_stock"] += 1
         else:

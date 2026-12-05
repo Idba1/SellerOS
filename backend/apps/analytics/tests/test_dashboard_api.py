@@ -10,6 +10,7 @@ from rest_framework.test import APITestCase
 from apps.analytics.services.products import summarize_product_performance
 from apps.analytics.services.sales import summarize_base_delivered_sales
 from apps.catalog.models import Product
+from apps.customers.models import Customer
 from apps.expenses.models import Expense
 from apps.inventory.models import StockUnit
 from apps.orders.models import OrderItem, OrderStatusEvent, SalesOrder
@@ -84,3 +85,72 @@ class DashboardSummaryApiTests(APITestCase):
         self.assertEqual(visuals["daily_trend"][11]["revenue"], "195.00")
         self.assertEqual(visuals["status_distribution"][4], {"status": "DELIVERED", "count": 1})
         self.assertEqual(visuals["top_products"][0]["delivered_units"], 2)
+
+    def test_customer_growth_distinguishes_prior_repeat_buyer_and_zero_stock_without_threshold(self):
+        returning = Customer.objects.create(store=self.graph.store, display_name="Returning buyer")
+        prior_order = SalesOrder.objects.create(
+            store=self.graph.store,
+            customer=returning,
+            status=SalesOrder.Status.DELIVERED,
+        )
+        OrderItem.objects.create(
+            order=prior_order,
+            product=self.product,
+            product_name_snapshot=self.product.name,
+            quantity=1,
+            selling_price_snapshot=Decimal("100.00"),
+        )
+        prior_event = OrderStatusEvent.objects.create(
+            order=prior_order,
+            from_status=SalesOrder.Status.SHIPPED,
+            to_status=SalesOrder.Status.DELIVERED,
+            initiated_by=self.graph.owner,
+        )
+        OrderStatusEvent.objects.filter(pk=prior_event.pk).update(
+            occurred_at=datetime(2025, 12, 31, 9, tzinfo=self.tz)
+        )
+        current_order = SalesOrder.objects.create(
+            store=self.graph.store,
+            customer=returning,
+            status=SalesOrder.Status.DELIVERED,
+        )
+        OrderItem.objects.create(
+            order=current_order,
+            product=self.product,
+            product_name_snapshot=self.product.name,
+            quantity=1,
+            selling_price_snapshot=Decimal("100.00"),
+        )
+        current_event = OrderStatusEvent.objects.create(
+            order=current_order,
+            from_status=SalesOrder.Status.SHIPPED,
+            to_status=SalesOrder.Status.DELIVERED,
+            initiated_by=self.graph.owner,
+        )
+        OrderStatusEvent.objects.filter(pk=current_event.pk).update(
+            occurred_at=datetime(2026, 1, 10, 9, tzinfo=self.tz)
+        )
+        StockUnit.objects.create(
+            store=self.graph.store,
+            product=Product.objects.create(
+                store=self.graph.store,
+                name="Unconfigured empty",
+                selling_price=Decimal("40.00"),
+            ),
+            quantity_on_hand=0,
+            low_stock_threshold=None,
+        )
+        token = Token.objects.create(user=self.graph.owner)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+        response = self.client.get(
+            f"{self.url}?{urlencode({'start_date': '2026-01-01', 'end_date': '2026-01-31'})}"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        growth = response.data["visuals"]["customer_growth"]
+        self.assertEqual(growth["first_time_purchasers"], 0)
+        self.assertEqual(growth["repeat_purchasers"], 1)
+        health = response.data["visuals"]["inventory_health"]
+        self.assertEqual(health["out_of_stock"], 1)
+        self.assertEqual(health["unconfigured"], 0)
