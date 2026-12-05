@@ -56,3 +56,16 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Failure and fix: authenticated browser initially exposed HTTP 406 for private image content under `Accept: image/*`; `ProductImageContentView` now provides an image renderer and the explicit regression passes.
 - Remaining limitations: persistent branding/gallery mutations were not run against Rupkotha rows; isolated Django tests cover those writes. RETURNED/REFUNDED reversal accounting and live ML release restrictions remain unchanged.
 - Push/deploy: repository/provider trigger review found no `.github` deployment workflow and no branch-specific Render setting in `render.yaml`; verified commits are pushed to `origin/codex/sup-01-04-local-only` at `44ed2c2`. `origin/main` remains unchanged and no deployment hook was invoked.
+
+## Supervisor Review 02 targeted closure checkpoint (2026-12-05)
+- Task/status: R02-01 through R02-06 `IN_PROGRESS`; starting SHA `3ec684cef6d77fbf70387642720fddba34092fc8`.
+- Branch: `codex/sup-01-04-local-only`; `origin/main` and hosted services remain out of scope.
+- Required work: trusted synthetic coverage evidence, stale-media invalidation, partial-save recovery, independent branding fallback, interactive dashboard comparisons, and strengthened authenticated Playwright evidence.
+- Preservation boundary: no migrations, reseeds, hosted writes, or Rupkotha mutation except isolated temporary verification records created and removed by the browser regression.
+
+### Supervisor Review 02 completion checkpoint
+- Task/status: R02-01 through R02-06 `VERIFIED_LOCAL`.
+- Focused verification: Django 18/18, frontend `npm run typecheck`, frontend `npm run build`, `node --check tests/review-authenticated.cjs`, Playwright PASS, and `git diff --check` PASS.
+- Browser evidence: authenticated route/detail sweep, all 4xx/5xx rejection, no console errors, decoded media, chart daily/weekly/keyboard tooltip, equal-period analytics reconciliation, isolated cross-store/media/branding mutations and cleanup, screenshots `docs/testing/review-02-dashboard-375.png` and `docs/testing/review-02-dashboard-1440.png`.
+- August reconciliation: net sales BDT 467,850.32; delivered orders 76; estimated profit BDT 186,051.26. No persistent Rupkotha rows, hosted database, Render deployment, or `main` push was changed.
+- Next action: commit verified R02 changes and push only to `origin/codex/sup-01-04-local-only`.

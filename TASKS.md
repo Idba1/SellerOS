@@ -53,3 +53,15 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; no deployment or hosted database access)
 - R01-12 repository tests/docs: implemented; focused Django tests 15/15, image Accept-header regression, browser smoke, typecheck/build and reconciliation pass.
 - Final evidence: `frontend/tests/review-authenticated.cjs`, `docs/testing/review-01-dashboard-375.png`, `docs/testing/review-01-dashboard-1440.png`, and `docs/testing/final-ui-analytics-verification.md`.
 - Remaining boundary: persistent Rupkotha branding/gallery mutation was not used in the browser; store-isolated mutation coverage remains in the isolated Django suite to protect the demonstration dataset.
+
+## Supervisor Review 02 targeted closure (2026-12-05)
+Status: VERIFIED_LOCAL (LOCAL_ONLY; authorized branch only)
+- R02-01 P0: bind synthetic forecast eligibility to exact server-controlled store/product identities and evidenced observation boundaries; remove personal-email defaults.
+- R02-02 P0: invalidate replaced product media safely, preserve authenticated content behavior, and close duplicate/metadata validation gaps.
+- R02-03 P0: keep product forms open after partial image failures and provide exact-gallery retry without resubmitting product data.
+- R02-04 P1: separate account initials from store identity and guard identity refresh/logout transitions.
+- R02-05 P1: finish interactive dashboard aggregation, comparison, tooltip/accessibility, and honest coverage presentation using existing aggregates.
+- R02-06 P0: strengthen the existing Playwright review script for authenticated media, analytics, detail IDs, chart controls, isolated mutations, cleanup, and cross-store rejection.
+- Verification boundary: no hosted database, Render deployment, migrations, reseed, or `main` push.
+- Evidence: focused Django suite 18/18; frontend typecheck/build pass; Playwright authenticated PASS with no 4xx/5xx or console errors, 375/1440 screenshots, decoded product media, August dashboard/analytics reconciliation, chart keyboard/touch interaction, isolated temp-store media/branding mutations, cross-store rejection, and cleanup.
+- All R02 findings are verified locally. No persistent Rupkotha rows, hosted database, Render service, or main branch were changed.
