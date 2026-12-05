@@ -97,7 +97,7 @@ class ProductForecastApiTests(TestCase):
         )
         occurred_at = datetime.combine(self.as_of - timedelta(days=10), datetime.min.time(), tzinfo=dt_timezone.utc)
         Product.objects.filter(pk=product.pk).update(created_at=occurred_at + timedelta(days=30))
-        order = SalesOrder.objects.create(store=self.graph.store, status=SalesOrder.Status.DELIVERED, delivered_at=occurred_at)
+        order = SalesOrder.objects.create(store=self.graph.store, status=SalesOrder.Status.DELIVERED, delivered_at=occurred_at, external_order_reference="RUP-SYN-ORD-0001")
         OrderItem.objects.create(
             order=order,
             product=product,
@@ -112,15 +112,19 @@ class ProductForecastApiTests(TestCase):
             initiated_by=self.graph.owner,
         )
         OrderStatusEvent.objects.filter(pk=event.pk).update(occurred_at=occurred_at)
-        latest_order = SalesOrder.objects.create(store=self.graph.store, status=SalesOrder.Status.DELIVERED, delivered_at=datetime.combine(self.as_of, datetime.min.time(), tzinfo=dt_timezone.utc))
+        latest_order = SalesOrder.objects.create(store=self.graph.store, status=SalesOrder.Status.DELIVERED, delivered_at=datetime.combine(self.as_of, datetime.min.time(), tzinfo=dt_timezone.utc), external_order_reference="RUP-SYN-ORD-0002")
         OrderItem.objects.create(order=latest_order, product=product, product_name_snapshot=product.name, quantity=1, selling_price_snapshot=10)
         latest_event = OrderStatusEvent.objects.create(order=latest_order, from_status=SalesOrder.Status.SHIPPED, to_status=SalesOrder.Status.DELIVERED, initiated_by=self.graph.owner)
         OrderStatusEvent.objects.filter(pk=latest_event.pk).update(occurred_at=datetime.combine(self.as_of, datetime.min.time(), tzinfo=dt_timezone.utc))
 
         with self.settings(
+            TRUSTED_SYNTHETIC_DEMO_OWNER_EMAIL="forecast-api-owner-001@example.test",
             TRUSTED_SYNTHETIC_DEMO_STORE_ID=str(self.graph.store.pk),
+            TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS={"RUP-SYN-P-001": str(product.pk)},
+            TRUSTED_SYNTHETIC_DEMO_PRODUCT_SKUS=frozenset({"RUP-SYN-P-001"}),
             TRUSTED_SYNTHETIC_HISTORY_START=self.as_of - timedelta(days=17),
-        ):
+            TRUSTED_SYNTHETIC_HISTORY_END=self.as_of,
+        ), patch("apps.forecast.provenance._store_has_verified_seed_window", return_value=True):
             from apps.forecast.provenance import is_trusted_synthetic_product
             self.assertTrue(is_trusted_synthetic_product(store=self.graph.store, product=product, as_of=self.as_of))
             series = build_store_product_series(store=self.graph.store, product=product, as_of=self.as_of)
@@ -136,6 +140,7 @@ class ProductForecastApiTests(TestCase):
         self.product.save(update_fields=["sku"])
         with self.settings(
             TRUSTED_SYNTHETIC_DEMO_STORE_ID=str(self.graph.store.pk),
+            TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS={"RUP-SYN-P-001": str(self.product.pk)},
             TRUSTED_SYNTHETIC_HISTORY_START=self.as_of - timedelta(days=120),
             TRUSTED_SYNTHETIC_HISTORY_END=self.as_of,
         ):
@@ -153,6 +158,18 @@ class ProductForecastApiTests(TestCase):
             response = self.client.get(self.path())
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["result_state"], "unavailable")
+
+    def test_exact_product_uuid_manifest_rejects_modified_or_lookalike_records(self):
+        self.product.sku = "RUP-SYN-P-001"
+        self.product.save(update_fields=["sku"])
+        with self.settings(
+            TRUSTED_SYNTHETIC_DEMO_STORE_ID=str(self.graph.store.pk),
+            TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS={"RUP-SYN-P-001": "00000000-0000-0000-0000-000000000001"},
+        ), patch("apps.forecast.provenance._store_has_verified_seed_window", return_value=True):
+            self.assertFalse(
+                __import__("apps.forecast.provenance", fromlist=["is_trusted_synthetic_product"])
+                .is_trusted_synthetic_product(store=self.graph.store, product=self.product, as_of=self.as_of)
+            )
 
     def test_unauthenticated_and_cross_store_product_requests_disclose_no_forecast(self):
         anonymous = APIClient().get(self.path())

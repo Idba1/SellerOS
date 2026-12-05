@@ -1,36 +1,64 @@
 """Server-controlled provenance checks for the synthetic forecast demonstration."""
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
+from apps.catalog.models import Product
 from apps.orders.models import OrderStatusEvent, SalesOrder
 
 
 def _store_has_verified_seed_window(*, store, as_of: date) -> bool:
-    """Require immutable delivered-event boundaries before trusting zero-fill."""
+    """Require the complete, server-defined seed evidence before zero-fill."""
     if not settings.TRUSTED_SYNTHETIC_DEMO_STORE_ID:
         return False
     if str(store.pk).lower() != settings.TRUSTED_SYNTHETIC_DEMO_STORE_ID:
         return False
+    manifest = getattr(settings, "TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS", {})
+    if set(manifest) != set(settings.TRUSTED_SYNTHETIC_DEMO_PRODUCT_SKUS):
+        return False
+    products = dict(
+        Product.objects.filter(store=store, sku__in=manifest)
+        .values_list("sku", "pk")
+    )
+    if len(products) != settings.TRUSTED_SYNTHETIC_SEED_PRODUCT_COUNT:
+        return False
+    if any(str(products.get(sku, "")).lower() != str(product_id).lower() for sku, product_id in manifest.items()):
+        return False
+
+    seed_prefix = "RUP-SYN-ORD-"
+    references = set(
+        SalesOrder.objects.filter(
+            store=store,
+            external_order_reference__startswith=seed_prefix,
+        ).values_list("external_order_reference", flat=True)
+    )
+    expected_references = {f"{seed_prefix}{index:04d}" for index in range(1, settings.TRUSTED_SYNTHETIC_SEED_ORDER_COUNT + 1)}
+    if references != expected_references:
+        return False
+
     events = OrderStatusEvent.objects.filter(
         order__store_id=store.pk,
+        order__external_order_reference__startswith=seed_prefix,
         to_status=SalesOrder.Status.DELIVERED,
-    )
-    first = events.order_by("occurred_at", "id").values_list("occurred_at", flat=True).first()
-    last = events.order_by("-occurred_at", "-id").values_list("occurred_at", flat=True).first()
-    if first is None or last is None:
-        return False
-    # The reviewed seed covers the complete configured period.  A small
-    # boundary tolerance accommodates the first order's delivery offset while
-    # still rejecting a newly created or partially populated demo store.
-    from zoneinfo import ZoneInfo
+    ).values_list("occurred_at", flat=True)
     zone = ZoneInfo(store.timezone)
-    first_day = first.astimezone(zone).date()
-    last_day = last.astimezone(zone).date()
-    return (
-        first_day <= settings.TRUSTED_SYNTHETIC_HISTORY_START + timedelta(days=7)
-        and last_day >= as_of
+    observed_days = {value.astimezone(zone).date() for value in events if isinstance(value, datetime)}
+    expected_start = settings.TRUSTED_SYNTHETIC_HISTORY_START + timedelta(
+        days=settings.TRUSTED_SYNTHETIC_SEED_DELIVERY_OFFSET_DAYS
+    )
+    expected_days = {
+        expected_start + timedelta(days=index)
+        for index in range(settings.TRUSTED_SYNTHETIC_SEED_HISTORY_DAYS)
+    }
+    if observed_days != expected_days:
+        return False
+    # The requested cutoff must still be inside the fully evidenced seed
+    # horizon; first/last events alone are deliberately insufficient.
+    return settings.TRUSTED_SYNTHETIC_HISTORY_START <= as_of <= (
+        expected_start + timedelta(days=settings.TRUSTED_SYNTHETIC_SEED_HISTORY_DAYS - 1)
+        - timedelta(days=settings.TRUSTED_SYNTHETIC_SEED_DELIVERY_OFFSET_DAYS)
     )
 
 
@@ -48,12 +76,16 @@ def is_trusted_synthetic_product(*, store, product, as_of: date) -> bool:
         return False
     if product.store_id != store.pk or sku not in settings.TRUSTED_SYNTHETIC_DEMO_PRODUCT_SKUS:
         return False
+    product_id = getattr(settings, "TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS", {}).get(sku)
+    if not product_id or str(product.pk).lower() != str(product_id).lower():
+        return False
     if not settings.TRUSTED_SYNTHETIC_HISTORY_START <= as_of <= settings.TRUSTED_SYNTHETIC_HISTORY_END:
         return False
     if not _store_has_verified_seed_window(store=store, as_of=as_of):
         return False
     product_has_history = OrderStatusEvent.objects.filter(
         order__store_id=store.pk,
+        order__external_order_reference__startswith="RUP-SYN-ORD-",
         order__items__product_id=product.pk,
         to_status=SalesOrder.Status.DELIVERED,
     ).exists()

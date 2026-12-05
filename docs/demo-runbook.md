@@ -70,6 +70,20 @@ The dashboard and profit values are database-derived operational estimates, not
 audited accounting results. ML research outputs remain synthetic/research-only
 and production qualification gates are unchanged.
 
+## Trusted synthetic forecast configuration
+
+The forecast complete-history exception is fail-closed. A local or future
+deployment must provide `SELLEROS_SYNTHETIC_DEMO_STORE_ID` and
+`SELLEROS_SYNTHETIC_DEMO_PRODUCT_IDS` through protected environment
+configuration. The second value is a JSON object containing all 80 exact
+`RUP-SYN-P-001` through `RUP-SYN-P-080` product UUIDs from the reviewed seed;
+SKU text alone is not trusted because sellers can edit it. The verifier also
+requires the complete 2,000 generated order-reference set and all 600 expected
+store-local delivery dates in the seeded observation window. Missing, partial,
+or modified evidence returns an honest unavailable forecast. These values must
+never be committed, exposed to the frontend, or copied to a hosted database
+without a separate deployment approval.
+
 ## Safety and cleanup
 
 Do not run `flush`, unrestricted deletes, or `seed_demo_data --reset` against

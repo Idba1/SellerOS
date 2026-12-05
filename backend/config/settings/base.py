@@ -1,5 +1,7 @@
 """Shared Django settings with validated PostgreSQL configuration."""
+import json
 import os
+from uuid import UUID
 from pathlib import Path
 from urllib.parse import urlparse
 from datetime import date
@@ -46,6 +48,32 @@ TRUSTED_SYNTHETIC_DEMO_PRODUCT_PREFIX = "RUP-SYN-P-"
 TRUSTED_SYNTHETIC_DEMO_PRODUCT_SKUS = frozenset(
     f"{TRUSTED_SYNTHETIC_DEMO_PRODUCT_PREFIX}{index:03d}" for index in range(1, 81)
 )
+
+
+def _trusted_product_ids(raw: str) -> dict[str, str]:
+    """Parse the protected SKU-to-UUID manifest; malformed entries fail closed."""
+    try:
+        payload = json.loads(raw or "{}")
+    except (TypeError, ValueError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    manifest: dict[str, str] = {}
+    for sku, value in payload.items():
+        try:
+            manifest[str(sku).strip().upper()] = str(UUID(str(value)))
+        except (TypeError, ValueError):
+            continue
+    return manifest
+
+
+TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS = _trusted_product_ids(
+    os.environ.get("SELLEROS_SYNTHETIC_DEMO_PRODUCT_IDS", "")
+)
+TRUSTED_SYNTHETIC_SEED_PRODUCT_COUNT = 80
+TRUSTED_SYNTHETIC_SEED_ORDER_COUNT = 2000
+TRUSTED_SYNTHETIC_SEED_HISTORY_DAYS = 600
+TRUSTED_SYNTHETIC_SEED_DELIVERY_OFFSET_DAYS = 4
 try:
     TRUSTED_SYNTHETIC_HISTORY_START = date.fromisoformat(
         os.environ.get("SELLEROS_SYNTHETIC_HISTORY_START", "2025-01-01")
