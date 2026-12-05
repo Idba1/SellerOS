@@ -92,6 +92,7 @@ def serialize_product_forecast(*, product, as_of: date, series):
         "end_date": as_of.isoformat(),
         "coverage_state": "unknown" if series is None or not series.coverage_complete else "complete",
         "observed_day_count": 0 if series is None else len(series.points),
+        "observations": [] if series is None else [{"date": point.period_date.isoformat(), "units": point.units} for point in series.points],
     }
     base = {
         "product_id": str(product.pk),
@@ -126,6 +127,7 @@ def serialize_product_forecast(*, product, as_of: date, series):
             "eligibility": eligibility,
             "estimates": [],
             "warnings": [*result.limitations, "no_calibrated_prediction_interval"],
+            "evaluation": None,
         }
     if not settings.FORECAST_BASELINE_API_ENABLED:
         return {
@@ -135,6 +137,7 @@ def serialize_product_forecast(*, product, as_of: date, series):
             "eligibility": eligibility,
             "estimates": [],
             "warnings": ["forecast_baseline_api_disabled", "no_calibrated_prediction_interval"],
+            "evaluation": None,
         }
     return {
         **base,
@@ -146,6 +149,13 @@ def serialize_product_forecast(*, product, as_of: date, series):
             for index, value in enumerate(result.estimates, start=1)
         ],
         "warnings": [*result.limitations, "no_calibrated_prediction_interval"],
+        "evaluation": None if result.evaluation is None else {
+            "fold_count": result.evaluation.fold_count,
+            "baseline_mae": result.evaluation.baseline_mae,
+            "candidate_mae": result.evaluation.candidate_mae,
+            "baseline_rmse": result.evaluation.baseline_rmse,
+            "candidate_rmse": result.evaluation.candidate_rmse,
+        },
     }
 
 

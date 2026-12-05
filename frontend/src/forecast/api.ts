@@ -3,13 +3,14 @@ export type ForecastResponse = {
   as_of: string
   horizon_days: number
   result_state: 'available' | 'unavailable'
-  observed_history: { start_date: string | null; end_date: string; coverage_state: 'complete' | 'unknown'; observed_day_count: number }
+  observed_history: { start_date: string | null; end_date: string; coverage_state: 'complete' | 'unknown'; observed_day_count: number; observations?: Array<{ date: string; units: number }> }
   source: { kind: 'deterministic_baseline'; method: string; research_only: boolean } | null
   eligibility: { eligible: boolean; reasons: string[] }
   estimates: Array<{ horizon_day: number; target_date: string; predicted_units: number }>
   interval: null
   model: { policy_version: string; artifact_id: null; model_version: null; provenance: string; ml_artifact_state: string }
   warnings: string[]
+  evaluation?: { fold_count: number; baseline_mae: number | null; candidate_mae: number | null; baseline_rmse: number | null; candidate_rmse: number | null } | null
 }
 
 export function decodeForecast(value: unknown): ForecastResponse {
