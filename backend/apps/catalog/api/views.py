@@ -7,6 +7,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.renderers import BaseRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -38,6 +39,17 @@ PRODUCT_LIST_QUERY_PARAMETERS = {
     "page_size",
 }
 PRODUCT_ORDERINGS = {"name", "-name", "created_at", "-created_at", "sku", "-sku"}
+
+
+class ProductImageRenderer(BaseRenderer):
+    """Allow image Accept headers while the view returns a binary HttpResponse."""
+
+    media_type = "image/*"
+    format = "image"
+    charset = None
+
+    def render(self, data, accepted_media_type=None, renderer_context=None):
+        return data
 
 
 def parse_boolean_query(value, field):
@@ -282,6 +294,7 @@ class ProductImageDetailView(APIView):
 
 class ProductImageContentView(APIView):
     permission_classes = [IsAuthenticated]
+    renderer_classes = [ProductImageRenderer]
 
     def get(self, request, product_id, image_id):
         products = scope_to_authorized_store(Product.objects.all(), request.user)

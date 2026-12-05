@@ -30,7 +30,10 @@ class ProductImageApiTests(APITestCase):
         self.assertEqual(response.status_code, 201)
         self.assertTrue(response.data["is_primary"])
         image_id = response.data["id"]
-        content = self.client.get(reverse("product-image-content", args=[self.product.id, image_id]))
+        content = self.client.get(
+            reverse("product-image-content", args=[self.product.id, image_id]),
+            HTTP_ACCEPT="image/webp,image/*;q=0.8",
+        )
         self.assertEqual(content.status_code, 200)
         self.assertEqual(content["Content-Type"], "image/webp")
         foreign = self.client.get(reverse("product-image-content", args=[self.foreign.id, image_id]))
