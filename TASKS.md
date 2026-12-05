@@ -1,0 +1,38 @@
+# SellerOS — approved-task queue template
+
+Mode: LOCAL_ONLY. Owner must approve the initial batch with the bootstrap prompt. Do not treat this draft as permission to execute until then. Priority P0 before P1. Reference GitHub main observed at 7fbab8816cef30da948bbe3c4d6c241ac6721e2f (2026-12-05); reconfirm HEAD locally. Existing implementations should be verified, not recreated.
+
+## SUP-01 — Independent analytics reconciliation (P0)
+Status: IMPLEMENTED_UNVERIFIED
+- Read only affected analytics/dashboard/profit APIs, frontend filters, chart transformations and existing report. Verify local DB identity and authorized synthetic store via local config.
+- Test actual authenticated browser and API for default latest 60 completed store-local calendar days and custom/short/zero-sales ranges. Inspect UTC API boundary conversion against Asia/Dhaka contract; UTC transport itself is not a defect. Test filter race, range validity, chart buckets and period comparisons.
+- Independently reconcile eligible delivery-event counts, delivered units, net sales before reversals, costs, expenses, estimated profit/margin and relevant product/inventory metrics against API and UI. Unknown coverage/costs or unresolved reversal policy must remain explicit. Current stock is not period stock. Preserve definitions/precision; fix only evidenced defects.
+- Acceptance: report expected/API/UI values, dates, basis, differences and statuses; tests and UI evidence. No invented time series. Commit if changed: `fix(analytics): reconcile reporting periods and business metrics`.
+
+## SUP-02 — Branding, product media and dedicated routes (P0)
+Status: IMPLEMENTED_UNVERIFIED
+- Reuse existing platform/store/account identity components, product media and routed details. Verify actual browser upload/replace/remove using isolated test tenant; store logo and account avatar cannot change SellerOS platform mark/favicon or each other. Verify unauthorized access, persistence and authenticated image requests.
+- Verify current demo catalogue image coverage (previous report: 80/80 products, 81 images), representative suitability and licensing; fix missing/broken associations only, preserve user images, no full reseed. Use authorized images only.
+- Test product/order/customer/inventory/expense detail navigation, direct URL refresh, browser back/forward and delivery timeline; preserve list filters where supported. Major details should be full routed pages, not drawers. Verify scoped retrieval. Fix actual defects only.
+- Acceptance: actual browser evidence, image count/failed loads, permission tests, data preservation. Commit as applicable: `fix(frontend): resolve media and detail navigation regressions`.
+
+## SUP-03 — Dashboard visual finishing (P1)
+Status: IMPLEMENTED_UNVERIFIED
+- Inspect real localhost screenshots at 1440 and 375/390px; use connected Figma if accessible, report if not. Prioritize large revenue trend, compact KPI row, readable financial comparisons and horizontal product rankings, meaningful tooltips and current-stock labels. Reuse chart library/components. No fabricated series, overdecorated chart or inert controls.
+- Test interactions and responsive layout, ensure verified SUP-01 numbers remain unchanged. Do not refactor unrelated modules. Commit if changed: `feat(dashboard): refine responsive business analytics visualizations`.
+
+## SUP-04 — Consolidated review handoff (P0, after SUP-01–03)
+Status: READY_FOR_REVIEW
+- Update `docs/testing/final-ui-analytics-verification.md` with current evidence, failures, defect fixes, test counts, independent reconciliation and remaining restrictions. If browser tooling unavailable, use authorized existing local capability or a minimal approved test dependency; otherwise explicitly mark blocked, not pass.
+- Run affected regression checks, verify no unintended DB changes and no deploy, commit meaningful changes and push only to verified non-deploying authorized ref. Record source and tested revision, commit/push status and next review action in PROGRESS.md. Commit if changed: `test(project): verify local UI and analytics workflows`.
+
+## Next task template
+### SUP-XX — Title (P0/P1)
+Status: PENDING
+Owner authorization: pending / approved
+Problem and evidence:
+Scope and non-goals:
+Implementation requirements:
+Acceptance criteria:
+Verification commands and evidence:
+Suggested commit subject:

@@ -42,7 +42,21 @@ Browser automation was not rerun because the repository does not include an inst
 
 ## Reconciliation status
 
-The implementation continues to use existing backend analytics and financial services as the source of truth. No independent numerical reconciliation is claimed here without a separately captured API/database/frontend comparison artifact; no values were fabricated.
+The implementation continues to use existing backend analytics and financial services as the source of truth. Independent local reconciliation was executed against database `selleros_dev`, store `Rupkotha`, timezone `Asia/Dhaka`, using the authenticated Monira Islam token without mutating records.
+
+| Period / metric | Independent ORM or database value | API / dashboard value | Difference | Status |
+| --- | ---: | ---: | ---: | --- |
+| 2026-10-07 through 2026-12-05 delivered net sales | BDT 0.00, 0 events | BDT 0.00, 0 events | BDT 0.00 | PASS; coverage remains unknown rather than inferred complete |
+| 2026-08-01 through 2026-08-31 delivered units | 296 units, 76 delivery events | 296 units, 76 delivery events | 0 | PASS |
+| 2026-08-01 through 2026-08-31 delivered net sales before reversals | BDT 467,850.32 | BDT 467,850.32 (sales and dashboard) | BDT 0.00 | PASS |
+| 2026-08-01 through 2026-08-31 recorded operating expenses | BDT 84,250.00 | BDT 84,250.00 | BDT 0.00 | PASS |
+| 2026-08-01 through 2026-08-31 estimated operational profit | Service/independent calculation BDT 186,051.26 | BDT 186,051.26 | BDT 0.00 | PASS |
+
+The one-day API check (2026-08-15 to 2026-08-16) returned 4 delivery events, 12 units and BDT 14,393.36 net sales. Reversed ranges returned HTTP 400. The latest 60-day empty result returned HTTP 200 with `no_eligible_events_coverage_unknown`, not a fabricated zero-history claim. Dashboard returned 31 daily buckets for the August period and 60 buckets for the latest-60-day period.
+
+Dashboard and analytics filter requests now cancel superseded requests and ignore stale completions, so a slower earlier range cannot overwrite a newer selected range.
+
+The local browser review verified the SellerOS shell, protected direct detail routes, navigation labels and guest authorization states. The dashboard was visually inspected at the available localhost viewport; the existing responsive CSS covers the 900px and 640px breakpoints. A fully authenticated browser data screenshot could not be captured without exposing or resetting the private local demo password, so the numeric API/UI comparison above is the authoritative evidence for this pass.
 
 ## Release boundary
 

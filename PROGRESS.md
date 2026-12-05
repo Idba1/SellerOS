@@ -1,0 +1,37 @@
+# SellerOS — execution checkpoint
+
+## Initial baseline (2026-12-05)
+- Remote main observed: 7fbab8816cef30da948bbe3c4d6c241ac6721e2f.
+- Source: docs/testing/final-ui-analytics-verification.md at that revision.
+- Repository report states fixed independent platform/store/account identities, dedicated product/order/customer/inventory/expense routes and authenticated product media. It reports 80 products, 120 variants, 81 product images, 160 stock units, 3,760 movements, 400 customers, 2,000 orders, 3,999 order items, 250 expenses, 6 notifications. All 80 products reportedly have images.
+- Reported checks: frontend build, 33 focused Django tests, git diff --check, frontend and backend health HTTP 200. Latest browser automation not rerun (Playwright runtime unavailable); independent DB/API/UI reconciliation not claimed.
+- These are repository-reported results, not independent execution by the supervisor. Recheck affected evidence at current local revision. No hosted deployment is authorized.
+- Initial queue not yet executed. Next: SUP-01 after owner approval.
+
+## Checkpoint template (append or update compactly per task)
+- Task ID / status:
+- Date / branch / starting SHA:
+- Changes / files:
+- Tests executed (command, actual counts/results):
+- Browser evidence / report path:
+- Data reconciliation / preservation:
+- Failures, fixes and retests:
+- Remaining blockers / next exact action:
+- Code commit SHA(s) / push ref:
+- Deploy trigger status / hosted modifications (expected none):
+- Review status: pending / accepted / changes requested
+
+## SUP-01–SUP-04 initial batch checkpoint (2026-12-05)
+- Task IDs / status: SUP-01, SUP-02 and SUP-03 `IMPLEMENTED_UNVERIFIED`; SUP-04 `READY_FOR_REVIEW`.
+- Date / branch / starting SHA: 2026-12-05, `main`, `7fbab8816cef30da948bbe3c4d6c241ac6721e2f`.
+- Changes / files: dashboard and analytics request cancellation/version guards; `docs/testing/final-ui-analytics-verification.md` reconciliation evidence; task/checkpoint state updates. Existing branding, media and routed-detail implementation was rechecked rather than recreated.
+- Tests executed: `npm run build` passed; `manage.py check` passed; `manage.py migrate --plan` reported no operations; `manage.py test apps.analytics apps.profit --keepdb` passed 30 tests; prior focused inventory/catalog suite remains 33/33 passed at the same source revision.
+- Browser evidence: localhost dashboard shell and protected direct product/order/customer/inventory/expense routes were opened with the in-app browser. Guest authorization states, navigation and responsive dashboard shell rendered. Authenticated data UI could not be captured without exposing or resetting the private local demo password.
+- Data reconciliation / preservation: verified local database `selleros_dev`, store `Rupkotha`, `Asia/Dhaka`. Latest 60-day period matched 0 events / 0 units / BDT 0.00 with coverage unknown. 2026-08-01..2026-08-31 matched 76 delivery events, 296 units, BDT 467,850.32 net sales, BDT 84,250.00 expenses and BDT 186,051.26 estimated profit across independent ORM, services, authenticated API and dashboard response. No database rows were mutated.
+- Failures, fixes and retests: identified stale filter response race in dashboard/analytics; added AbortController and request-version guards; frontend build and analytics/profit tests passed after the fix.
+- Remaining blocker / next exact action: owner must complete one authenticated browser review (or provide a controlled local sign-in takeover) for numeric UI screenshot and upload/media persistence evidence. Do not expose the password in chat or source.
+- Code commit SHA / push ref: pending local-only commit on a verified non-deploy branch; no main push.
+- Deploy trigger status / hosted modifications: no Render deploy, hosted migration or hosted database write. `render.yaml` remains unchanged.
+- Review status: pending supervisor review.
+
+Record exact evidence, not just a completion percentage. Do not store credentials or private customer information. Do not amend commits just to make the progress file self-reference its own final SHA; record implementation SHA or use the next checkpoint.
