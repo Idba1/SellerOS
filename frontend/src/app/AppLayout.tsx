@@ -35,7 +35,11 @@ function useProfileSummary(): ProfileSummary {
   const [, refreshIdentity] = useState(0)
 
   useEffect(() => {
-    if (!session) return
+    if (!session) {
+      setWorkspace('Sign in required')
+      setLogo(null)
+      return
+    }
 
     let active = true
     const refresh = () => {
@@ -53,7 +57,7 @@ function useProfileSummary(): ProfileSummary {
     window.addEventListener('selleros:identity-changed', onIdentityChange)
 
     return () => { active = false; window.removeEventListener('selleros:identity-changed', onIdentityChange) }
-  }, [session?.account.id])
+  }, [session?.account.id, session?.account.email, session?.account.display_name])
 
   return {
     name: session ? session.account.display_name?.trim() || accountDisplayName(session.account.email) : 'Guest seller',
@@ -72,9 +76,7 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
   const navigationButtonRef = useRef<HTMLButtonElement>(null)
   const profileButtonRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
-  const avatarInitial = (profile.workspace === 'Loading workspace…' || profile.workspace === 'Store setup required' || profile.workspace === 'Workspace unavailable'
-    ? profile.name
-    : profile.workspace).trim().charAt(0).toUpperCase() || 'S'
+  const avatarInitial = profile.name.trim().charAt(0).toUpperCase() || 'S'
 
   useEffect(() => {
     if (!menuOpen) return
