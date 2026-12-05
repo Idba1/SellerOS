@@ -55,4 +55,4 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Data preservation: local `selleros_dev` Rupkotha records were read-only during reconciliation and browser verification; no reseed, migration, persistent mutation, hosted write or Render access.
 - Failure and fix: authenticated browser initially exposed HTTP 406 for private image content under `Accept: image/*`; `ProductImageContentView` now provides an image renderer and the explicit regression passes.
 - Remaining limitations: persistent branding/gallery mutations were not run against Rupkotha rows; isolated Django tests cover those writes. RETURNED/REFUNDED reversal accounting and live ML release restrictions remain unchanged.
-- Push/deploy: authorized non-main branch push is pending final verification of repository/provider trigger safety; no main push and no deployment hook invoked.
+- Push/deploy: repository/provider trigger review found no `.github` deployment workflow and no branch-specific Render setting in `render.yaml`; verified commits are pushed to `origin/codex/sup-01-04-local-only` at `44ed2c2`. `origin/main` remains unchanged and no deployment hook was invoked.
