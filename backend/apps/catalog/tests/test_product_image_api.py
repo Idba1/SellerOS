@@ -47,6 +47,22 @@ class ProductImageApiTests(APITestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(ProductImage.objects.filter(product=self.product).count(), 5)
 
+    def test_duplicate_upload_is_idempotent_even_when_gallery_is_full(self):
+        for index in range(5):
+            response = self.client.post(
+                reverse("product-image-list", args=[self.product.id]),
+                {"image": image_file(f"full-{index}.png", (index * 20, 100, 120))},
+                format="multipart",
+            )
+            self.assertEqual(response.status_code, 201)
+        duplicate = self.client.post(
+            reverse("product-image-list", args=[self.product.id]),
+            {"image": image_file("full-duplicate.png", (0, 100, 120))},
+            format="multipart",
+        )
+        self.assertEqual(duplicate.status_code, 200)
+        self.assertEqual(ProductImage.objects.filter(product=self.product).count(), 5)
+
     def test_primary_switch_delete_and_duplicate_upload_preserve_gallery_invariants(self):
         first = self.client.post(
             reverse("product-image-list", args=[self.product.id]),

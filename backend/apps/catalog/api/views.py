@@ -204,8 +204,6 @@ class ProductImageListView(APIView):
                 pk=product_id,
             )
             images = product.images.select_for_update()
-            if images.count() >= 5:
-                raise ValidationError({"image": ["A product can have at most five images."]})
             duplicate = images.filter(content_hash=normalized["content_hash"]).first()
             if duplicate is not None:
                 if requested_primary and not duplicate.is_primary:
@@ -213,6 +211,8 @@ class ProductImageListView(APIView):
                     duplicate.is_primary = True
                     duplicate.save(update_fields=["is_primary", "updated_at"])
                 return Response(ProductImageSerializer(duplicate).data, status=200)
+            if images.count() >= 5:
+                raise ValidationError({"image": ["A product can have at most five images."]})
             make_primary = requested_primary or not images.filter(is_primary=True).exists()
             try:
                 if make_primary:
