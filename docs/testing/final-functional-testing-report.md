@@ -235,3 +235,26 @@ unexpected responses or console errors. Hosted data and `main` remain untouched.
 OA-01 through OA-06 were implemented locally on `codex/sup-01-04-local-only` without touching hosted services or persistent Rupkotha rows. Product reactivation uses the existing authenticated status endpoint; account avatars remain independent from store/platform branding; dashboard defaults to 365 completed Asia/Dhaka days and supports daily/weekly/monthly aggregation; advisor recommendations are deterministic seller-review prompts; segmentation search is debounced and server-side; forecast responses expose observed history and chronological evaluation evidence while preserving fail-closed eligibility.
 
 Verification: `manage.py check` PASS; focused Django `apps.forecast apps.advisor apps.catalog` 79/79 OK; frontend typecheck/build PASS; `git diff --check` PASS. Authenticated browser credentials were not present for a new run, so prior accepted Playwright evidence remains referenced rather than duplicated. Production ML/provider restrictions and hosted-data boundaries remain unchanged.
+
+## OA-FIX-01–OA-FIX-05 targeted local completion (2026-12-06)
+
+Implementation and evidence were limited to the approved local-only correction batch. The local Django process was started with `FORECAST_BASELINE_API_ENABLED=true`; this setting is not enabled by production defaults. Protected provenance loaded the exact local Rupkotha store/product UUID manifest and verified history boundaries.
+
+Actual owner-scope API checks:
+
+- `RUP-SYN-P-037` / Kitchen Accessories 2, cutoff `2026-08-23`: HTTP 200, `available`, `complete`, 578 observed days, `trailing_7_day_mean`, seven values `[0, 0, 0, 0, 0, 0, 0]`, 74 chronological folds, baseline/selected MAE `0.4117484832`, RMSE `0.7896531666`.
+- Same product, cutoff `2026-08-31`: HTTP 200, honest `unavailable`, reason `outside_verified_history_window`, no estimates.
+- Ayesha Rahman segmentation, `2026-08-23T06:00:00Z`: HTTP 200, `INACTIVE`, four recorded purchases, 233-day recency, trailing 365-day spend BDT `9,181.66`, store timezone `Asia/Dhaka`.
+
+Focused verification:
+
+```text
+manage.py check — PASS
+manage.py test apps.forecast apps.segmentation apps.advisor --keepdb — PASS (48/48)
+npm run typecheck --prefix frontend — PASS
+npm run build --prefix frontend — PASS
+```
+
+The forecast UI now includes server product/SKU search, 30/60/90-day observed ranges, combined history/forecast visualization, summary cards, accessible estimate table and selected-method evaluation disclosure. Segmentation now converts store-local input to UTC and guards against stale calculations. Authenticated Playwright owner verification was not run or claimed because `REVIEW_AUTH_TOKEN`, `REVIEW_AUTH_ACCOUNT_ID` and `REVIEW_AUTH_EMAIL` were unavailable. No persistent records, hosted services or main branch were changed.
+
+Status: `VERIFIED_LOCAL_WITH_OWNER_BROWSER_BLOCKER`.

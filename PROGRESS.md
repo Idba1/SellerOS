@@ -94,6 +94,13 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Tests: `manage.py check` PASS; focused Django `apps.forecast apps.advisor apps.catalog` 79/79 OK; `npm run typecheck --prefix frontend` PASS; `npm run build --prefix frontend` PASS; `git diff --check` PASS.
 - Browser: existing accepted Playwright evidence remains valid; this run did not rerun authenticated Playwright because review credentials were not present in the environment. No persistent Rupkotha rows were changed.
 - Remaining limitation: authenticated browser rerun requires the owner-controlled local review token; production ML/provider restrictions remain unchanged.
+
+## OA-FIX-01–OA-FIX-05 forecast and segmentation correction (2026-12-06)
+- Branch/start: `codex/sup-01-04-local-only`, `3afa8d7`; LOCAL_ONLY.
+- Effective local configuration: deterministic baseline enabled in the local server process with `FORECAST_BASELINE_API_ENABLED=true`; protected store UUID, exact local product UUID manifest and owner scope supplied from local environment only. Production default remains false.
+- Owner scenario evidence via safe in-process authenticated API: `RUP-SYN-P-037` / Kitchen Accessories 2 at `2026-08-23` returned `available`, `complete`, 578 observed days, method `trailing_7_day_mean`, values `[0, 0, 0, 0, 0, 0, 0]`; 74 chronological folds, baseline/selected MAE `0.4117484832`, RMSE `0.7896531666`. `2026-08-31` correctly returned unavailable with `outside_verified_history_window`.
+- Segmentation evidence: server-side Ayesha search located Ayesha Rahman 131 beyond the first page; `2026-08-23T06:00:00Z` returned `INACTIVE`, 4 purchases, recency 233 days, trailing spend BDT 9,181.66. No customer or product rows were changed.
+- Tests: `manage.py check` PASS; focused Django `apps.forecast apps.segmentation apps.advisor` 48/48 OK; frontend typecheck/build PASS. Authenticated browser verification is not claimed because no owner token was available.
 - Next action: supervisor visual acceptance review; freeze implementation afterward.
 
 ## Final synthetic catalogue correction (2026-12-06)

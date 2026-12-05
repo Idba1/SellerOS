@@ -86,3 +86,12 @@ No source changes or local tests were performed by the supervisor during this in
 - Product reactivation, independent seller-avatar presentation, annual/monthly dashboard view, deterministic advisor prompts, searchable segmentation, and forecast history/evaluation presentation are complete.
 - Evidence: `manage.py check` PASS; focused Django 79/79 OK; frontend typecheck/build PASS; `git diff --check` PASS. Existing accepted authenticated browser evidence remains the source for end-to-end UI/data reconciliation; no review token was available for a second browser run in this session.
 - Limitations: dashboard annual data remains bounded by the returned daily evidence; advisor remains provider-disabled and seller-review-only; forecast remains fail-closed when trusted coverage is unavailable; production ML restrictions are unchanged.
+
+## OA-FIX-01–OA-FIX-05 targeted local completion (2026-12-06)
+
+- OA-FIX-01/OA-FIX-02: the local process enables `FORECAST_BASELINE_API_ENABLED=true` while production defaults remain disabled. Protected provenance is bound to the exact local seeded product UUID manifest and verified history window. `RUP-SYN-P-037` (Kitchen Accessories 2) at `2026-08-23` returned `available`, complete coverage and seven computed values; `2026-08-31` returned `unavailable` with `outside_verified_history_window`.
+- OA-FIX-03: forecast responses now expose observed daily history and selected evaluation metrics; the UI provides product/SKU search, 30/60/90-day history ranges, a combined observed/forecast chart, summary totals, horizon, accessible table and diagnostic disclosure.
+- OA-FIX-04: segmentation uses Asia/Dhaka input converted to UTC, cancels stale calculations, keeps pagination outside labels, and retains selected-customer context. Ayesha Rahman at `2026-08-23T06:00:00Z` returned `INACTIVE`, four purchases, 233-day recency and BDT 9,181.66 trailing spend.
+- OA-FIX-05: focused in-process authenticated API checks passed. A new authenticated Playwright owner run was not claimed because no owner-controlled review token was present; no persistent records were modified.
+
+Verdict: `VERIFIED_LOCAL_WITH_OWNER_BROWSER_BLOCKER`; production ML restrictions and the LOCAL_ONLY boundary remain unchanged.

@@ -47,6 +47,14 @@ Execution: `LOCAL_ONLY` on `codex/sup-01-04-local-only`; no hosted database, Ren
 - OA-06 `VERIFIED_LOCAL`: forecast supports product/SKU search, server-returned observed history, chronological evaluation evidence, cutoff context and honest unavailable states.
 - Verification: frontend typecheck/build pass; focused Django advisor/catalog/forecast suite 79/79 OK; `manage.py check` PASS; `git diff --check` PASS. Authenticated Playwright was not rerun because no review token was present in the environment; existing accepted browser evidence remains unchanged.
 
+## OA-FIX-01–OA-FIX-05 — Forecast activation and segmentation completion (2026-12-06)
+Status: IMPLEMENTED_LOCAL; authenticated browser evidence remains owner-controlled.
+- OA-FIX-01: local `FORECAST_BASELINE_API_ENABLED=true` is effective only in the local process; protected Rupkotha UUID/product manifest was loaded from local configuration. Kitchen Accessories 2 (`RUP-SYN-P-037`) at `2026-08-23` returned seven computed values and complete coverage.
+- OA-FIX-02: availability reasons now distinguish disabled execution, unknown/out-of-window coverage, insufficient demand activity, duplicate/return evidence and provenance; technical codes are expandable. Verified-period action no longer substitutes the first observation.
+- OA-FIX-03: forecast UI now shows 30/60/90-day observed ranges, combined historical/forecast chart, seven-day totals/average, date horizon, accessible table and selected-method evaluation metrics.
+- OA-FIX-04: segmentation uses store-local Asia/Dhaka input converted to UTC, stale requests are cancelled, result invalidation is explicit, pagination is outside labels, and selected-customer context is visible.
+- OA-FIX-05: in-process API scenarios were verified; authenticated Playwright owner scenarios remain blocked because no owner token was available. No persistent records were changed.
+
 ## Review 01 correction batch (2026-12-05)
 Status: VERIFIED_LOCAL (LOCAL_ONLY; no deployment or hosted database access)
 - R01-01 analytics period and customer-growth semantics: implemented; focused dashboard test passes.
