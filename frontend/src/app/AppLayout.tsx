@@ -32,21 +32,27 @@ function useProfileSummary(): ProfileSummary {
   const session = getAuthSession()
   const [workspace, setWorkspace] = useState(() => session ? 'Loading workspace…' : 'Sign in required')
   const [logo, setLogo] = useState<string | null>(null)
+  const [, refreshIdentity] = useState(0)
 
   useEffect(() => {
     if (!session) return
 
     let active = true
-    getCurrentStore()
-      .then(store => {
-        if (active) { setWorkspace(store?.name || 'Store setup required'); setLogo(store?.logo_image_data_url ?? null) }
-      })
-      .catch(error => {
-        if (!active) return
-        setWorkspace(isMissingStore(error) ? 'Store setup required' : 'Workspace unavailable')
-      })
+    const refresh = () => {
+      getCurrentStore()
+        .then(store => {
+          if (active) { setWorkspace(store?.name || 'Store setup required'); setLogo(store?.logo_image_data_url ?? null) }
+        })
+        .catch(error => {
+          if (!active) return
+          setWorkspace(isMissingStore(error) ? 'Store setup required' : 'Workspace unavailable')
+        })
+    }
+    refresh()
+    const onIdentityChange = () => { refreshIdentity(value => value + 1); refresh() }
+    window.addEventListener('selleros:identity-changed', onIdentityChange)
 
-    return () => { active = false }
+    return () => { active = false; window.removeEventListener('selleros:identity-changed', onIdentityChange) }
   }, [session?.account.id])
 
   return {

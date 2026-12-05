@@ -156,7 +156,7 @@ function AccountProfileEditor() {
     if (!file || !session) return
     if (file.size > 2 * 1024 * 1024) { setError('Images must be 2 MB or smaller.'); return }
     setImageBusy(true); setError(null)
-    try { const account = await uploadAccountImage(file); if (!account) throw new Error('Image response was empty.'); saveAuthSession({ ...session, account }); toast.success('Profile picture updated', 'Your account avatar is now saved.', { dedupeKey: 'profile-image-updated' }) }
+    try { const account = await uploadAccountImage(file); if (!account) throw new Error('Image response was empty.'); saveAuthSession({ ...session, account }); window.dispatchEvent(new Event('selleros:identity-changed')); toast.success('Profile picture updated', 'Your account avatar is now saved.', { dedupeKey: 'profile-image-updated' }) }
     catch (requestError) { setError(messageFromStoreError(requestError)); toast.error('Profile picture failed', messageFromStoreError(requestError), { dedupeKey: 'profile-image-error' }) }
     finally { setImageBusy(false) }
   }
@@ -188,14 +188,14 @@ function ProfileDetails({ store, compact = false, onSaved }: { store: StoreProfi
     if (!file || !onSaved) return
     if (file.size > 2 * 1024 * 1024) { toast.error('Store logo failed', 'Images must be 2 MB or smaller.', { dedupeKey: 'store-logo-size' }); return }
     setLogoBusy(true)
-    try { const saved = await uploadStoreLogo(file); if (!saved) throw new Error('Logo response was empty.'); onSaved(saved); toast.success('Store logo updated', 'The logo is saved with your store profile.', { dedupeKey: 'store-logo-updated' }) }
+    try { const saved = await uploadStoreLogo(file); if (!saved) throw new Error('Logo response was empty.'); onSaved(saved); window.dispatchEvent(new Event('selleros:identity-changed')); toast.success('Store logo updated', 'The logo is saved with your store profile.', { dedupeKey: 'store-logo-updated' }) }
     catch (error) { toast.error('Store logo failed', messageFromStoreError(error), { dedupeKey: 'store-logo-error' }) }
     finally { setLogoBusy(false) }
   }
   async function clearLogo() {
     if (!onSaved) return
     setLogoBusy(true)
-    try { const saved = await removeStoreLogo(); if (!saved) throw new Error('Logo response was empty.'); onSaved(saved); toast.success('Store logo removed', 'The initials fallback is active.', { dedupeKey: 'store-logo-removed' }) }
+    try { const saved = await removeStoreLogo(); if (!saved) throw new Error('Logo response was empty.'); onSaved(saved); window.dispatchEvent(new Event('selleros:identity-changed')); toast.success('Store logo removed', 'The initials fallback is active.', { dedupeKey: 'store-logo-removed' }) }
     catch (error) { toast.error('Store logo failed', messageFromStoreError(error), { dedupeKey: 'store-logo-error' }) }
     finally { setLogoBusy(false) }
   }
