@@ -74,3 +74,10 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; pushed only to `codex/sup-01-04-local-only`)
 - Evidence: `docs/testing/review-03-dashboard-375.png`, `review-03-dashboard-1440.png`, `review-03-analytics-1440.png`, `review-03-products-1440.png`, `review-03-product-detail-1440.png`, `review-03-order-detail-1440.png`, `review-03-settings-1440.png`.
 - Actual browser values: August 2026 delivered net sales BDT 467,850.32; 76 delivered orders; 296 units; estimated profit BDT 186,051.26. Latest 60-day coverage remains honestly unknown.
 - No persistent Rupkotha rows, hosted database, Render deployment, migration, reseed, or `main` push was performed.
+
+## Final visual finishing and acceptance freeze (2026-12-06)
+Status: VERIFIED_LOCAL (LOCAL_ONLY; implementation frozen after this handoff)
+- Corrected responsive chart wrapping and donut geometry, dashboard product preview length, desktop stock/report grid alignment, analytics trend/ranking presentation, catalogue width/thumbnail alignment, and routed product-detail media hierarchy.
+- Updated Playwright evidence to wait for settled workspace identity, decoded/settled product media, complete detail content, and sanitized account headers.
+- Read-only synthetic catalogue audit: 80/80 products have images and 81 image records; 80 are generic deterministic PNG illustrations and one existing Aloe Vera WebP was preserved. Proposed category correction manifest: `docs/testing/synthetic-catalogue-image-audit.md`; no data changed.
+- Verification: frontend typecheck/build and authenticated Playwright PASS. No backend code changed; no Django rerun was necessary. No hosted database, Render deployment, migration, reseed, or `main` push.

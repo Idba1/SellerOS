@@ -78,3 +78,13 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Reconciliation/preservation: August dashboard/API values matched existing ORM/service evidence (net BDT 467,850.32; 76 orders; 296 units; estimated profit BDT 186,051.26). Latest 60-day result remains `coverage_unknown`. Temporary fixtures were removed; Rupkotha rows were read-only.
 - Reports/evidence: `docs/testing/final-functional-testing-report.md`, `docs/testing/final-ui-analytics-verification.md`, and `docs/testing/review-03-*.png`.
 - Remaining limitation: trusted research forecasts require protected deployment-time store/product UUID configuration; absent or altered evidence fails closed. Production ML restrictions remain unchanged.
+
+## Final visual finishing and acceptance freeze checkpoint (2026-12-06)
+- Task/status: final visual freeze `VERIFIED_LOCAL`; no further implementation task should be initiated from this checkpoint.
+- Branch/starting SHA: `codex/sup-01-04-local-only`, `c027a7eb13a5fa659760072d3683d88162110b22`.
+- Changes: responsive dashboard/analytics/catalogue/detail polish; dashboard preview limited to 8 rows with a full-report link; settled and sanitized Playwright screenshot evidence; read-only synthetic image/category audit manifest.
+- Tests: `npm run typecheck` PASS; `npm run build` PASS; authenticated `node frontend/tests/review-authenticated.cjs` PASS with August 2026 populated metrics, latest-60-day unknown coverage, 375/1440 chart geometry, loaded media/detail assertions and zero unexpected responses/console errors.
+- Evidence: `docs/testing/review-03-dashboard-375.png`, `review-03-dashboard-1440.png`, `review-03-analytics-1440.png`, `review-03-products-1440.png`, `review-03-product-detail-1440.png`, `review-03-order-detail-1440.png`, `review-03-settings-1440.png`.
+- Data preservation: 80 products/81 images were audited read-only; no Rupkotha rows, hosted database, migrations or seed commands were changed. Category/image corrections remain a proposed owner-approval manifest only.
+- Remaining limitation: generated catalogue illustrations are generic rather than semantic product photography, and 68/80 repeated seed category assignments are proposed for review. Forecast fail-closed and production ML restrictions remain unchanged.
+- Next action: supervisor visual acceptance review; freeze implementation afterward.

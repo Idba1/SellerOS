@@ -186,3 +186,23 @@ Actual focused results: Django suite 18/18 passed; `npm run typecheck` passed; `
 The local-only R03 pass reused the existing August reconciliation and corrected only verification/provenance gaps. `node frontend/tests/review-authenticated.cjs` passed against the populated August period and an honest latest-60-day empty state. The run waited for completed API/UI content, asserted labeled dashboard and Analytics metrics, exercised daily/weekly chart controls and keyboard tooltip behavior, verified routed detail-page content, and completed isolated temporary-store media/branding upload, replacement, removal, cross-store 404, and cleanup checks. Unexpected HTTP failures remain fatal; expected negative responses are asserted explicitly.
 
 Captured evidence: `review-03-dashboard-1440.png`, `review-03-dashboard-375.png`, `review-03-analytics-1440.png`, `review-03-products-1440.png`, `review-03-product-detail-1440.png`, `review-03-order-detail-1440.png`, and `review-03-settings-1440.png`. Settings evidence masks account email/identifiers. August values remained 76 delivered orders, 296 units, BDT 467,850.32 net sales, and BDT 186,051.26 estimated operational profit; no reconciliation values changed. No persistent Rupkotha rows, hosted services, or main branch were modified.
+
+## Final visual finishing and acceptance freeze (2026-12-06)
+
+The final local-only pass addressed only confirmed presentation/evidence defects. Dashboard chart controls wrap at 375px, the status donut remains circular, and the dashboard product preview now shows eight relevant rows with a working `/analytics` full-report link. Desktop stock cards and the report table use an aligned grid. Analytics reuses the populated daily/weekly trend and adds compact navigation plus delivered-product ranking bars without changing calculations. Catalogue and product detail layouts use the available width, hide full UUIDs from primary rows, and show a prominent primary image with gallery thumbnails.
+
+The regenerated evidence run waits for authorized API responses, workspace identity, completed details and settled media states. It passed at 375px and 1440px and replaced loading-state captures with completed catalogue, product-detail and order-detail views. Account identifiers are sanitized in every committed evidence screenshot.
+
+Read-only catalogue audit results and the owner-approval correction manifest are recorded at `docs/testing/synthetic-catalogue-image-audit.md`. The local database still contains 80 products, 81 image records and no settled retrieval failures; no seed, migration or persistent Rupkotha mutation was performed.
+
+Focused commands and actual results:
+
+```text
+npm run typecheck --prefix frontend — PASS
+npm run build --prefix frontend — PASS
+authenticated node frontend/tests/review-authenticated.cjs — PASS
+  August 2026: BDT 467,850.32 net sales; 76 delivered orders; BDT 186,051.26 estimated profit
+  375/1440 chart geometry, loaded media/detail assertions, zero unexpected HTTP responses and zero console errors
+```
+
+No backend code changed in this batch, so backend tests were not rerun. ML fail-closed eligibility, production restrictions, financial calculations and store isolation remain unchanged.
