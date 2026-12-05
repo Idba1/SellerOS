@@ -31,18 +31,21 @@ if _forecast_baseline_api_flag not in {"true", "false"}:
 FORECAST_BASELINE_API_ENABLED = _forecast_baseline_api_flag == "true"
 
 # The only complete-history exception is a server-configured, synthetic demo
-# manifest.  Editable store/product labels are not sufficient provenance by
-# themselves; the forecast view also checks the owner identity, SKU namespace,
-# and evidenced date window below.
-TRUSTED_SYNTHETIC_DEMO_OWNER_EMAIL = os.environ.get(
-    "SELLEROS_SYNTHETIC_DEMO_OWNER_EMAIL", "moniraislam793@gmail.com"
+# manifest.  Editable owner/store labels are not provenance.  The store UUID is
+# intentionally supplied by protected environment configuration (there is no
+# personal-email default), while the seeded product identities are fixed in
+# source to the reviewed 80-product manifest.
+TRUSTED_SYNTHETIC_DEMO_STORE_ID = os.environ.get(
+    "SELLEROS_SYNTHETIC_DEMO_STORE_ID", ""
 ).strip().lower()
-TRUSTED_SYNTHETIC_DEMO_STORE_NAME = os.environ.get(
-    "SELLEROS_SYNTHETIC_DEMO_STORE_NAME", "Rupkotha"
-).strip()
-TRUSTED_SYNTHETIC_DEMO_PRODUCT_PREFIX = os.environ.get(
-    "SELLEROS_SYNTHETIC_DEMO_PRODUCT_PREFIX", "RUP-SYN-P-"
-).strip()
+TRUSTED_SYNTHETIC_DEMO_OWNER_EMAIL = os.environ.get(
+    "SELLEROS_SYNTHETIC_DEMO_OWNER_EMAIL", ""
+).strip().lower()
+TRUSTED_SYNTHETIC_DEMO_STORE_NAME = "Rupkotha"
+TRUSTED_SYNTHETIC_DEMO_PRODUCT_PREFIX = "RUP-SYN-P-"
+TRUSTED_SYNTHETIC_DEMO_PRODUCT_SKUS = frozenset(
+    f"{TRUSTED_SYNTHETIC_DEMO_PRODUCT_PREFIX}{index:03d}" for index in range(1, 81)
+)
 try:
     TRUSTED_SYNTHETIC_HISTORY_START = date.fromisoformat(
         os.environ.get("SELLEROS_SYNTHETIC_HISTORY_START", "2025-01-01")

@@ -79,6 +79,7 @@ class ProductForecastApiTests(TestCase):
 
     @override_settings(
         TRUSTED_SYNTHETIC_DEMO_OWNER_EMAIL="forecast-api-owner-001@example.test",
+        TRUSTED_SYNTHETIC_DEMO_STORE_ID="",
         TRUSTED_SYNTHETIC_HISTORY_END=date(2030, 1, 1),
     )
     def test_synthetic_history_anchors_to_delivered_evidence_when_catalogue_timestamp_is_late(self):
@@ -91,7 +92,7 @@ class ProductForecastApiTests(TestCase):
         product = Product.objects.create(
             store=self.graph.store,
             name="Synthetic forecast product",
-            sku="RUP-SYN-P-999",
+            sku="RUP-SYN-P-001",
             selling_price=10,
         )
         occurred_at = datetime.combine(self.as_of - timedelta(days=10), datetime.min.time(), tzinfo=dt_timezone.utc)
@@ -111,12 +112,47 @@ class ProductForecastApiTests(TestCase):
             initiated_by=self.graph.owner,
         )
         OrderStatusEvent.objects.filter(pk=event.pk).update(occurred_at=occurred_at)
+        latest_order = SalesOrder.objects.create(store=self.graph.store, status=SalesOrder.Status.DELIVERED, delivered_at=datetime.combine(self.as_of, datetime.min.time(), tzinfo=dt_timezone.utc))
+        OrderItem.objects.create(order=latest_order, product=product, product_name_snapshot=product.name, quantity=1, selling_price_snapshot=10)
+        latest_event = OrderStatusEvent.objects.create(order=latest_order, from_status=SalesOrder.Status.SHIPPED, to_status=SalesOrder.Status.DELIVERED, initiated_by=self.graph.owner)
+        OrderStatusEvent.objects.filter(pk=latest_event.pk).update(occurred_at=datetime.combine(self.as_of, datetime.min.time(), tzinfo=dt_timezone.utc))
 
-        series = build_store_product_series(store=self.graph.store, product=product, as_of=self.as_of)
+        with self.settings(
+            TRUSTED_SYNTHETIC_DEMO_STORE_ID=str(self.graph.store.pk),
+            TRUSTED_SYNTHETIC_HISTORY_START=self.as_of - timedelta(days=17),
+        ):
+            from apps.forecast.provenance import is_trusted_synthetic_product
+            self.assertTrue(is_trusted_synthetic_product(store=self.graph.store, product=product, as_of=self.as_of))
+            series = build_store_product_series(store=self.graph.store, product=product, as_of=self.as_of)
 
         self.assertIsNotNone(series)
         self.assertTrue(series.coverage_complete)
         self.assertEqual(series.start_date, (self.as_of - timedelta(days=10)))
+
+    def test_manifest_identity_requires_protected_store_and_evidenced_product(self):
+        self.graph.store.name = "Rupkotha"
+        self.graph.store.save(update_fields=["name"])
+        self.product.sku = "RUP-SYN-P-001"
+        self.product.save(update_fields=["sku"])
+        with self.settings(
+            TRUSTED_SYNTHETIC_DEMO_STORE_ID=str(self.graph.store.pk),
+            TRUSTED_SYNTHETIC_HISTORY_START=self.as_of - timedelta(days=120),
+            TRUSTED_SYNTHETIC_HISTORY_END=self.as_of,
+        ):
+            self.assertFalse(
+                __import__("apps.forecast.provenance", fromlist=["is_trusted_synthetic_product"])
+                .is_trusted_synthetic_product(store=self.graph.store, product=self.product, as_of=self.as_of)
+            )
+
+    def test_manifest_rejects_sku_outside_exact_seed_set(self):
+        self.graph.store.name = "Rupkotha"
+        self.graph.store.save(update_fields=["name"])
+        self.product.sku = "RUP-SYN-P-081"
+        self.product.save(update_fields=["sku"])
+        with self.settings(TRUSTED_SYNTHETIC_DEMO_STORE_ID=str(self.graph.store.pk)):
+            response = self.client.get(self.path())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["result_state"], "unavailable")
 
     def test_unauthenticated_and_cross_store_product_requests_disclose_no_forecast(self):
         anonymous = APIClient().get(self.path())

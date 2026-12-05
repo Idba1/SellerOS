@@ -51,7 +51,7 @@ def build_store_product_series(*, store, product, as_of: date):
     created_on = product.created_at.astimezone(zone).date()
     is_synthetic_demo = is_trusted_synthetic_product(store=store, product=product, as_of=as_of)
     _, trusted_end = synthetic_coverage_window()
-    if product.sku and product.sku.upper().startswith("RUP-SYN-P-") and as_of > trusted_end:
+    if product.sku and product.sku.upper().startswith("RUP-SYN-P-") and (not is_synthetic_demo or as_of > trusted_end):
         # A lookalike or out-of-manifest request must remain an honest
         # unavailable state rather than claiming complete future coverage.
         return None
