@@ -206,3 +206,27 @@ authenticated node frontend/tests/review-authenticated.cjs — PASS
 ```
 
 No backend code changed in this batch, so backend tests were not rerun. ML fail-closed eligibility, production restrictions, financial calculations and store isolation remain unchanged.
+
+## Final synthetic catalogue correction (2026-12-06)
+
+The authorized local data-quality pass corrected the existing synthetic Rupkotha
+catalogue in place. The exact pre-change comparison found 72 category mismatches
+across 80 `RUP-SYN-P-*` products (the prior 68 estimate was incomplete). After
+the command completed, mismatches were 0; 81 image rows and 81 unique hashes
+remained. Eighty generic 720×480 PNG primaries were replaced by original,
+deterministic, semantic 960×640 WebP illustrations from approximately 20
+product families. The existing Aloe Vera gallery WebP retained its original
+SHA-256 prefix `8cd6dc5b…db8a82`.
+
+Record preservation checks remained unchanged: 120 variants, 400 customers,
+2,000 orders, 3,999 order items, 7,350 status events, 160 stock units, 3,760
+inventory movements, 250 expenses and BDT 2,275,875.00 total expenses. No
+historical order snapshots or financial rows were rewritten. The correction
+command is dry-run by default, exact-target guarded, idempotent and writes an
+ignored private rollback manifest.
+
+Focused Django catalogue/media tests passed 9/9. The pre-apply dry-run reported
+72 category and 80 media changes; the post-apply dry-run reported 0/0. The
+authenticated localhost browser run passed all 11 routes with decoded updated
+catalogue/detail media, 375/1440 checks, August KPI assertions and no
+unexpected responses or console errors. Hosted data and `main` remain untouched.

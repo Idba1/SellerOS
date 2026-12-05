@@ -19,7 +19,7 @@ The audit inspected the existing synthetic catalogue by product name, category, 
 
 The generated renderer uses a generic geometric illustration (circle and rectangle). It is therefore not a semantically representative product photograph. This is a presentation limitation, not a missing-media failure.
 
-## Category correction manifest (owner approval required)
+## Category correction manifest (applied under owner authorization)
 
 The deterministic seed cycles categories independently of names. The 20-name pattern is repeated four times; 68/80 rows are semantically mismatched. The two currently aligned names are Jamdani Saree → Women’s Fashion and Printed Three Piece → Traditional Clothing.
 
@@ -44,7 +44,47 @@ The deterministic seed cycles categories independently of names. The 20-name pat
 | Eid Gift Box | Electronics Accessories | Gifts & Lifestyle |
 | Desk Organizer | Gifts & Lifestyle | Home & Lifestyle |
 
-The category list above is a proposed manifest only. Applying it to persistent Rupkotha records requires explicit owner approval and a separate data-change task. Any future image replacement must preserve the existing user-uploaded Aloe Vera WebP unless the owner explicitly authorizes replacement. No correction is silently applied here.
+The pre-change comparison found 72 mismatches (the earlier 68-row estimate did not
+count every repeated suffix). The owner-authorized correction applied the mapping
+above to all 80 `RUP-SYN-P-*` rows. Product IDs, names, SKUs, prices, costs,
+variants, inventory, orders, customers, expenses and notifications were not
+rewritten.
+
+## Final local correction evidence (2026-12-06)
+
+| Check | Before | After |
+| --- | ---: | ---: |
+| Scoped products | 80 | 80 |
+| Category mismatches | 72 | 0 |
+| Product-image records | 81 | 81 |
+| Unique image hashes | 81 | 81 |
+| Generated primary media | 80 generic PNGs (720×480) | 80 deterministic semantic WebP illustrations (960×640) |
+| Existing Aloe Vera gallery WebP | hash `8cd6dc5b…db8a82d` | unchanged, same hash |
+| Variants / customers / orders / items | 120 / 400 / 2,000 / 3,999 | unchanged |
+| Stock / movements / expenses | 160 / 3,760 / 250 | unchanged |
+| Expense total | BDT 2,275,875.00 | unchanged |
+
+The replacement assets are original deterministic vector-like illustrations
+generated locally from approximately 20 product families, with four palette
+variations. They contain no external URLs or marketplace photographs and are
+labelled as synthetic representative imagery in `alt_text`. Existing user media
+was excluded by MIME, dimensions and exact `RUP-SYN-P-*` scope checks. The
+private rollback manifest is written under ignored `backend/var/catalogue-correction/`
+and is not committed.
+
+The idempotent command is:
+
+```text
+python manage.py correct_synthetic_catalogue --dry-run
+python manage.py correct_synthetic_catalogue --apply --confirm-local
+```
+
+The first command now reports `category_changes=0` and
+`generated_media_replacements=0`. Focused Django tests passed 9/9, and the
+authenticated localhost Playwright run passed all 11 routes with decoded
+catalogue/detail media and no unexpected responses. Updated sanitized evidence
+is recorded in `docs/testing/review-03-products-1440.png` and
+`docs/testing/review-03-product-detail-1440.png`.
 
 ## Reusable verification
 
