@@ -44,4 +44,4 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Reconciliation/preservation: existing documented local ORM/API values retained; no migrations, reseed, database writes or hosted access. No database-derived values were fabricated.
 - Fixes/retest: corrected immediate primary-image uniqueness ordering on delete, primary demotion guard, multipart PUT parser support and frontend dashboard type contract; focused suite rerun 15/15.
 - Remaining blocker: authenticated browser evidence for numeric dashboard/UI and media persistence still requires owner-controlled local sign-in; no password was exposed or reset.
-- Commit/push/deploy: pending commit after final diff review; no remote push, Render deploy or hosted DB modification.
+- Commit/push/deploy: commits `22263ed`, `945da77`, `d5323bf`, `4ddbc6b`, `cb77af4`; working tree clean. No remote push was performed because LOCAL_ONLY policy requires an explicitly confirmed non-deploying authorized ref; no Render deploy or hosted DB modification occurred.
