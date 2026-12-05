@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiClientError } from '../api/client'
 import { getApiClient } from '../api/config'
 import { getAuthSession } from '../auth/session'
@@ -13,6 +13,7 @@ type Sales = {
 }
 
 const money = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+function reportDate(offsetDays: number) { const date = new Date(); date.setUTCDate(date.getUTCDate() - offsetDays); return date.toISOString().slice(0, 10) }
 
 function decode(value: unknown): Sales {
   if (value === null || typeof value !== 'object' || !('period' in value) || !('totals' in value) || !('products' in value) || !Array.isArray(value.products)) throw new Error('Invalid analytics response.')
@@ -28,8 +29,8 @@ function failure(error: unknown) {
 
 export function Analytics() {
   const signedIn = Boolean(getAuthSession())
-  const [start, setStart] = useState('')
-  const [end, setEnd] = useState('')
+  const [start, setStart] = useState(() => reportDate(60))
+  const [end, setEnd] = useState(() => reportDate(0))
   const [data, setData] = useState<Sales | null>(null)
   const [productNames, setProductNames] = useState<ReadonlyMap<string, string>>(new Map())
   const [error, setError] = useState<string | null>(null)
@@ -41,7 +42,7 @@ export function Analytics() {
     setLoading(true); setError(null); setData(null)
     try {
       const client = getApiClient()
-      const sales = await client.request('analytics/sales-summary/', { query: { period_start: `${start}:00Z`, period_end: `${end}:00Z` }, decode })
+      const sales = await client.request('analytics/sales-summary/', { query: { period_start: `${start}T00:00:00Z`, period_end: `${end}T00:00:00Z` }, decode })
       setData(sales ?? null)
       if (sales) {
         try {
@@ -52,10 +53,12 @@ export function Analytics() {
     } catch (requestError) { setError(failure(requestError)) } finally { setLoading(false) }
   }
 
+  useEffect(() => { if (signedIn) void load() }, [signedIn]) // eslint-disable-line react-hooks/exhaustive-deps
+
   return <>
     <div className="analytics-hero"><div><p className="eyebrow">BUSINESS ANALYTICS</p><h1>Analytics</h1><p className="page-description">Review deterministic delivered-sales facts for an explicit UTC period.</p></div><Badge tone="accent">Live analytics</Badge></div>
     {!signedIn ? <State title="Sign in to view analytics" description="Analytics facts are available only to an authenticated SellerOS account." /> : <>
-      <form className="card analytics-live-controls" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void load() }}><label>Period start (UTC)<input className="input" type="datetime-local" value={start} onChange={event => setStart(event.target.value)} required /></label><label>Period end (UTC, exclusive)<input className="input" type="datetime-local" value={end} onChange={event => setEnd(event.target.value)} aria-invalid={invalid || undefined} required /></label><button className="button" disabled={!start || !end || invalid || loading}>{loading ? 'Loading…' : 'Load analytics'}</button></form>
+      <form className="card analytics-live-controls" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void load() }}><label>Period start (UTC)<input className="input" type="date" value={start} onChange={event => setStart(event.target.value)} required /></label><label>Period end (UTC, exclusive)<input className="input" type="date" value={end} onChange={event => setEnd(event.target.value)} aria-invalid={invalid || undefined} required /></label><button className="button" disabled={!start || !end || invalid || loading}>{loading ? 'Loading…' : 'Refresh analytics'}</button></form>
       {invalid ? <p className="date-error" role="alert">Period end must be after period start.</p> : null}
       {loading ? <State title="Loading analytics" description="Retrieving authorized deterministic sales records." loading /> : null}
       {error ? <State title="Unable to load analytics" description={error} action={<button className="button" onClick={() => void load()}>Retry</button>} /> : null}

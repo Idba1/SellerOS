@@ -127,6 +127,10 @@ class StockUnitDetailView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    def get(self, request, stock_unit_id):
+        validate_query_parameters(request.query_params, set())
+        return Response(StockUnitSerializer(get_store_stock_unit_or_404(request.user, stock_unit_id)).data)
+
     def patch(self, request, stock_unit_id):
         validate_query_parameters(request.query_params, set())
         stock_unit = get_store_stock_unit_or_404(request.user, stock_unit_id)

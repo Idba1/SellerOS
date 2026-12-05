@@ -152,7 +152,7 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
     <a className="skip-link" href="#main-content">Skip to main content</a>
     {navigationOpen ? <button className="mobile-navigation-scrim" type="button" aria-label="Close navigation menu" onClick={closeNavigation} /> : null}
     <aside className={`sidebar${navigationOpen ? ' sidebar-open' : ''}`} aria-label="SellerOS workspace">
-      <a className="brand" href="/"><span className="brand-mark" aria-hidden="true">{profile.logo ? <img src={profile.logo} alt="" /> : 'S'}</span><span>SellerOS<span className="brand-caption">Seller workspace</span></span></a>
+      <a className="brand" href="/"><span className="brand-mark platform-logo" aria-hidden="true">S</span><span>SellerOS<span className="brand-caption">Seller workspace</span></span></a>
       <button className="sidebar-close" type="button" onClick={() => { closeNavigation(); navigationButtonRef.current?.focus() }}>Close menu</button>
       <nav id="workspace-navigation" aria-label="Main navigation">
         {groups.map(group => <div className="nav-group" key={group.label}>
@@ -162,7 +162,7 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
           </li>)}</ul>
         </div>)}
       </nav>
-      <div className="sidebar-note"><Badge>Authorized workspace</Badge><p>Live records are limited to your permitted store.</p></div>
+      <div className="sidebar-note"><div className="workspace-identity"><span className="store-avatar" aria-hidden="true">{profile.logo ? <img src={profile.logo} alt="" /> : profile.workspace.charAt(0).toUpperCase()}</span><span><strong>{profile.workspace}</strong><small>Authorized workspace</small></span></div><p>Live records are limited to your permitted store.</p></div>
     </aside>
     <div className="app-body">
       <header className="topbar">

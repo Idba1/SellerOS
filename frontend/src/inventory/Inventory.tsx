@@ -115,3 +115,33 @@ function AdjustmentForm({ unit, onCancel, onAdjusted }: { unit: StockUnit; onCan
 function InventoryState({ title, description, action, loading = false }: { title: string; description: string; action?: ReactNode; loading?: boolean }) {
   return <Card className="products-state" aria-busy={loading || undefined}>{loading ? <span className="dashboard-spinner" aria-hidden="true" /> : <span className="products-state-mark" aria-hidden="true">□</span>}<h2>{title}</h2><p>{description}</p>{action ? <div>{action}</div> : null}</Card>
 }
+
+export function InventoryDetailPage({ stockUnitId }: { stockUnitId: string }) {
+  const hasSession = Boolean(getAuthSession())
+  const [unit, setUnit] = useState<StockUnit | null>(null)
+  const [movements, setMovements] = useState<InventoryMovement[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    if (!hasSession) { setLoading(false); return }
+    let active = true
+    async function load() {
+      try {
+        const [stock, history] = await Promise.all([
+          getApiClient().request(`inventory/${stockUnitId}/`, { decode: decodeStockUnit }),
+          getApiClient().request(`inventory/${stockUnitId}/movements/`, { query: { page: 1, page_size: PAGE_SIZE }, decode: decodeMovementPage }),
+        ])
+        if (!active) return
+        setUnit(stock ?? null); setMovements(history?.results ?? [])
+      } catch (requestError) { if (active) setError(errorMessage(requestError, 'inventory')) }
+      finally { if (active) setLoading(false) }
+    }
+    void load()
+    return () => { active = false }
+  }, [hasSession, stockUnitId])
+  if (!hasSession) return <InventoryState title="Sign in to view inventory" description="Stock details are available only to an authenticated SellerOS account." action={<a className="button" href="/login">Go to sign in</a>} />
+  if (loading) return <InventoryState title="Loading stock details" description="Retrieving the authorized stock unit and movement history." loading />
+  if (error || !unit) return <InventoryState title="Unable to load stock details" description={error ?? 'This stock unit was not found in the current store.'} action={<a className="button button-secondary" href="/inventory">Back to inventory</a>} />
+  const badgeTone: 'neutral' | 'accent' = unit.is_low_stock || unit.quantity_on_hand === 0 ? 'neutral' : 'accent'
+  return <div className="detail-page"><nav className="detail-breadcrumb" aria-label="Breadcrumb"><a href="/inventory">Inventory</a><span aria-hidden="true">/</span><span>{unit.product_name}</span></nav><div className="inventory-hero"><div><p className="eyebrow">STOCK UNIT</p><h1>{unit.product_name}</h1><p className="page-description">{unit.product_sku || 'SKU not recorded'} · {displayVariant(unit)}</p></div><Badge tone={unit.is_low_stock || unit.quantity_on_hand === 0 ? 'warning' : 'accent'}>{stockLabel(unit)}</Badge></div><Card><div className="section-heading"><div><p className="eyebrow">CURRENT BALANCE</p><h2>{unit.quantity_on_hand} units on hand</h2><p>Last updated {shortDate.format(new Date(unit.updated_at))}</p></div><a className="button button-secondary" href="/inventory">Back to inventory</a></div><dl className="inventory-facts"><div><dt>Product</dt><dd>{unit.product_name}</dd></div><div><dt>SKU</dt><dd>{unit.product_sku || 'Not recorded'}</dd></div><div><dt>Variant</dt><dd>{displayVariant(unit)}</dd></div><div><dt>Low-stock threshold</dt><dd>{unit.low_stock_threshold === null ? 'Not configured' : `${unit.low_stock_threshold} units`}</dd></div><div><dt>Last movement</dt><dd>{unit.last_movement_at ? `${unit.last_movement_type || 'Movement'} · ${shortDate.format(new Date(unit.last_movement_at))}` : 'No movement recorded'}</dd></div></dl></Card><Card className="inventory-history"><div className="section-heading"><div><p className="eyebrow">AUDIT TRAIL</p><h2>Movement history</h2><p>Authorized stock movements for this store-scoped unit.</p></div><Badge>{movements.length} loaded</Badge></div>{movements.length === 0 ? <p>No movement rows are available for this stock unit.</p> : <ul>{movements.map(movement => <li key={movement.id}><div><strong>{movement.movement_type.replaceAll('_', ' ')}</strong><span>{movement.reason || 'No reason recorded'}{movement.order_id ? ` · Order ${movement.order_id}` : ''} · ${shortDate.format(new Date(movement.occurred_at))}</span></div><div className={movement.quantity_delta > 0 ? 'inventory-positive' : 'inventory-negative'}>{movement.quantity_delta > 0 ? '+' : ''}{movement.quantity_delta}</div></li>)}</ul>}</Card></div>
+}
