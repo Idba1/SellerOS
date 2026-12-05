@@ -21,7 +21,7 @@ The generated renderer uses a generic geometric illustration (circle and rectang
 
 ## Category correction manifest (applied under owner authorization)
 
-The deterministic seed cycles categories independently of names. The 20-name pattern is repeated four times; 68/80 rows are semantically mismatched. The two currently aligned names are Jamdani Saree → Women’s Fashion and Printed Three Piece → Traditional Clothing.
+The deterministic seed cycles categories independently of names. The 20-name pattern is repeated four times. The initial audit estimated 68 mismatches, but the apply-time row-level comparison found 72/80 mismatched rows; only Jamdani Saree and Printed Three Piece families were aligned across all suffixes.
 
 | Product name | Current category | Proposed category |
 | --- | --- | --- |
