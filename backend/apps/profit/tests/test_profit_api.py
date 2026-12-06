@@ -140,6 +140,41 @@ class ProfitSummaryApiTests(APITestCase):
             response.data["activity"],
             {"delivered_order_count": 1, "delivered_units": 2, "contribution_event_count": 1},
         )
+        self.assertEqual(
+            set(response.data["completeness"]),
+            {
+                "status",
+                "profit_available",
+                "missing_product_cost_order_count",
+                "missing_product_cost_item_count",
+                "missing_delivery_cost_order_count",
+                "affected_order_count",
+                "affected_order_ids",
+                "warnings",
+            },
+        )
+        self.assertEqual(
+            set(response.data["period"]),
+            {"start_date", "end_date", "start", "end_exclusive", "store_timezone"},
+        )
+        self.assertEqual(
+            set(response.data["totals"]),
+            {
+                "gross_revenue_before_reversals",
+                "discounts_before_reversals",
+                "net_revenue_before_reversals",
+                "net_revenue",
+                "product_cost",
+                "seller_delivery_cost",
+                "recorded_operating_cost",
+                "estimated_operational_profit",
+                "estimated_profit_margin_percent",
+            },
+        )
+        self.assertEqual(
+            set(response.data["included_records"]),
+            {"order_events", "expenses"},
+        )
         self.assertEqual(response.data["completeness"]["status"], "complete")
         self.assertTrue(response.data["completeness"]["profit_available"])
         self.assertIn(
