@@ -99,6 +99,13 @@ the missing least-privilege database/operator session means hosted store
 identity, row-level reconciliation, media hashes, authenticated workflows and
 post-redeploy persistence are still not independently verified.
 
+The checked-in Blueprint default for `SELLEROS_RUN_HOSTED_SEED` remains
+`false`, while the deployed startup log proves that the hosted-demo branch was
+effective for this service. The protected Render environment override was not
+read or changed, so the exact target database/store identity and idempotent
+row mapping remain an operator-verification item rather than a claimed sync
+result.
+
 The hosted service ran the existing migrations (including
 `catalog.0003_productimage`) and started Gunicorn successfully. No production
 ML qualification, external LLM provider, or forecast safety restriction was
