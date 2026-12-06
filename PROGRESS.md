@@ -167,3 +167,11 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Mobile navigation retains the existing drawer/scrim behavior and now prevents background scroll while open, restoring it when closed. Store identity remains topbar-only and MANAGE remains visible in the sidebar.
 - Evidence: `npm run typecheck --prefix frontend`, `npm run build --prefix frontend`, and `git diff --check` passed. Browser viewport/long-page verification is not claimed because the known local Playwright executable and owner credentials remain unavailable.
 - Post-run fix: desktop `.app-body` now explicitly occupies grid column 2; localhost Vite serves the rebuilt shell with HTTP 200.
+
+## Recent synthetic Rupkotha dataset extension (2026-12-06)
+- Task/status: completed and verified locally on `codex/sup-01-04-local-only`; LOCAL_ONLY remains in force.
+- Changes: added `extend_rupkotha_data` with exact database/store/product-manifest guards, deterministic date-keyed order/expense generation, dry-run/apply/idempotent behavior and ignored rollback metadata. Trusted forecast provenance now checks exact references and contiguous observed delivery days through the configured cutoff; late synthetic catalogue timestamps anchor to immutable first deliveries.
+- Applied evidence: existing counts are now 80 products, 120 variants, 400 customers, 2,300 orders, 4,584 items, 160 stock units, 4,318 movements, 279 expenses and 7 notifications. Extension added 300 orders, 585 items, 558 deductions and 29 expenses through 2026-12-05; no negative stock and no delivery-day gaps.
+- Reconciliation: Sep 1–Dec 5 ORM/API values match exactly (269 delivered orders, 773 units, gross BDT 1,319,612.00, discounts BDT 14,069.60, net BDT 1,305,542.40; delivery BDT 26,885.00; operating expenses BDT 388,546.00). Catalogue forecast API: 74 available, 26 nonzero, 48 genuine zero, 6 unavailable; RUP-SYN-P-037 is available at the Dec 5 cutoff.
+- Tests: `manage.py check` PASS; focused forecast/analytics/profit suite 24/24 PASS; `git diff --check` PASS. Browser evidence is not claimed because owner credentials and a local Playwright executable are unavailable. No hosted DB, Render deployment, migration, reseed or `main` push.
+- Report: `docs/testing/recent-dataset-extension-report.md`. Private rollback data is ignored under `backend/var/recent-dataset-extension/`.

@@ -148,3 +148,11 @@ Independent local reconciliation matched the API: all expenses 250 / BDT 2,275,8
 - Global shell now keeps the desktop sidebar fixed and full-height, gives navigation its own subtle scroll track, keeps the topbar sticky, and prevents mobile background scrolling while the drawer is open.
 - The existing Workspace, Intelligence and Manage routes, active states, store dropdown, notifications and table scroll containers are preserved. Frontend typecheck/build/diff checks pass; multi-viewport browser evidence remains blocked by the known environment limitation.
 - Follow-up regression fix explicitly assigns the fixed-sidebar shell's app body to grid column 2; this resolves the owner report that only the sidebar was visible.
+
+## Recent synthetic Rupkotha dataset extension (2026-12-06)
+- Scope: authorized local synthetic-history extension only; no hosted database, Render deployment, migration, reseed or `main` push.
+- The new command verifies `selleros_dev`, the Rupkotha store and the protected 80-product UUID manifest before writes. It supports dry-run/apply/idempotent reruns and writes only ignored rollback metadata.
+- Actual applied extension: 300 orders (279 delivered, 12 cancelled, 9 pending), 585 items, 558 inventory deductions and 29 expenses through the completed 2026-12-05 cutoff. Four bridge days (Aug 28–31) keep the trusted delivery window contiguous. Final stock balances are nonnegative.
+- Independent ORM/API reconciliation for Sep 1–Dec 5 matched exactly: 269 delivered orders, 773 units, gross BDT 1,319,612.00, discounts BDT 14,069.60 and net BDT 1,305,542.40. The API correctly keeps profit unavailable for missing historical cost snapshots.
+- Trusted `RUP-SYN-P-037` at Dec 5 is available with complete observed history; the catalogue API reports 74 available, 26 nonzero, 48 genuine zero and 6 unavailable forecasts.
+- Verification: `manage.py check` PASS; focused Django suite 24/24 PASS; `git diff --check` PASS. Browser evidence remains unclaimed because owner credentials and a local Playwright browser executable are unavailable. See `docs/testing/recent-dataset-extension-report.md`.

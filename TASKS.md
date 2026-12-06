@@ -119,6 +119,14 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; implementation frozen after this handoff)
 - Orders and Inventory list search fields now use the shared cancellable autocomplete against store-scoped server queries.
 - Expense list API accepts a bounded `search` query matching description, category, vendor label or receipt reference; cross-store behavior is covered by focused tests.
 
+## Recent synthetic Rupkotha dataset extension (2026-12-06)
+Status: VERIFIED_LOCAL (LOCAL_ONLY; authorized non-deploying branch)
+- Added an idempotent, deterministic `extend_rupkotha_data` command with explicit local database/store verification, dry-run/apply modes and ignored rollback metadata.
+- Extended the existing Rupkotha history with 300 orders, 585 items, 558 inventory deductions and 29 expenses through the completed local cutoff 2026-12-05; four bridge days preserve contiguous trusted forecast evidence.
+- Updated trusted provenance to use exact configured identities and observed-day coverage through the requested cutoff, and anchored late catalogue timestamps to immutable first delivery evidence.
+- Evidence/report: `docs/testing/recent-dataset-extension-report.md`; Django check and focused forecast/analytics/profit tests passed 24/24; independent ORM/API reconciliation matched.
+- No hosted database, Render deployment, migration, reseed, `main` push or production ML activation occurred.
+
 ## Premium sidebar, store identity and account navigation (2026-12-06)
 Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence is environment-blocked)
 - Repositioned live store identity directly beneath the fixed SellerOS platform mark with persisted logo/initials fallback and a functional store-management menu.
