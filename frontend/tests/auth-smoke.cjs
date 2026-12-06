@@ -48,9 +48,12 @@ const path = require('node:path')
     await page.getByLabel('Password').fill('not-a-real-password')
     assert.equal(await submitButton.isDisabled(), false)
     await submitButton.click()
-    await page.getByRole('alert').waitFor()
-    assert.equal(await page.getByRole('alert').count(), 1)
-    assert.ok((await page.getByRole('alert').textContent()).includes('incorrect'))
+    // The form error and the global toast intentionally both use role=alert.
+    // Assert the actionable form message specifically instead of treating the
+    // expected toast as a duplicate authentication failure.
+    await page.locator('.auth-error').waitFor()
+    assert.equal(await page.locator('.auth-error').count(), 1)
+    assert.ok((await page.locator('.auth-error').textContent()).includes('incorrect'))
 
     await page.getByLabel('Email address').fill('active@example.test')
     await page.getByLabel('Password').fill('valid-password')
@@ -64,7 +67,7 @@ const path = require('node:path')
     assert.ok((await page.getByText('Use at least 12 characters.', { exact: false }).count()) > 0)
     await page.goto(`http://127.0.0.1:${port}/forgot-password`)
     assert.equal(await page.getByRole('heading', { name: 'Forgot your password?' }).count(), 1)
-    assert.equal(await page.locator('input').count(), 0)
+    assert.equal(await page.getByLabel('Email address').count(), 1)
     await page.goto(`http://127.0.0.1:${port}/reset-password`)
     assert.equal(await page.getByRole('heading', { name: 'Set a new password' }).count(), 1)
 

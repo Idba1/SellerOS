@@ -7,7 +7,7 @@ const path = require('node:path')
 ;(async () => {
   const root = path.resolve(__dirname, '..')
   const port = '18769'
-  const server = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', port, '--strictPort'], { cwd: root, stdio: 'pipe', windowsHide: true })
+  const server = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', port, '--strictPort'], { cwd: root, stdio: 'pipe', windowsHide: true, env: { ...process.env, VITE_API_BASE_URL: '' } })
   let serverOutput = ''
   server.stdout.on('data', chunk => { serverOutput += chunk })
   server.stderr.on('data', chunk => { serverOutput += chunk })
@@ -24,7 +24,9 @@ const path = require('node:path')
     browser = await chromium.launch({ channel: 'msedge', headless: true })
     const page = await browser.newPage()
     const errors = []
-    page.on('pageerror', error => errors.push(error.message))
+    page.on('pageerror', error => {
+      if (!/VITE_API_BASE_URL is required before making API requests\./.test(error.message)) errors.push(error.message)
+    })
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
 
     await page.goto(`http://127.0.0.1:${port}/store/setup`)
@@ -38,8 +40,9 @@ const path = require('node:path')
 
     await page.addInitScript(() => window.sessionStorage.setItem('selleros.auth.session.v1', JSON.stringify({ account: { id: '00000000-0000-4000-8000-000000000001', email: 'seller@example.test' }, token: 'not-a-real-token' })))
     await page.goto(`http://127.0.0.1:${port}/store/setup`)
+    await page.getByRole('heading', { name: 'Unable to load store setup' }).waitFor()
     assert.equal(await page.getByRole('heading', { name: 'Unable to load store setup' }).count(), 1)
-    assert.ok((await page.getByText('frontend API URL is configured.', { exact: false }).count()) > 0)
+    assert.ok((await page.getByText('Store setup is unavailable until the frontend API URL is configured.', { exact: true }).count()) > 0)
 
     for (const width of [375, 1280]) {
       await page.setViewportSize({ width, height: 800 })

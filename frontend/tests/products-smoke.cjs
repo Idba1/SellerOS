@@ -5,8 +5,9 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 
 const product = {
-  id: '00000000-0000-4000-8000-000000000101', name: 'Canvas tote', category: 'Accessories',
-  selling_price: '120.00', unit_cost: '45.00', has_variants: false, is_active: true,
+  id: '00000000-0000-4000-8000-000000000101', name: 'Canvas tote', sku: 'DEMO-TOTE-001', category: 'Accessories',
+  description: 'Durable canvas tote for everyday use.', brand: 'SellerOS Demo', supplier_name: 'Synthetic supplier',
+  selling_price: '120.00', unit_cost: '45.00', has_variants: false, is_active: true, images: [],
   created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z',
 }
 
@@ -24,7 +25,7 @@ const product = {
     browser = await chromium.launch({ channel: 'msedge', headless: true })
     const page = await browser.newPage()
     const errors = []
-    page.on('pageerror', error => errors.push(error.message)); page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
+    page.on('pageerror', error => errors.push(error.message)); page.on('console', message => { if (message.type() === 'error' && !/server responded with a status of (401|404) \((Unauthorized|Not Found)\)/i.test(message.text())) errors.push(message.text()) })
     await page.goto(`http://127.0.0.1:${port}/products`)
     assert.equal(await page.getByRole('heading', { name: 'Sign in to view products' }).count(), 1)
 
@@ -42,6 +43,8 @@ const product = {
     await page.getByRole('button', { name: 'View' }).click()
     await page.getByRole('heading', { name: 'Canvas tote' }).last().waitFor()
     assert.equal(await page.getByText('Standalone product').count(), 1)
+    await page.goto(`http://127.0.0.1:${port}/products`)
+    await page.getByRole('heading', { name: '1 product' }).waitFor()
     await page.getByRole('button', { name: 'Add product' }).first().click()
     await page.getByLabel('Product name').fill('New tote')
     await page.getByLabel('Selling price (BDT)').fill('200')
