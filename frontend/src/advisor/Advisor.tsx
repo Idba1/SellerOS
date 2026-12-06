@@ -22,7 +22,7 @@ function errorMessage(error: unknown) {
 
 export function Advisor() {
   const signedIn = Boolean(getAuthSession())
-  const [startDate, setStartDate] = useState(() => dateDaysAgo(29))
+  const [startDate, setStartDate] = useState(() => dateDaysAgo(364))
   const [endDate, setEndDate] = useState(() => dateDaysAgo(1))
   const [summary, setSummary] = useState<AdvisorSummary | null>(null)
   const [loading, setLoading] = useState(false)
@@ -57,21 +57,22 @@ export function Advisor() {
     <div className="advisor-hero">
       <div>
         <p className="eyebrow">BUSINESS ADVISOR</p>
-        <h1>Evidence-backed advisor</h1>
-        <p className="page-description">Read concise, seller-reviewable descriptions generated only from verified store metrics.</p>
+        <h1>Business advisor</h1>
+        <p className="page-description">Understand what changed, what needs attention, and which records to review next.</p>
       </div>
       <Badge tone="accent">Evidence-backed</Badge>
     </div>
     {!signedIn ? <State title="Sign in to view advisor evidence" description="Advisor summaries are available only to an authenticated SellerOS account." action={<a className="button" href="/login">Go to sign in</a>} /> : <>
       <Card className="advisor-policy">
         <p className="eyebrow">GROUNDING BOUNDARY</p>
-        <h2>Deterministic, source-linked summaries</h2>
+        <h2>Seller-friendly, source-linked summaries</h2>
         <p>This screen does not call an LLM. It turns current authorized sales, profit, stock and data-quality evidence into seller-reviewable prompts. No automatic action or outreach is performed.</p>
       </Card>
+      <div className="advisor-presets" role="group" aria-label="Advisor reporting presets"><button className="table-action" type="button" onClick={() => { setStartDate(dateDaysAgo(29)); setEndDate(dateDaysAgo(1)) }}>Last 30 days</button><button className="table-action" type="button" onClick={() => { setStartDate(dateDaysAgo(89)); setEndDate(dateDaysAgo(1)) }}>Last 90 days</button><button className="table-action" type="button" onClick={() => { setStartDate(dateDaysAgo(364)); setEndDate(dateDaysAgo(1)) }}>Last 12 months</button></div>
       <form className="card advisor-controls" onSubmit={submit} noValidate>
         <label>Start date<input className="input" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required /></label>
         <label>End date<input className="input" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} aria-invalid={invalid || undefined} required /></label>
-        <button className="button" type="submit" disabled={loading || !startDate || !endDate || invalid}>{loading ? 'Loading…' : 'Load summary'}</button>
+        <button className="button" type="submit" disabled={loading || !startDate || !endDate || invalid}>{loading ? 'Loading…' : 'Analyze business'}</button>
       </form>
       {invalid ? <p className="date-error" role="alert">Start date must be on or before end date.</p> : null}
       {loading ? <State title="Loading advisor evidence" description="Retrieving authorized deterministic store metrics." loading /> : null}
@@ -84,12 +85,15 @@ export function Advisor() {
 
 function AdvisorResult({ summary }: { summary: AdvisorSummary }) {
   const unavailable = summary.state === 'unavailable'
+  const [question, setQuestion] = useState<string | null>(null)
+  const questionAnswer = question === 'performance' ? summary.executive_summary : question === 'profit' ? (summary.comparison?.available ? `Estimated profit changed by BDT ${summary.comparison.profit_delta_bdt ?? 'unavailable'} versus the previous equal-length period. Recorded expense change was BDT ${summary.comparison.expense_delta_bdt ?? 'unavailable'}; this evidence describes the difference, not causation.` : 'A previous equal-length comparison is unavailable for this period.') : question === 'attention' ? (summary.recommendations?.[0]?.finding ?? 'No prioritized evidence-backed attention item was returned for this period.') : null
   return <>
     <Card className={`advisor-result${unavailable ? ' advisor-result-unavailable' : ''}`}>
       <div className="section-heading"><div><p className="eyebrow">{unavailable ? 'UNAVAILABLE' : 'GROUNDED SUMMARY'}</p><h2>{unavailable ? 'Required evidence is unavailable' : 'Reviewed metric description'}</h2></div><Badge>{summary.provider_state === 'disabled' ? 'No provider call' : summary.provider_state}</Badge></div>
       <p className="advisor-period">{summary.period.start_date} to {summary.period.end_date}{summary.period.store_timezone ? ` · ${summary.period.store_timezone}` : ''} · Method: {summary.method}</p>
       {summary.executive_summary ? <p className="advisor-explanation">{summary.executive_summary}</p> : summary.explanation ? <p className="advisor-explanation">{summary.explanation}</p> : <p>No numeric advisor claim is shown because required deterministic evidence is unavailable.</p>}
       {summary.metrics ? <AdvisorMetrics metrics={summary.metrics} /> : null}
+      {!unavailable ? <section className="advisor-guided"><p className="eyebrow">ASK ABOUT THIS PERIOD</p><div className="advisor-guided-actions"><button className="table-action" type="button" onClick={() => setQuestion('performance')}>How is my business performing?</button><button className="table-action" type="button" onClick={() => setQuestion('profit')}>Why did estimated profit change?</button><button className="table-action" type="button" onClick={() => setQuestion('attention')}>What needs attention first?</button></div>{questionAnswer ? <p className="advisor-guided-answer">{questionAnswer}</p> : null}</section> : null}
       {summary.comparison?.available ? <p className="advisor-comparison-note">Previous equal-length period ({summary.comparison.previous_start_date} to {summary.comparison.previous_end_date}): profit {summary.comparison.profit_delta_bdt ?? 'unavailable'} BDT, revenue {summary.comparison.revenue_delta_bdt ?? 'unavailable'} BDT, expenses {summary.comparison.expense_delta_bdt ?? 'unavailable'} BDT.</p> : null}
       {summary.charts?.length ? <AdvisorChart rows={summary.charts} /> : null}
       <NoticeList title="Warnings" values={summary.warnings} />
