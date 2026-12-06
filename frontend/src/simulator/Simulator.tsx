@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Badge, Card } from '../ui/primitives'
 import { getApiClient } from '../api/config'
 import { decodeProductPage, type Product } from '../products/api'
+import { Autocomplete } from '../ui/Autocomplete'
 
 type ScenarioResult = {
   revenue_bdt: string
@@ -101,7 +102,6 @@ export function Simulator() {
     } finally { setSubmitting(false) }
   }
 
-  const visibleProducts = products.filter(product => `${product.name} ${product.sku ?? ''}`.toLowerCase().includes(productSearch.toLowerCase())).slice(0, 20)
   function selectProduct(productId: string) {
     setSelectedProductId(productId)
     const product = products.find(item => item.id === productId)
@@ -109,6 +109,7 @@ export function Simulator() {
     setValues(previous => ({ ...previous, price_bdt: product.selling_price, ...(product.unit_cost !== null ? { unit_cost_bdt: product.unit_cost } : {}) }))
     setForecastProductId(productId)
   }
+  const loadProductSuggestions = useCallback(async (query: string, signal: AbortSignal) => { const page = await getApiClient().request('products/', { query: { page: 1, page_size: 12, is_active: 'true', ordering: 'name', search: query }, signal, decode: decodeProductPage }); return page?.results ?? [] }, [])
   function resetScenario() {
     setValues({ price_bdt: '100', unit_cost_bdt: '40', volume: '10', discount_bdt: '0', delivery_cost_bdt: '0', operating_expense_bdt: '0' })
     setResult(null); setBaseline(null); setProductSearch(''); setSelectedProductId(''); setForecastProductId(''); setError('')
@@ -128,8 +129,8 @@ export function Simulator() {
       <h2>Calculate a fixed-volume sensitivity</h2>
       <p>This is review-only arithmetic. It does not estimate customer demand, update prices or inventory, or create an order.</p>
       <form onSubmit={submit} className="simulator-form">
-        <label>Existing product (optional)<input className="input" value={productSearch} onChange={event => setProductSearch(event.target.value)} placeholder="Search product or SKU" /></label>
-        {productSearch ? <label>Product match<select className="input" value={selectedProductId} onChange={event => selectProduct(event.target.value)}><option value="">Choose a product</option>{visibleProducts.map(product => <option key={product.id} value={product.id}>{product.name}{product.sku ? ` · ${product.sku}` : ''}</option>)}</select></label> : null}
+        <label>Existing product (optional)<Autocomplete value={productSearch} onChange={setProductSearch} onSelect={product => { selectProduct(product.id); setProducts(current => current.some(item => item.id === product.id) ? current : [product, ...current]) }} loadSuggestions={loadProductSuggestions} getLabel={product => product.name} renderSuggestion={product => <>{product.name}{product.sku ? ` · ${product.sku}` : ''}</>} ariaLabel="Search authorized products for scenario" placeholder="Search product or SKU" /></label>
+        {selectedProductId ? <p className="field-help">Loaded product pricing and unit cost from the authorized catalogue.</p> : null}
         {fields.map(([key, label]) => <label key={key}>{key === 'price_bdt' || key === 'unit_cost_bdt' ? `${label} per unit` : key === 'volume' ? 'Scenario volume (units)' : `Total ${label.replace(' (BDT)', '')} (BDT)`}
           <input className="input" type="number" min="0" step="0.01" inputMode="decimal" value={values[key]} onChange={event => setValues({ ...values, [key]: event.target.value })} />
         </label>)}

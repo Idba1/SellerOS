@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiClientError } from '../api/client'
 import { getApiClient } from '../api/config'
 import { getAuthSession } from '../auth/session'
@@ -7,6 +7,7 @@ import { useToast } from '../components/Toast'
 import { safeOperationError } from '../api/errors'
 import { decodeCustomer, decodeCustomerHistory, decodeCustomerPage, decodeCustomerPredictionResearchDemo, type Customer, type CustomerHistory, type CustomerPayload, type CustomerPredictionResearchDemo } from './api'
 import { Pagination } from '../components/Pagination'
+import { Autocomplete } from '../ui/Autocomplete'
 import { detailHref, safeReturnPath } from '../navigation/listState'
 
 const PAGE_SIZE = 20
@@ -84,12 +85,13 @@ export function Customers() {
   function changePage(nextPage: number) { setPage(nextPage); void loadCustomers(nextPage) }
   function changePageSize(nextPageSize: number) { setPageSize(nextPageSize); setPage(1); void loadCustomers(1, search, nextPageSize) }
   function applySearch(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const next = searchDraft.trim(); setSearch(next); setPage(1); void loadCustomers(1, next) }
+  const loadCustomerSuggestions = useCallback(async (query: string, signal: AbortSignal) => { const page = await getApiClient().request('customers/', { query: { page: 1, page_size: 12, search: query }, signal, decode: decodeCustomerPage }); return page?.results ?? [] }, [])
 
   return <>
     <div className="customers-hero"><div><p className="eyebrow">CUSTOMER RECORDS</p><h1>Customers</h1><p className="page-description">Maintain store-scoped customer details and review recorded purchase history.</p></div><div className="customers-hero-actions"><Badge tone="accent">Live customers</Badge>{hasSession ? <button className="button" onClick={() => setFormMode('create')}>Add customer</button> : null}</div></div>
     {!hasSession ? <CustomersState title="Sign in to view customers" description="Customer records are available only to an authenticated SellerOS account." action={<a className="button" href="/login">Go to sign in</a>} /> : <>
       {formMode ? <CustomerForm mode={formMode} customer={formMode === 'edit' ? selected : null} onCancel={() => setFormMode(null)} onSaved={(saved) => { setFormMode(null); void loadCustomers(page); void inspectCustomer(saved.id) }} /> : null}
-      <form className="card expenses-controls" onSubmit={applySearch}><label>Search name or contact<input className="input" type="search" value={searchDraft} onChange={event => setSearchDraft(event.target.value)} placeholder="Search authorized customers" /></label><button className="button" type="submit" disabled={loading}>{loading ? 'Searching…' : 'Search'}</button><button className="button button-secondary" type="button" onClick={() => { setSearchDraft(''); setSearch(''); setPage(1); void loadCustomers(1, '') }} disabled={loading}>Reset</button></form>
+      <form className="card expenses-controls" onSubmit={applySearch}><label>Search name or contact<Autocomplete value={searchDraft} onChange={setSearchDraft} onSelect={customer => setSearchDraft(customer.display_name)} loadSuggestions={loadCustomerSuggestions} getLabel={customer => `${customer.display_name}${customer.email ? ` · ${customer.email}` : ''}`} ariaLabel="Search authorized customers" placeholder="Search authorized customers" /></label><button className="button" type="submit" disabled={loading}>{loading ? 'Searching…' : 'Search'}</button><button className="button button-secondary" type="button" onClick={() => { setSearchDraft(''); setSearch(''); setPage(1); void loadCustomers(1, '') }} disabled={loading}>Reset</button></form>
       {loading ? <CustomersState title="Loading customers" description="Retrieving authorized customer records." loading /> : null}
       {error ? <CustomersState title="Unable to load customers" description={error} action={<button className="button" onClick={() => void loadCustomers(page)}>Retry</button>} /> : null}
       {!loading && !error && total === 0 ? <CustomersState title="No customer records yet" description="Add a customer when you need a store-owned profile for an order or follow-up." action={<button className="button" onClick={() => setFormMode('create')}>Add customer</button>} /> : null}

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiClientError } from '../api/client'
 import { getApiClient } from '../api/config'
 import { getAuthSession } from '../auth/session'
 import { decodeCustomerPage, type Customer } from '../customers/api'
 import { Badge, Card } from '../ui/primitives'
+import { Autocomplete } from '../ui/Autocomplete'
 
 type Assignment = {
   customer_id?: string
@@ -78,13 +79,14 @@ export function Segments() {
       if (version === calculationVersion.current) setAssignment(response ?? null)
     } catch (requestError) { if (!(requestError instanceof ApiClientError && requestError.kind === 'aborted')) setError(message(requestError)) } finally { if (version === calculationVersion.current) setLoading(false) }
   }
+  const loadCustomerSuggestions = useCallback(async (query: string, signal: AbortSignal) => { const page = await getApiClient().request('customers/', { query: { page: 1, page_size: 12, search: query }, signal, decode: decodeCustomerPage }); return page?.results ?? [] }, [])
 
   return <>
     <div className="segments-hero"><div><p className="eyebrow">CUSTOMER INTELLIGENCE</p><h1>Customer segmentation</h1><p className="page-description">Review a transparent purchase-behaviour group for one authorized customer at a time.</p></div><Badge tone="accent">Rule-based</Badge></div>
     {!signedIn ? <State title="Sign in to review segments" description="Customer segmentation is available only to an authenticated SellerOS account." /> : <>
       <Card className="segments-policy"><div><p className="eyebrow">EVIDENCE-BOUND ASSIGNMENT</p><h2>Use recorded delivered-order facts</h2><p>The service returns one versioned rule outcome for the chosen customer and time. It does not predict future customer value or make automated decisions.</p></div><a className="text-link" href="/customers">Review customer records <span aria-hidden="true">→</span></a></Card>
       <form className="card segments-controls" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void calculate() }}>
-        <label>Search customers<input className="input" type="search" value={customerSearch} onChange={event => { setCustomerSearch(event.target.value); setCustomerId(''); setAssignment(null) }} placeholder="Name or email" aria-label="Search authorized customers" /></label>
+        <label>Search customers<Autocomplete value={customerSearch} onChange={value => { setCustomerSearch(value); setCustomerId(''); setAssignment(null) }} onSelect={customer => { setCustomerId(customer.id); setCustomers(current => current.some(item => item.id === customer.id) ? current : [customer, ...current]); setAssignment(null) }} loadSuggestions={loadCustomerSuggestions} getLabel={customer => `${customer.display_name}${customer.email ? ` · ${customer.email}` : ''}`} ariaLabel="Search authorized customers" placeholder="Name or email" /></label>
         <label>Customer<select className="input" value={customerId} onChange={event => { setCustomerId(event.target.value); setAssignment(null) }} disabled={loadingCustomers || customers.length === 0} required><option value="">{loadingCustomers ? 'Searching customers…' : 'Choose a customer'}</option>{customers.map(customer => <option key={customer.id} value={customer.id}>{customer.display_name}{customer.email ? ` · ${customer.email}` : ''}</option>)}</select></label>{customerHasMore ? <div className="segments-pagination"><button className="table-action" type="button" onClick={() => void loadCustomerPage(customerPage + 1, true)} disabled={loadingCustomers}>{loadingCustomers ? 'Loading more…' : 'Load more authorized customers'}</button></div> : null}
         <label>Analysis date/time (Asia/Dhaka)<input className="input" type="datetime-local" value={asOf} onChange={event => { setAsOf(event.target.value); setAssignment(null) }} required /><small className="field-help">Converted to UTC for the authorized API request.</small></label>
         <button className="button" disabled={!customerId || !asOf || loading || loadingCustomers}>{loading ? 'Calculating…' : 'Calculate segment'}</button>
