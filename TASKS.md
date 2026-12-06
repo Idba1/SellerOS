@@ -208,6 +208,13 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; no persistent records changed)
 - Updated affected Forecast and Simulator selection handlers to preserve their displayed entity labels under the new contract; list autocomplete keys now use stable record IDs where available.
 - Focused checks: `node frontend/tests/autocomplete-segmentation-contract.cjs` PASS; `npm run typecheck --prefix frontend` PASS; authenticated localhost browser verified search suggestions, menu dismissal, preserved `Sumaiya Khan 010` selection, enabled calculation, and a returned `High Value` assignment with 6 purchases and BDT 12,344.00 trailing spend. Existing local Django process returned HTTP 200 for the authorized segmentation request.
 
+## Final project QA, production deployment and live acceptance (2026-12-06)
+Status: PARTIAL / BLOCKED_HOSTED_DATA (owner-authorized deployment batch)
+- Local quality gates and public service health checks completed. The hosted frontend/backend are reachable, but no authorized Render database/operator credential or owner test session is available to inspect, synchronize, or authenticate against the hosted Rupkotha workspace.
+- Current local selleros_dev Rupkotha counts are recorded in docs/testing/final-production-qa-report.md; they supersede older count claims without mutating the database.
+- Test-only browser harness corrections were made for strict response fixtures, async store setup loading, expected protected-route 401s, and current control labels. The remaining order/customer/expense/forecast smoke scripts still contain stale selectors/fixtures and are explicitly not counted as passes.
+- No hosted database write, seed, migration, secret change, or live authenticated workflow is claimed until the missing operator credential/session is supplied.
+
 ## Complete Profit Intelligence data integrity and user experience (2026-12-06)
 Status: VERIFIED_LOCAL (LOCAL_ONLY; authorized non-deploying branch)
 - Investigation: local `selleros_dev` Rupkotha contains four intentionally costless synthetic catalogue products (`RUP-SYN-P-075` Phone Cover 4, `RUP-SYN-P-077` Kitchen Accessories 4, `RUP-SYN-P-079` Eid Gift Box 4, `RUP-SYN-P-080` Desk Organizer 4). They account for 36 missing delivered order-item cost snapshots from 2026-09-05 through 2026-12-05 (18/6/6/6 respectively). Across all history there are 61 null snapshots: 36 delivered, 20 cancelled and 5 pending.

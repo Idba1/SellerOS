@@ -73,3 +73,16 @@ their retention or quota policies. The showcase therefore has no uptime or
 performance guarantee. `RUP-SYN` data is fictional; analytics are suitable for
 demonstration only. Forecast/customer ML live-release flags and external LLM
 providers remain disabled.
+
+## Final QA checkpoint (2026-12-06)
+
+The public services currently respond at selleros-frontend.onrender.com and
+selleros-api-kbc3.onrender.com; /health/ and /ready/ passed after a normal
+cold start, and unauthenticated store access correctly returns 401. The final
+owner-authorized deployment batch could not complete hosted data synchronization
+or authenticated acceptance because no Render operator/database credential or
+owner test session was available to Codex. Do not run the seed or synchronization
+command until the exact hosted database identity is inspected, a recoverable
+backup exists, and a transactional dry-run mapping has been reviewed. The
+current local Rupkotha counts are recorded in
+docs/testing/final-production-qa-report.md; they are not hosted counts.

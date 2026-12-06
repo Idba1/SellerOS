@@ -23,3 +23,6 @@ You are the implementation agent for SellerOS (React/TypeScript/Vite, Django/DRF
 
 ## Task state
 Owner approves TASKS.md scope. Codex updates execution status and PROGRESS.md; supervisor supplies new tasks and REVIEW.md findings. Use PENDING, IN_PROGRESS, IMPLEMENTED_UNVERIFIED, READY_FOR_REVIEW, VERIFIED, BLOCKED, OUT_OF_SCOPE. Only mark VERIFIED when evidence satisfies acceptance criteria. Review may reopen a task. Do not self-approve expanded scope or erase previous failed evidence.
+
+## Final production-QA authorization (current owner brief)
+The owner explicitly authorized the final QA/deployment batch dated 2026-12-06, including safe integration to `main`, Render deployment, and synchronization of the authorized synthetic Rupkotha demo dataset. This is a task-scoped supersession of the default LOCAL_ONLY boundary, not a standing permission for unrelated production writes. Continue to require exact hosted database/operator credentials, transactional/idempotent synchronization, secret protection, store isolation, and fail-closed ML/provider restrictions. If those credentials are unavailable, do not guess or seed; record the blocker and leave hosted data unchanged.

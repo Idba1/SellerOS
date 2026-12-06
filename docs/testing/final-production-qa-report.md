@@ -1,0 +1,77 @@
+# SellerOS final production QA checkpoint
+
+Date: 2026-12-06
+
+Status: **PARTIAL / BLOCKED_HOSTED_DATA**
+
+## Scope
+
+The owner authorized the final QA, main-branch integration, Render deployment,
+and hosted synthetic Rupkotha synchronization for this batch. The repository
+and public services were checked without changing hosted data. Full production
+acceptance cannot be claimed until an authorized Render database/operator
+credential and an authenticated owner/test session are available.
+
+## Local quality gate
+
+- Django apps/core: **304/304 PASS**.
+- makemigrations check, migrate plan, and production check --deploy: **PASS**;
+  no pending migrations or deployment warnings.
+- Frontend API contracts: **7/7 PASS**.
+- Autocomplete/segmentation, feedback, form-primitives, typecheck and build:
+  **PASS**.
+- Corrected browser harnesses (dashboard, auth, store profile, products,
+  inventory): **PASS**. Expected protected-route 401/404 and missing-
+  configuration diagnostics are classified explicitly.
+- Orders, customers, expenses, and forecast smoke scripts still contain stale
+  selectors or fixtures and are **not counted as passes**. Their failures did
+  not establish a production defect.
+
+## Public hosted checks
+
+- Frontend https://selleros-frontend.onrender.com/: HTTP 200; the SellerOS
+  shell renders and protected pages show Sign in required without a session.
+- API https://selleros-api-kbc3.onrender.com/health/: HTTP 200 status ok after
+  cold start.
+- API /ready/: HTTP 200 with application and database checks ok.
+- /api/v1/stores/current/ without a session: expected HTTP 401
+  not_authenticated.
+
+No hosted DB identity/count inspection, backup, local-to-hosted mapping, seed,
+authenticated feature workflow, persistence-after-redeploy check, or hosted
+DB/API/UI reconciliation was executed because the required operator credential
+and owner session were unavailable. Hosted data remains untouched.
+
+## Current local Rupkotha snapshot
+
+Read-only ORM evidence from selleros_dev:
+
+| Entity | Count |
+| --- | ---: |
+| Products | 80 |
+| Image rows | 85 |
+| Variants | 120 |
+| Customers | 400 |
+| Orders | 2,301 |
+| Order items | 4,586 |
+| Status events | 8,479 |
+| Stock units | 160 |
+| Inventory movements | 4,320 |
+| Expenses | 279 |
+
+Orders cover 2025-01-01 through 2026-12-06 UTC. Delivered orders: 2,079,
+from 2025-01-05 through 2026-12-05 in Asia/Dhaka. These are local values only;
+they are not a claim of hosted parity.
+
+## Safety and readiness
+
+Production ML inference and external LLM providers remain disabled. Forecast
+provenance remains immutable and fail-closed. No secrets, personal media,
+database dumps, session tokens, or credentials were committed.
+
+The local codebase is release-ready for the accepted deterministic/demo scope.
+Hosted release and live acceptance remain
+**BLOCKED_PENDING_OPERATOR_ACCESS**. The next safe action is to obtain the
+authorized Render DB/operator credential and owner test session, then perform
+the documented backup, dry-run mapping, transactional synchronization,
+authenticated browser pass, and post-deploy reconciliation.

@@ -270,6 +270,36 @@ Independent reconciliation against local Rupkotha data:
 
 Verification: focused `apps.expenses apps.inventory` Django tests 34/34 PASS; frontend typecheck PASS; frontend production build PASS. Authenticated browser rerun of the new controls was not claimed because owner review credentials were unavailable. Existing accepted browser evidence remains unchanged. No persistent Rupkotha rows, hosted database, Render deployment, migration, reseed or `main` push occurred.
 
+## Final project QA and production handoff attempt (2026-12-06)
+
+This checkpoint is separate from earlier LOCAL_ONLY reports. The owner authorized deployment and hosted synthetic-data synchronization for this batch, but the required Render operator/database credential and authenticated owner test session were not available in the execution environment. No hosted write, seed, migration, credential change, or secret exposure occurred.
+
+### Local release gate
+
+| Check | Result |
+| --- | --- |
+| Django regression suite (apps core) | 304/304 PASS |
+| Django deploy/system/migration checks | PASS; no pending operations |
+| Frontend API contracts | 7/7 PASS |
+| Autocomplete/segmentation, feedback, form primitives | PASS |
+| Frontend typecheck/build | PASS; existing Vite chunk-size advisory only |
+| Browser smoke | Dashboard, auth, store setup, products, inventory PASS; orders/customers/expenses/forecast scripts remain stale and are not claimed |
+
+### Public hosted checks
+
+- Frontend: https://selleros-frontend.onrender.com/ returned HTTP 200 and rendered the SellerOS shell. Protected pages correctly rendered Sign in required without a session.
+- API: https://selleros-api-kbc3.onrender.com/health/ returned HTTP 200 status ok after cold start; /ready/ returned HTTP 200 with application/database checks passing.
+- Auth boundary: /api/v1/stores/current/ without a session returned the expected 401 not_authenticated response.
+- Authenticated hosted workflows, hosted DB identity/counts, local-to-hosted mapping, media persistence after redeploy, and hosted analytics reconciliation are NOT VERIFIED because no authorized session/operator credential was present.
+
+### Current local database evidence (read-only)
+
+The current selleros_dev Rupkotha store contains 80 products, 85 image rows, 120 variants, 400 customers, 2,301 orders, 4,586 order items, 8,479 status events, 160 stock units, 4,320 inventory movements, and 279 expenses. Order coverage is 2025-01-01 through 2026-12-06 UTC; 2,079 orders are delivered, spanning 2025-01-05 through 2026-12-05 in Asia/Dhaka. These values are current local evidence only and are not a claim of hosted parity.
+
+### Final readiness
+
+The codebase is locally release-ready for the accepted deterministic/demo scope, with hosted release and live acceptance BLOCKED_PENDING_OPERATOR_ACCESS. Production ML inference, external LLM providers, and untrusted forecast provenance remain disabled. Resume by supplying the authorized Render DB/operator credential and owner test session, then perform the documented backup, dry-run mapping, transactional sync, authenticated browser pass, and post-deploy reconciliation before claiming full production acceptance.
+
 ## Final intelligence feature corrections (2026-12-06)
 
 The local-only owner acceptance pass corrected runtime forecast configuration and completed deterministic advisor and simulator presentation. Ignored local configuration persists the baseline flag, protected Rupkotha store UUID and exact 80-product UUID manifest across normal Django restarts; production settings remain fail-closed. `RUP-SYN-P-037` at 2026-08-23 returns `available`, `complete`, 578 observed days and seven computed values; 27 products have genuine nonzero seven-day totals. Unavailable states distinguish unconfigured provenance, manifest mismatch and out-of-window history.

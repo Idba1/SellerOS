@@ -210,6 +210,30 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Changed `frontend/src/segments/Segments.tsx` to keep one selected authorized customer object, remove duplicate/native selection and auto-first behavior, preserve context through calculation, and reject mismatched response customer IDs. Forecast/Simulator selection labels were updated for the shared contract.
 - Verification: `node frontend/tests/autocomplete-segmentation-contract.cjs` PASS; `npm run typecheck --prefix frontend` PASS; authenticated localhost `/segments` flow PASS — searching `Sumaiya`, selecting `Sumaiya Khan 010` closed the suggestion list and enabled calculation; the server returned `High Value`, 6 eligible purchases, and BDT 12,344.00 trailing spend. No database mutation, migration, seed, hosted service or main-branch operation occurred.
 
+## Final project QA and deployment checkpoint (2026-12-06)
+
+Status: PARTIAL / BLOCKED_HOSTED_DATA
+
+Local quality evidence:
+
+- backend test apps/core — 304/304 PASS.
+- makemigrations --check --dry-run, migrate --plan, and production check --deploy — PASS; no pending migrations or deploy warnings.
+- API contracts — 7/7 PASS; autocomplete/segmentation, feedback, and form-primitives contracts — PASS.
+- Frontend typecheck and production build — PASS (existing Vite chunk-size advisory only).
+- Corrected browser harnesses auth, store setup, products, inventory, and dashboard — PASS. Expected 401/404/configuration diagnostics are classified explicitly.
+- Orders, customers, expenses, and forecast smoke scripts remain stale against current selectors/strict fixtures and are not counted as passes; no production defect was inferred from those harness failures.
+
+Hosted evidence:
+
+- selleros-frontend.onrender.com — HTTP 200; SellerOS shell loads and protected routes show Sign in required when unauthenticated.
+- selleros-api-kbc3.onrender.com/health/ — HTTP 200 status ok after cold start; /ready/ — HTTP 200 with app=ok and database=ok.
+- /api/v1/stores/current/ without a session — expected 401 not_authenticated.
+- No hosted database/operator credential, owner session, or Render API credential was present. Hosted identity inspection, backup, Rupkotha synchronization, authenticated live workflows, and hosted DB/API/UI reconciliation remain blocked/not verified. Hosted data was not modified.
+
+Current local database snapshot (read-only): 80 products, 85 images, 120 variants, 400 customers, 2,301 orders, 4,586 order items, 8,479 status events, 160 stock units, 4,320 movements, and 279 expenses. Orders cover 2025-01-01 through 2026-12-06 UTC; 2,079 are delivered (2025-01-05 through 2026-12-05 Asia/Dhaka). These counts are current evidence only and do not imply hosted parity.
+
+Production ML/provider restrictions remain fail-closed; no secrets, personal media, database dump, or credentials were committed.
+
 ## Complete Profit Intelligence data integrity and user experience (2026-12-06)
 - Status: VERIFIED_LOCAL on `codex/sup-01-04-local-only`; execution remained LOCAL_ONLY.
 - Root cause/data evidence: four seed products intentionally have `unit_cost=NULL`; they produce 36 missing delivered immutable snapshots (Phone Cover 4: 18, Kitchen Accessories 4: 6, Eid Gift Box 4: 6, Desk Organizer 4: 6) dated 2026-09-05–2026-12-05. The complete local history has 61 null snapshots (36 delivered, 20 cancelled, 5 pending). No trusted historical cost source exists, so no current cost or zero was substituted.

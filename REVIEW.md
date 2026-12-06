@@ -189,6 +189,16 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY)
 - Customer Segmentation now uses one searchable selector with an independent selected record, no redundant native select/load-more/auto-first behavior, and response identity validation before rendering an assignment.
 - Evidence: static contract regression PASS, frontend typecheck PASS, and authenticated localhost browser PASS for search → select → calculate (`Sumaiya Khan 010`, `High Value`, 6 purchases, BDT 12,344.00 trailing spend). No persistent records changed. Remaining scope is limited to broader browser matrix coverage outside this focused interaction.
 
+## Final project QA / deployment review (2026-12-06)
+
+Review status: PARTIAL — hosted data and authenticated live acceptance blocked.
+
+The local release gate passed the relevant Django suite (304/304), migration/deployment checks, API contracts, frontend typecheck/build, and corrected dashboard/auth/store/products/inventory smoke coverage. The corrected harnesses wait for completed async states, satisfy strict API fixture contracts, and distinguish intentional protected-route 401/404 responses from unexpected failures. Four older smoke scripts still use stale selectors/fixtures and are recorded as not-tested rather than suppressed.
+
+Render public health is healthy after cold start (health and ready HTTP 200), and unauthenticated protected access correctly returns 401. The public frontend shell and protected signed-out states load. The final brief authorized hosted synchronization and main integration, but the environment contains no Render API key, hosted database/operator credential, or owner-controlled authenticated test session. No hosted database or secret was touched; hosted record counts, authenticated workflows, persistence after redeploy, and production DB/API/UI reconciliation remain unverified.
+
+The current read-only local Rupkotha snapshot is 80 products, 85 images, 120 variants, 400 customers, 2,301 orders, 4,586 items, 8,479 status events, 160 stock units, 4,320 movements, and 279 expenses through 2026-12-06. This supersedes older report counts for this checkpoint only. ML/provider restrictions remain unchanged and fail-closed.
+
 ## Complete Profit Intelligence data integrity and user experience (2026-12-06)
 
 - Status: VERIFIED_LOCAL; LOCAL_ONLY on `codex/sup-01-04-local-only`.
