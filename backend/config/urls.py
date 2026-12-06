@@ -1,6 +1,7 @@
 from django.urls import include, path
 
 from core.health import health, readiness
+from core.release import version
 
 urlpatterns = [
     path("api/v1/auth/", include("apps.accounts.api.urls")),
@@ -18,4 +19,5 @@ urlpatterns = [
     path("api/v1/notifications/", include("apps.notifications.api.urls")),
     path("health/", health, name="health"),
     path("ready/", readiness, name="readiness"),
+    path("version/", version, name="version"),
 ]

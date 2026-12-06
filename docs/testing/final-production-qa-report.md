@@ -101,3 +101,21 @@ workflows, post-deploy persistence and hosted reconciliation remain unverified.
 See `docs/testing/production-stabilization-report.md` for the exact access
 checklist and safe continuation sequence. No hosted data, secrets, migrations,
 seed commands or deployment hooks were changed during this follow-up.
+
+## Final production recovery inspection (2026-12-07)
+
+Render read-only inspection confirmed that `selleros-frontend` and
+`selleros-api` are connected to `Idba1/SellerOS` on `main`, deploy on commit,
+and currently serve revision `1f320e9`. The persistent `selleros-db` service is
+present. Public `/health/` and `/ready/` returned HTTP 200 with database
+readiness. The current older deployment returned 404 for the newly added
+`/version/` and `/version.json` endpoints, so release parity is intentionally
+not claimed until the next deployment is verified by both identities.
+
+The local release-identity implementation and focused tests passed (Django
+core 35/35, frontend typecheck, production build and `git diff --check`). No
+hosted data or deployment setting was changed. Hosted backup, synchronization,
+authenticated owner workflows and DB/API/UI reconciliation remain blocked by
+the missing protected PostgreSQL/operator connection, exact Rupkotha UUID
+manifest and owner-authenticated session. See
+`docs/testing/production-recovery-release-report.md`.

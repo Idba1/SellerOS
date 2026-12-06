@@ -49,6 +49,17 @@ strict frontend-origin CORS allow-list. The frontend contains only the public
    It creates only `RUP-SYN` synthetic records for Monira Islam's Rupkotha
    workspace.
 
+## Release identity verification
+
+Every accepted deployment should be checked by release identity, not only by
+the dashboard UI. The API exposes a safe, cache-disabled `GET /version/` JSON
+response containing `service` and the provider commit SHA. The static frontend
+publishes the matching `GET /version.json` file. Both values are sourced from
+the Render build/runtime commit and fall back to `unknown` when the provider
+does not supply a valid SHA. They never include credentials, API origins,
+store UUIDs or business records. Compare both endpoints with the intended Git
+commit before claiming release parity.
+
 ## Verification checklist
 
 - Open the static-site URL and sign in with `moniraislam793@gmail.com` and the

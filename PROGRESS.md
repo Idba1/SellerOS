@@ -255,3 +255,11 @@ tree clean.
 - Confirmed and corrected the source-level Render defect: `render.yaml` now enables `FORECAST_BASELINE_API_ENABLED` and declares protected hosted synthetic provenance inputs. The backend still returns unavailable unless exact immutable store/product UUID evidence and verified history pass.
 - Environment inspection found no Render API/service credential, hosted DB/operator credential, owner password or authenticated browser session. No hosted row, secret, backup, migration, seed or deployment was touched.
 - Report: `docs/testing/production-stabilization-report.md`. Next action requires owner/operator access, then backup → dry-run mapping → transactional sync → deploy → authenticated DB/API/UI reconciliation.
+
+## Final production recovery and release traceability (2026-12-07)
+- Status: **PARTIAL / BLOCKED_HOSTED_DATA_ACCESS**.
+- Read-only Render inspection confirmed `Idba1/SellerOS` on `main`, frontend and API `On Commit` deployment, the persistent `selleros-db` service, and live revision `1f320e9` for both public services. `/health/` and `/ready/` returned HTTP 200 with database readiness.
+- Added safe release identity endpoints/build metadata (`GET /version/` and frontend `version.json`) with validated provider SHA and no sensitive configuration exposure. The endpoints are not yet present on the older live revision, so post-deploy parity must be checked after the next authorized deployment.
+- Local verification: focused Django core `35/35 PASS`, frontend typecheck PASS, production build PASS, and `git diff --check` PASS.
+- No hosted database, media, migration, seed, secret, or deployment hook was changed. A least-privilege hosted PostgreSQL/operator connection, recoverable backup, Rupkotha UUID manifest and owner-authenticated test session remain required before hosted synchronization and live acceptance can be claimed.
+- Report: `docs/testing/production-recovery-release-report.md`.

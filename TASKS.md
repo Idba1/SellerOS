@@ -229,3 +229,11 @@ Status: BLOCKED_PENDING_OPERATOR_ACCESS
 - Protected forecast eligibility remains fail-closed: numerical output still requires the exact hosted store UUID, complete product UUID manifest and immutable verified history. ML inference, customer prediction and external LLM providers remain disabled.
 - No Render API key, hosted database/operator credential, owner password or authenticated browser session is available in this environment. No hosted synchronization, backup, seed, migration, deployment, secret change or authenticated acceptance was attempted.
 - Exact required operator access and the safe backup/dry-run/sync/deploy sequence are recorded in `docs/testing/production-stabilization-report.md`.
+
+## Final production recovery and release traceability (2026-12-07)
+Status: PARTIAL / BLOCKED_HOSTED_DATA_ACCESS
+- Render read-only inspection verified the linked `Idba1/SellerOS` `main` services, `On Commit` deployment mode, persistent `selleros-db`, live revision `1f320e9`, and healthy `/health/` plus `/ready/` responses.
+- Added non-sensitive backend `/version/` and frontend `version.json` release identity checks. They fail closed to `unknown` when the provider SHA is absent or malformed and expose no secrets or private record identifiers.
+- Local focused verification passed: Django core 35/35, frontend typecheck, frontend production build, and diff check.
+- Hosted data synchronization, backup, authenticated owner workflows and post-deploy reconciliation remain pending because no protected hosted PostgreSQL/operator connection, exact Rupkotha manifest or owner test session is available. No hosted state was mutated.
+- Evidence: `docs/testing/production-recovery-release-report.md`.

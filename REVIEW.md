@@ -229,3 +229,21 @@ reconciliation were not claimed because the required Render/operator/database
 credential and owner session are absent. No hosted data or secret was changed.
 The exact access checklist and continuation sequence are in
 `docs/testing/production-stabilization-report.md`.
+
+## Final production recovery and release traceability (2026-12-07)
+
+The Render operator dashboard was inspected read-only. `selleros-frontend` and
+`selleros-api` are linked to `Idba1/SellerOS` on `main` with `On Commit`
+deployment; both currently serve revision `1f320e9`. The persistent
+`selleros-db` service is present. Public `/health/` and `/ready/` checks passed
+with application and database readiness. The live older revision does not yet
+serve the new `/version/` or `/version.json` identity endpoints.
+
+The local correction adds validated provider-SHA release identity for the
+backend and frontend without exposing secrets, origins, UUIDs or records.
+Focused Django core tests (35/35), frontend typecheck, production build and
+diff checks passed. No hosted row, backup, migration, seed, media object,
+secret or deployment hook was changed. Hosted synchronization and authenticated
+acceptance remain blocked until protected database/operator access, the exact
+Rupkotha identity manifest and an owner-authenticated test session are supplied.
+See `docs/testing/production-recovery-release-report.md`.
