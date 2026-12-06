@@ -147,6 +147,12 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; authenticated browser evidence remains envir
 - Root cause confirmed through live HTTP inspection: multiple stale Django runserver processes were sharing port 8000; the owner-facing response was HTTP 200 with rows but omitted `summary`, so the strict frontend decoder correctly rejected it.
 - Restarted the exact local runserver processes and verified the current backend response includes complete store-scoped summary fields. Improved network, authorization, protocol and server error messages, removing the duplicated `inventory inventory` wording.
 - Added regression coverage proving summary values describe the complete filtered population across pages and stock-state filters. Focused inventory suite passed 26/26; related Products/Orders/Customers/Expenses API suites passed 33/33; frontend typecheck/build and diff checks passed.
+
+## Fixed sidebar and professional scrolling behaviour (2026-12-06)
+Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence remains environment-blocked)
+- Anchored the desktop sidebar to the viewport at 100dvh with a subtle independently scrollable navigation area; the three Workspace, Intelligence and Manage groups remain available.
+- Made the topbar sticky within the shell and locked body scrolling while the mobile navigation drawer is open, restoring the prior overflow state on close.
+- Frontend typecheck/build and `git diff --check` passed. No page components, APIs, database records, hosted services or business calculations changed.
 ## Complete demand intelligence, advisor and smart search (2026-12-06)
 Status: IMPLEMENTED_LOCAL; owner-authenticated browser evidence remains credential-dependent.
 - Added authenticated, store-scoped paginated catalogue forecasting with exact provenance/history checks, stock/image metadata, eligibility reasons, estimates and summary counts.

@@ -161,3 +161,8 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Confirmed root cause on localhost: duplicate stale Django processes served an older `/api/v1/inventory/` response. The response was HTTP 200 with `count=160` and 20 rows but no `summary`, causing `decodeStockUnitPage` to reject it.
 - After stopping only the verified local `runserver 127.0.0.1:8000` processes and starting the current revision, authenticated HTTP returned `count=160`, `results=20`, and `summary={matching_stock_units:160, low_stock_units:19, out_of_stock_units:35, without_threshold_units:0}`. No persistent records were changed.
 - Fixed user-facing error classification and added complete-summary pagination/filter regression coverage. Inventory 26/26 and related API 33/33 passed; frontend typecheck/build and diff checks passed. Browser E2E remains blocked by missing owner credentials/browser executable.
+
+## Fixed sidebar and professional scrolling behaviour (2026-12-06)
+- Implemented in `AppLayout` and shared shell styles only. Desktop sidebar is fixed to the left at 100dvh with internal nav scrolling and the topbar remains sticky; the app body retains normal document scrolling and table horizontal scrolling.
+- Mobile navigation retains the existing drawer/scrim behavior and now prevents background scroll while open, restoring it when closed. Store identity remains topbar-only and MANAGE remains visible in the sidebar.
+- Evidence: `npm run typecheck --prefix frontend`, `npm run build --prefix frontend`, and `git diff --check` passed. Browser viewport/long-page verification is not claimed because the known local Playwright executable and owner credentials remain unavailable.

@@ -142,3 +142,8 @@ Independent local reconciliation matched the API: all expenses 250 / BDT 2,275,8
 - Live diagnosis found stale duplicate Django processes, not a backend source or database defect. The current backend source already emits the required four-field summary; a clean restart restored that contract to the actual HTTP endpoint.
 - Frontend now reports network/auth/protocol/server failures clearly, and the duplicated `SellerOS could not load inventory inventory` fallback is gone. The new test verifies summary totals remain complete when only one paginated row is returned.
 - Evidence: authenticated local HTTP 200 with 160 units and summary values 160/19/35/0; inventory tests 26/26; related API regressions 33/33; frontend typecheck/build/diff checks pass. No hosted or persistent Rupkotha data changed.
+
+## Fixed sidebar and professional scrolling behaviour (2026-12-06)
+- Status: IMPLEMENTED_UNVERIFIED; LOCAL_ONLY on `codex/sup-01-04-local-only`.
+- Global shell now keeps the desktop sidebar fixed and full-height, gives navigation its own subtle scroll track, keeps the topbar sticky, and prevents mobile background scrolling while the drawer is open.
+- The existing Workspace, Intelligence and Manage routes, active states, store dropdown, notifications and table scroll containers are preserved. Frontend typecheck/build/diff checks pass; multi-viewport browser evidence remains blocked by the known environment limitation.

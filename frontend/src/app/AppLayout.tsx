@@ -104,6 +104,13 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
   }, [navigationOpen])
 
   useEffect(() => {
+    if (!navigationOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [navigationOpen])
+
+  useEffect(() => {
     if (!session) return
     let active = true
     let timer: number | undefined
