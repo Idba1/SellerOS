@@ -147,3 +147,4 @@ Independent local reconciliation matched the API: all expenses 250 / BDT 2,275,8
 - Status: IMPLEMENTED_UNVERIFIED; LOCAL_ONLY on `codex/sup-01-04-local-only`.
 - Global shell now keeps the desktop sidebar fixed and full-height, gives navigation its own subtle scroll track, keeps the topbar sticky, and prevents mobile background scrolling while the drawer is open.
 - The existing Workspace, Intelligence and Manage routes, active states, store dropdown, notifications and table scroll containers are preserved. Frontend typecheck/build/diff checks pass; multi-viewport browser evidence remains blocked by the known environment limitation.
+- Follow-up regression fix explicitly assigns the fixed-sidebar shell's app body to grid column 2; this resolves the owner report that only the sidebar was visible.

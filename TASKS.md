@@ -153,6 +153,7 @@ Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence remai
 - Anchored the desktop sidebar to the viewport at 100dvh with a subtle independently scrollable navigation area; the three Workspace, Intelligence and Manage groups remain available.
 - Made the topbar sticky within the shell and locked body scrolling while the mobile navigation drawer is open, restoring the prior overflow state on close.
 - Frontend typecheck/build and `git diff --check` passed. No page components, APIs, database records, hosted services or business calculations changed.
+- Follow-up correction explicitly places the app body in desktop grid column 2 after the sidebar becomes fixed, preventing the content from rendering underneath the sidebar.
 ## Complete demand intelligence, advisor and smart search (2026-12-06)
 Status: IMPLEMENTED_LOCAL; owner-authenticated browser evidence remains credential-dependent.
 - Added authenticated, store-scoped paginated catalogue forecasting with exact provenance/history checks, stock/image metadata, eligibility reasons, estimates and summary counts.

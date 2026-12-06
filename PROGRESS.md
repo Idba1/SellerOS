@@ -166,3 +166,4 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Implemented in `AppLayout` and shared shell styles only. Desktop sidebar is fixed to the left at 100dvh with internal nav scrolling and the topbar remains sticky; the app body retains normal document scrolling and table horizontal scrolling.
 - Mobile navigation retains the existing drawer/scrim behavior and now prevents background scroll while open, restoring it when closed. Store identity remains topbar-only and MANAGE remains visible in the sidebar.
 - Evidence: `npm run typecheck --prefix frontend`, `npm run build --prefix frontend`, and `git diff --check` passed. Browser viewport/long-page verification is not claimed because the known local Playwright executable and owner credentials remain unavailable.
+- Post-run fix: desktop `.app-body` now explicitly occupies grid column 2; localhost Vite serves the rebuilt shell with HTTP 200.
