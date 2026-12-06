@@ -93,6 +93,14 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; pushed only to `codex/sup-01-04-local-only`)
 - Actual browser values: August 2026 delivered net sales BDT 467,850.32; 76 delivered orders; 296 units; estimated profit BDT 186,051.26. Latest 60-day coverage remains honestly unknown.
 - No persistent Rupkotha rows, hosted database, Render deployment, migration, reseed, or `main` push was performed.
 
+## Owner feedback OA-07–OA-10 — Navigation, pagination and filtered financial totals (2026-12-06)
+Status: IMPLEMENTED_LOCAL (LOCAL_ONLY; authenticated browser rerun requires owner review credentials)
+- OA-07: shared accessible Pagination is now used by products, customers, orders, inventory, movement history, expenses and notifications. It provides authoritative ranges/counts, first/previous/numbered/next/last controls, 10/20/50/100 page sizes where supported, responsive layout, and filter/page-size resets.
+- OA-08: routed detail pages use a safe allow-listed `return_to` path and visible back controls. Product, customer and order rows preserve the originating list query when opened through the routed action; direct routes fall back safely to the canonical list.
+- OA-09: expense summaries aggregate the complete filtered queryset before pagination and expose Decimal-string BDT totals, averages and matching counts. The UI distinguishes full filtered totals from current-page subtotal and applied filter state.
+- OA-10: inventory exposes server-derived matching, low-stock, out-of-stock and no-threshold counts; existing product/customer/order counts remain authoritative API counts and order labels retain filtered-record semantics.
+- Verification boundary: no hosted database, Render deployment, migration, reseed or `main` push.
+
 ## Final visual finishing and acceptance freeze (2026-12-06)
 Status: VERIFIED_LOCAL (LOCAL_ONLY; implementation frozen after this handoff)
 - Corrected responsive chart wrapping and donut geometry, dashboard product preview length, desktop stock/report grid alignment, analytics trend/ranking presentation, catalogue width/thumbnail alignment, and routed product-detail media hierarchy.

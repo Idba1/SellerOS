@@ -258,3 +258,14 @@ npm run build --prefix frontend — PASS
 The forecast UI now includes server product/SKU search, 30/60/90-day observed ranges, combined history/forecast visualization, summary cards, accessible estimate table and selected-method evaluation disclosure. Segmentation now converts store-local input to UTC and guards against stale calculations. Authenticated Playwright owner verification was not run or claimed because `REVIEW_AUTH_TOKEN`, `REVIEW_AUTH_ACCOUNT_ID` and `REVIEW_AUTH_EMAIL` were unavailable. No persistent records, hosted services or main branch were changed.
 
 Status: `VERIFIED_LOCAL_WITH_OWNER_BROWSER_BLOCKER`.
+
+## OA-07–OA-10 navigation, pagination and filtered financial totals (2026-12-06)
+
+Implemented locally on `codex/sup-01-04-local-only` without hosted writes. A shared accessible Pagination component now covers Products, Customers, Orders, Inventory/movement history, Expenses and Notifications with API-authoritative counts, range text, first/last navigation and supported page sizes. Detail routes use a safe allow-listed `return_to` path and visible back controls. Expense summaries are calculated across the complete filtered queryset before pagination; inventory exposes server-derived matching/low/out/no-threshold counts.
+
+Independent reconciliation against local Rupkotha data:
+
+- All expenses: database 250 / BDT 2,275,875.00 / average BDT 9,103.50; API summary matched exactly.
+- `Office supplies`: database 21 / BDT 188,589.00 / average BDT 8,980.43; API summary matched exactly while requesting page size 1.
+
+Verification: focused `apps.expenses apps.inventory` Django tests 34/34 PASS; frontend typecheck PASS; frontend production build PASS. Authenticated browser rerun of the new controls was not claimed because owner review credentials were unavailable. Existing accepted browser evidence remains unchanged. No persistent Rupkotha rows, hosted database, Render deployment, migration, reseed or `main` push occurred.

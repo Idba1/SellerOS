@@ -112,3 +112,11 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Evidence/report: `docs/testing/synthetic-catalogue-image-audit.md`, refreshed `docs/testing/review-03-products-1440.png` and `review-03-product-detail-1440.png`; private rollback manifest remains ignored under `backend/var/catalogue-correction/`.
 - Commits: implementation `675d709`; verification/docs/evidence `31d45b1`. Both are pushed to `origin/codex/sup-01-04-local-only`; no hosted DB, Render deployment or `main` merge.
 - Remaining limitation: imagery is synthetic representative illustration, not licensed product photography; hosted data remains unchanged.
+
+## Owner feedback OA-07–OA-10 (2026-12-06)
+- Task/status: implemented locally on `codex/sup-01-04-local-only`; execution remains LOCAL_ONLY.
+- Changes: added reusable accessible pagination across Products, Customers, Orders, Inventory/movement history, Expenses and Notifications; added allow-listed detail return paths/back controls; added pre-pagination expense aggregates; added inventory stock-state summary counts and filter-aware expense summary cards.
+- Reconciliation: local Rupkotha ORM expense totals were 250 records, BDT 2,275,875.00, average BDT 9,103.50; authenticated in-process API returned the same count and summary with page size 10. `Office supplies` independently reconciled as DB 21 / BDT 188,589.00 / average BDT 8,980.43 and API 21 / BDT 188,589.00 / average BDT 8,980.43 while returning one page row.
+- Tests: `manage.py test apps.expenses apps.inventory --keepdb --verbosity 1` PASS (34/34); `npm run typecheck --prefix frontend` PASS; `npm run build --prefix frontend` PASS. Authenticated browser rerun was not claimed because no owner review token was available; prior accepted browser evidence remains unchanged.
+- Files: `frontend/src/components/Pagination.tsx`, `frontend/src/navigation/listState.ts`, affected workspace components/API decoders/styles, expense/inventory API views and focused tests.
+- Remaining limitation: full browser verification of all page-size controls and back/forward preservation requires owner-controlled review credentials. No persistent Rupkotha rows were modified.

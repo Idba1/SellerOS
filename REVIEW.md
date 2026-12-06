@@ -95,3 +95,9 @@ No source changes or local tests were performed by the supervisor during this in
 - OA-FIX-05: focused in-process authenticated API checks passed. A new authenticated Playwright owner run was not claimed because no owner-controlled review token was present; no persistent records were modified.
 
 Verdict: `VERIFIED_LOCAL_WITH_OWNER_BROWSER_BLOCKER`; production ML restrictions and the LOCAL_ONLY boundary remain unchanged.
+
+## Owner feedback OA-07–OA-10 — local implementation evidence (2026-12-06)
+
+The requested navigation, pagination and filtered-financial-summary corrections are implemented on the authorized non-deploying branch. Shared accessible Pagination is wired to Products, Customers, Orders, Inventory/movement history, Expenses and Notifications. Detail routes use an allow-listed `return_to` query and canonical fallbacks. Expense aggregation runs before pagination with Decimal-string BDT precision; inventory state counts are server-derived after authorized filters.
+
+Independent local reconciliation matched the API: all expenses 250 / BDT 2,275,875.00 / average BDT 9,103.50; filtered `Office supplies` 21 / BDT 188,589.00 / average BDT 8,980.43, while page size 1 still returned the complete filtered summary. Focused Django tests passed 34/34; frontend typecheck/build passed. No hosted database, Render deployment, migration, reseed, persistent Rupkotha mutation or `main` push occurred. Authenticated browser verification of the new controls remains owner-token dependent and is not claimed.
