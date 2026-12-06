@@ -65,6 +65,23 @@ def build_store_product_series(*, store, product, as_of: date, trusted_synthetic
         # A lookalike or out-of-manifest request must remain an honest
         # unavailable state rather than claiming complete future coverage.
         return None
+    if is_synthetic_demo:
+        # The original local seed preserved immutable delivery history but
+        # some catalogue rows were created with a later catalogue timestamp.
+        # Anchor trusted synthetic history to the first verified delivery so
+        # a late row timestamp cannot hide otherwise complete observations.
+        first_delivery = (
+            OrderStatusEvent.objects.filter(
+                order__store=store,
+                order__items__product=product,
+                to_status=SalesOrder.Status.DELIVERED,
+            )
+            .order_by("occurred_at", "id")
+            .first()
+        )
+        if first_delivery is not None:
+            first_delivery_on = first_delivery.occurred_at.astimezone(zone).date()
+            created_on = min(created_on, first_delivery_on)
     if as_of < created_on:
         if not is_synthetic_demo:
             return None

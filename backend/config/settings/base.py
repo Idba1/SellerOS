@@ -71,15 +71,17 @@ TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS = _trusted_product_ids(
     os.environ.get("SELLEROS_SYNTHETIC_DEMO_PRODUCT_IDS", "")
 )
 TRUSTED_SYNTHETIC_SEED_PRODUCT_COUNT = 80
-TRUSTED_SYNTHETIC_SEED_ORDER_COUNT = 2000
-TRUSTED_SYNTHETIC_SEED_HISTORY_DAYS = 600
+TRUSTED_SYNTHETIC_SEED_ORDER_COUNT = 2300
+# The local Rupkotha demo includes the reviewed 600-day seed plus the
+# authorized recent-history extension through 2026-12-05 (704 calendar days).
+TRUSTED_SYNTHETIC_SEED_HISTORY_DAYS = 704
 TRUSTED_SYNTHETIC_SEED_DELIVERY_OFFSET_DAYS = 4
 try:
     TRUSTED_SYNTHETIC_HISTORY_START = date.fromisoformat(
         os.environ.get("SELLEROS_SYNTHETIC_HISTORY_START", "2025-01-01")
     )
     TRUSTED_SYNTHETIC_HISTORY_END = date.fromisoformat(
-        os.environ.get("SELLEROS_SYNTHETIC_HISTORY_END", "2026-08-23")
+        os.environ.get("SELLEROS_SYNTHETIC_HISTORY_END", "2026-12-05")
     )
 except ValueError as error:
     raise ImproperlyConfigured("Synthetic history dates must use YYYY-MM-DD.") from error

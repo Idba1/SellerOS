@@ -48,18 +48,23 @@ def _store_has_verified_seed_window(*, store, as_of: date) -> bool:
     expected_start = settings.TRUSTED_SYNTHETIC_HISTORY_START + timedelta(
         days=settings.TRUSTED_SYNTHETIC_SEED_DELIVERY_OFFSET_DAYS
     )
-    expected_days = {
-        expected_start + timedelta(days=index)
-        for index in range(settings.TRUSTED_SYNTHETIC_SEED_HISTORY_DAYS)
-    }
-    if observed_days != expected_days:
+    if not observed_days or min(observed_days) != expected_start:
         return False
-    # The requested cutoff must still be inside the fully evidenced seed
-    # horizon; first/last events alone are deliberately insufficient.
-    return settings.TRUSTED_SYNTHETIC_HISTORY_START <= as_of <= (
-        expected_start + timedelta(days=settings.TRUSTED_SYNTHETIC_SEED_HISTORY_DAYS - 1)
-        - timedelta(days=settings.TRUSTED_SYNTHETIC_SEED_DELIVERY_OFFSET_DAYS)
-    )
+    # The requested cutoff must be covered by every observed local calendar
+    # day.  We intentionally do not infer completeness from only first/last
+    # events, and we allow the recent extension to use a same-day delivery
+    # timestamp rather than pretending the original four-day seed offset
+    # applied to every newly-created record.
+    if as_of < expected_start:
+        return False
+    observed_through_cutoff = {
+        day for day in observed_days if day <= as_of
+    }
+    expected_through_cutoff = {
+        expected_start + timedelta(days=index)
+        for index in range((as_of - expected_start).days + 1)
+    }
+    return expected_through_cutoff.issubset(observed_through_cutoff)
 
 
 def is_trusted_synthetic_product(*, store, product, as_of: date) -> bool:
