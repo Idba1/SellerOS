@@ -82,3 +82,20 @@ Profit remains `unavailable_missing_product_cost`, with no fabricated estimated 
 - `npm run build --prefix frontend`: PASS
 - `git diff --check`: PASS
 - Authenticated browser screenshots were not rerun in this session because owner review credentials and a local Playwright browser executable were unavailable. No hosted database, Render deployment, migration, reseed or `main` push was performed.
+
+## Profit Intelligence completion evidence (2026-12-06)
+
+The local Profit Intelligence workspace was extended without changing the approved accounting policy. The API now returns affected order/product evidence and expense categories; the frontend uses server-derived period presets, KPI cards, trend/cost breakdowns, an unavailable-safe profit bridge and a searchable affected-order review.
+
+Independent ORM/API/browser values matched:
+
+| Period | Net revenue | Product cost | Delivery cost | Operating expenses | Estimated profit | Delivered orders / units | Completeness |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 2026-08-01 – 2026-08-31 | BDT 509,935.32 | BDT 207,164.10 | BDT 8,250.00 | BDT 86,569.00 | BDT 207,952.22 | 86 / 324 | complete |
+| 2026-09-01 – 2026-12-05 | BDT 1,305,542.40 | unavailable | BDT 26,885.00 | BDT 388,546.00 | unavailable | 269 / 773 | 36 missing product-cost items |
+| 2025-12-07 – 2026-12-06 | BDT 6,478,100.22 | unavailable | BDT 103,060.00 | BDT 1,277,331.00 | unavailable | 1,070 / 3,912 | 36 missing product-cost items |
+| 2020-01-01 – 2020-01-31 | BDT 0.00 | BDT 0.00 | BDT 0.00 | BDT 0.00 | BDT 0.00 | 0 / 0 | empty period |
+
+Authenticated localhost Chrome verification loaded all four ranges. August rendered the complete KPI set, negative daily bars where applicable, cost mix and profit bridge. September–December rendered the compact missing-cost warning with all four affected products and 36 order links. The empty range rendered zero activity and zero trend points without claiming a financial loss. No valid request returned an unexpected error; one transient 400 occurred only while manually editing a date field before submitting the final range and is not part of the application result.
+
+The original synthetic seed intentionally leaves the four catalogue costs unknown. Candidate formula values were recorded for review only; no historical snapshot, catalogue cost, order, price, discount or database record was changed. Focused Profit tests passed 11/11, Django checks passed, frontend typecheck/build and contract decoder checks passed, and `git diff --check` passed. Hosted data, Render, migrations, reseeding and `main` remain untouched.
