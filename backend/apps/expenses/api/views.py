@@ -1,5 +1,6 @@
 """Authenticated, store-scoped expense reads and maintenance writes."""
 from datetime import date
+from decimal import Decimal
 
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
@@ -7,6 +8,7 @@ from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.db.models import Avg, Sum
 
 from apps.expenses.models import Expense
 from core.api.pagination import StandardPagination
@@ -79,9 +81,22 @@ class ExpenseListView(APIView):
             expenses = expenses.filter(incurred_on__lte=end_date)
         expenses = expenses.order_by("-incurred_on", "-created_at", "-id")
 
+        aggregate = expenses.aggregate(total=Sum("amount"), average=Avg("amount"))
+        matching_count = expenses.count()
+        total_amount = (aggregate["total"] or Decimal("0.00")).quantize(Decimal("0.01"))
+        average_amount = aggregate["average"].quantize(Decimal("0.01")) if aggregate["average"] is not None else None
+        summary = {
+            "filtered_expense_count": matching_count,
+            "filtered_total_amount": str(total_amount),
+            "average_expense_amount": str(average_amount) if average_amount is not None else None,
+            "currency": "BDT",
+        }
+
         paginator = StandardPagination()
         page = paginator.paginate_queryset(expenses, request, view=self)
-        return paginator.get_paginated_response(ExpenseSerializer(page, many=True).data)
+        response = paginator.get_paginated_response(ExpenseSerializer(page, many=True).data)
+        response.data["summary"] = summary
+        return response
 
     def post(self, request):
         validate_query_parameters(request.query_params, set())

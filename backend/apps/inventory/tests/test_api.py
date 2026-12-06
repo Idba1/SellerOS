@@ -59,6 +59,10 @@ class InventoryApiTests(APITestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["summary"]["matching_stock_units"], 1)
+        self.assertEqual(response.data["summary"]["low_stock_units"], 1)
+        self.assertEqual(response.data["summary"]["out_of_stock_units"], 0)
+        self.assertEqual(response.data["summary"]["without_threshold_units"], 0)
         row = response.data["results"][0]
         self.assertEqual(row["id"], str(self.stock_unit_a.pk))
         self.assertEqual(row["product_name"], "Canvas Tote")

@@ -58,6 +58,9 @@ class ExpenseApiTests(APITestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["summary"]["filtered_expense_count"], 1)
+        self.assertEqual(response.data["summary"]["filtered_total_amount"], "100.00")
+        self.assertEqual(response.data["summary"]["average_expense_amount"], "100.00")
         row = response.data["results"][0]
         self.assertEqual(row["id"], str(self.packaging.pk))
         self.assertEqual(row["amount"], "100.00")
@@ -99,6 +102,17 @@ class ExpenseApiTests(APITestCase):
         self.assertEqual(update_response.data["amount"], "120.00")
         expense.refresh_from_db()
         self.assertEqual(expense.recorded_by, self.graph_a.staff)
+
+    def test_empty_filtered_summary_is_zero_and_average_is_undefined(self):
+        self.authenticate(self.graph_a.owner)
+
+        response = self.client.get(f"{self.list_url}?category=No-such-category")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 0)
+        self.assertEqual(response.data["summary"]["filtered_expense_count"], 0)
+        self.assertEqual(response.data["summary"]["filtered_total_amount"], "0.00")
+        self.assertIsNone(response.data["summary"]["average_expense_amount"])
 
     def test_same_store_detail_and_foreign_access_fail_closed(self):
         self.authenticate(self.graph_a.owner)

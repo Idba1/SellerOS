@@ -64,10 +64,18 @@ class InventoryListView(APIView):
             else:
                 stock_units = stock_units.filter(low_stock_threshold__isnull=False, quantity_on_hand__gt=F("low_stock_threshold"))
         stock_units = stock_units.order_by(Lower("product__name").asc(), "id")
+        summary = {
+            "matching_stock_units": stock_units.count(),
+            "low_stock_units": stock_units.filter(low_stock_threshold__isnull=False, quantity_on_hand__gt=0, quantity_on_hand__lte=F("low_stock_threshold")).count(),
+            "out_of_stock_units": stock_units.filter(quantity_on_hand=0).count(),
+            "without_threshold_units": stock_units.filter(low_stock_threshold__isnull=True).count(),
+        }
 
         paginator = StandardPagination()
         page = paginator.paginate_queryset(stock_units, request, view=self)
-        return paginator.get_paginated_response(StockUnitSerializer(page, many=True).data)
+        response = paginator.get_paginated_response(StockUnitSerializer(page, many=True).data)
+        response.data["summary"] = summary
+        return response
 
 
 class InventoryMovementListView(APIView):
