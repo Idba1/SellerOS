@@ -150,6 +150,8 @@ class ProfitSummaryApiTests(APITestCase):
                 "missing_delivery_cost_order_count",
                 "affected_order_count",
                 "affected_order_ids",
+                "affected_orders",
+                "affected_products",
                 "warnings",
             },
         )
@@ -208,6 +210,7 @@ class ProfitSummaryApiTests(APITestCase):
                     "expense_id": str(expense.pk),
                     "incurred_on": "2026-01-15",
                     "amount": "20.00",
+                    "category": "Packaging",
                 }
             ],
         )
@@ -243,6 +246,18 @@ class ProfitSummaryApiTests(APITestCase):
         self.assertEqual(response.data["completeness"]["missing_delivery_cost_order_count"], 1)
         self.assertEqual(response.data["completeness"]["affected_order_count"], 1)
         self.assertEqual(response.data["completeness"]["affected_order_ids"], [str(order.pk)])
+        self.assertEqual(
+            response.data["completeness"]["affected_orders"][0]["order_id"],
+            str(order.pk),
+        )
+        self.assertEqual(
+            response.data["completeness"]["affected_orders"][0]["missing_product_cost_item_count"],
+            1,
+        )
+        self.assertEqual(
+            response.data["completeness"]["affected_products"][0]["name"],
+            self.product_a.name,
+        )
         self.assertEqual(len(response.data["completeness"]["warnings"]), 3)
 
     def test_authentication_and_query_validation_fail_closed(self):

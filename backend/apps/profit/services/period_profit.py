@@ -47,6 +47,7 @@ class ExpenseContribution:
     expense_id: object
     amount: Decimal
     incurred_on: date
+    category: str
 
 
 @dataclass(frozen=True)
@@ -122,6 +123,7 @@ def summarize_period_profit(
             expense_id=expense.pk,
             amount=_money(expense.amount),
             incurred_on=expense.incurred_on,
+            category=expense.category,
         )
         for expense in Expense.objects.filter(
             store=store,

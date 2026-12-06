@@ -1,6 +1,8 @@
 """Stable JSON representations for estimated-profit summaries and their basis."""
 from decimal import Decimal
 
+from apps.catalog.models import Product
+from apps.orders.models import SalesOrder
 from apps.profit.services.period_profit import PeriodProfitSummary
 
 
@@ -21,6 +23,65 @@ def serialize_period_profit(summary: PeriodProfitSummary, *, store_timezone: str
     units_before_reversals = sum(
         (item.quantity for row in deliveries for item in row.items), 0
     )
+    missing_product_order_ids = set(summary.missing_product_cost_order_ids)
+    missing_delivery_order_ids = set(summary.missing_delivery_cost_order_ids)
+    affected_order_ids = tuple(dict.fromkeys(
+        (*summary.missing_product_cost_order_ids,
+         *summary.missing_delivery_cost_order_ids)
+    ))
+    order_rows = {
+        row["id"]: row
+        for row in SalesOrder.objects.filter(pk__in=affected_order_ids).values(
+            "id", "external_order_reference"
+        )
+    }
+    event_by_order = {}
+    missing_items_by_order = {}
+    missing_products = {}
+    for event in summary.order_contributions:
+        contribution = event.contribution
+        if contribution.order_id not in affected_order_ids:
+            continue
+        event_by_order.setdefault(contribution.order_id, event.occurred_at)
+        for item in contribution.items:
+            if item.product_cost_contribution is None:
+                missing_items_by_order.setdefault(contribution.order_id, set()).add(
+                    item.order_item_id
+                )
+                missing_products.setdefault(item.product_id, set()).add(
+                    item.order_item_id
+                )
+    product_rows = {
+        row["id"]: row
+        for row in Product.objects.filter(pk__in=missing_products).values(
+            "id", "name", "sku"
+        )
+    }
+    affected_orders = [
+        {
+            "order_id": str(order_id),
+            "reference": order_rows.get(order_id, {}).get(
+                "external_order_reference", ""
+            ),
+            "occurred_at": event_by_order.get(order_id).isoformat()
+            if event_by_order.get(order_id)
+            else None,
+            "missing_product_cost_item_count": len(
+                missing_items_by_order.get(order_id, set())
+            ),
+            "missing_delivery_cost": order_id in missing_delivery_order_ids,
+        }
+        for order_id in affected_order_ids
+    ]
+    affected_products = [
+        {
+            "product_id": str(product_id),
+            "name": product_rows.get(product_id, {}).get("name", "Unknown product"),
+            "sku": product_rows.get(product_id, {}).get("sku"),
+            "missing_item_count": len(item_ids),
+        }
+        for product_id, item_ids in missing_products.items()
+    ]
 
     return {
         "period": {
@@ -58,14 +119,10 @@ def serialize_period_profit(summary: PeriodProfitSummary, *, store_timezone: str
             "missing_product_cost_order_count": len(summary.missing_product_cost_order_ids),
             "missing_product_cost_item_count": len(summary.missing_product_cost_item_ids),
             "missing_delivery_cost_order_count": len(summary.missing_delivery_cost_order_ids),
-            "affected_order_count": len(set(summary.missing_product_cost_order_ids) | set(summary.missing_delivery_cost_order_ids)),
-            "affected_order_ids": [
-                str(value)
-                for value in dict.fromkeys(
-                    (*summary.missing_product_cost_order_ids,
-                     *summary.missing_delivery_cost_order_ids)
-                )
-            ],
+            "affected_order_count": len(affected_order_ids),
+            "affected_order_ids": [str(value) for value in affected_order_ids],
+            "affected_orders": affected_orders,
+            "affected_products": affected_products,
             "warnings": _warnings(summary),
         },
         "calculation_basis": {
@@ -134,6 +191,7 @@ def serialize_period_profit(summary: PeriodProfitSummary, *, store_timezone: str
                     "expense_id": str(row.expense_id),
                     "incurred_on": row.incurred_on.isoformat(),
                     "amount": _money(row.amount),
+                    "category": row.category,
                 }
                 for row in summary.expense_contributions
             ],

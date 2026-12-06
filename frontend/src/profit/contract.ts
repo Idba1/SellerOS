@@ -20,6 +20,19 @@ export type ProfitSummary = {
     missing_delivery_cost_order_count: number
     affected_order_count: number
     affected_order_ids: string[]
+    affected_orders: Array<{
+      order_id: string
+      reference: string
+      occurred_at: string | null
+      missing_product_cost_item_count: number
+      missing_delivery_cost: boolean
+    }>
+    affected_products: Array<{
+      product_id: string
+      name: string
+      sku: string | null
+      missing_item_count: number
+    }>
     warnings: string[]
   }
   calculation_basis: {
@@ -44,7 +57,7 @@ export type ProfitSummary = {
       estimated_contribution_before_operating_expenses: string | null
       completeness_status: string
     }>
-    expenses: Array<{ expense_id: string; incurred_on: string; amount: string }>
+    expenses: Array<{ expense_id: string; incurred_on: string; amount: string; category: string }>
   }
 }
 
@@ -99,6 +112,38 @@ function strings(value: unknown, label: string): string[] {
   return value
 }
 
+function nullableString(value: unknown, label: string): string | null {
+  if (value === null) return null
+  return string(value, label)
+}
+
+function decodeAffectedOrders(value: unknown): ProfitSummary['completeness']['affected_orders'] {
+  if (!Array.isArray(value)) throw new Error('Invalid profit response: completeness.affected_orders must be an array.')
+  return value.map((entry, index) => {
+    const row = object(entry, `completeness.affected_orders[${index}]`)
+    return {
+      order_id: string(field(row, 'order_id', `completeness.affected_orders[${index}]`), `completeness.affected_orders[${index}].order_id`),
+      reference: string(field(row, 'reference', `completeness.affected_orders[${index}]`), `completeness.affected_orders[${index}].reference`),
+      occurred_at: nullableString(field(row, 'occurred_at', `completeness.affected_orders[${index}]`), `completeness.affected_orders[${index}].occurred_at`),
+      missing_product_cost_item_count: count(field(row, 'missing_product_cost_item_count', `completeness.affected_orders[${index}]`), `completeness.affected_orders[${index}].missing_product_cost_item_count`),
+      missing_delivery_cost: boolean(field(row, 'missing_delivery_cost', `completeness.affected_orders[${index}]`), `completeness.affected_orders[${index}].missing_delivery_cost`),
+    }
+  })
+}
+
+function decodeAffectedProducts(value: unknown): ProfitSummary['completeness']['affected_products'] {
+  if (!Array.isArray(value)) throw new Error('Invalid profit response: completeness.affected_products must be an array.')
+  return value.map((entry, index) => {
+    const row = object(entry, `completeness.affected_products[${index}]`)
+    return {
+      product_id: string(field(row, 'product_id', `completeness.affected_products[${index}]`), `completeness.affected_products[${index}].product_id`),
+      name: string(field(row, 'name', `completeness.affected_products[${index}]`), `completeness.affected_products[${index}].name`),
+      sku: nullableString(field(row, 'sku', `completeness.affected_products[${index}]`), `completeness.affected_products[${index}].sku`),
+      missing_item_count: count(field(row, 'missing_item_count', `completeness.affected_products[${index}]`), `completeness.affected_products[${index}].missing_item_count`),
+    }
+  })
+}
+
 function decodeOrderEvents(value: unknown): ProfitSummary['included_records']['order_events'] {
   if (!Array.isArray(value)) throw new Error('Invalid profit response: included_records.order_events must be an array.')
   return value.map((entry, index) => {
@@ -125,6 +170,7 @@ function decodeExpenses(value: unknown): ProfitSummary['included_records']['expe
       expense_id: string(field(row, 'expense_id', `included_records.expenses[${index}]`), `included_records.expenses[${index}].expense_id`),
       incurred_on: dateString(field(row, 'incurred_on', `included_records.expenses[${index}]`), `included_records.expenses[${index}].incurred_on`),
       amount: requiredMoney(field(row, 'amount', `included_records.expenses[${index}]`), `included_records.expenses[${index}].amount`),
+      category: string(field(row, 'category', `included_records.expenses[${index}]`), `included_records.expenses[${index}].category`),
     }
   })
 }
@@ -156,6 +202,8 @@ export function decodeProfitSummary(value: unknown): ProfitSummary {
     missing_delivery_cost_order_count: count(field(completeness, 'missing_delivery_cost_order_count', 'completeness'), 'completeness.missing_delivery_cost_order_count'),
     affected_order_count: count(field(completeness, 'affected_order_count', 'completeness'), 'completeness.affected_order_count'),
     affected_order_ids: strings(field(completeness, 'affected_order_ids', 'completeness'), 'completeness.affected_order_ids'),
+    affected_orders: decodeAffectedOrders(field(completeness, 'affected_orders', 'completeness')),
+    affected_products: decodeAffectedProducts(field(completeness, 'affected_products', 'completeness')),
     warnings: strings(field(completeness, 'warnings', 'completeness'), 'completeness.warnings'),
   }
   return {
