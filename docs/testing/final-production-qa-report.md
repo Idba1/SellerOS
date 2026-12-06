@@ -102,7 +102,7 @@ See `docs/testing/production-stabilization-report.md` for the exact access
 checklist and safe continuation sequence. No hosted data, secrets, migrations,
 seed commands or deployment hooks were changed during this follow-up.
 
-## Final production recovery inspection (2026-12-07)
+## Pre-deployment production recovery inspection (2026-12-07)
 
 Render read-only inspection confirmed that `selleros-frontend` and
 `selleros-api` are connected to `Idba1/SellerOS` on `main`, deploy on commit,

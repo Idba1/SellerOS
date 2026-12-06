@@ -4,7 +4,10 @@ Date: 2026-12-07
 
 Status: **PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE**
 
-## Deployment inspection
+## Pre-deployment inspection
+
+This section records the read-only baseline captured before the subsequent
+owner-authorized manual deployments.
 
 The Render operator dashboard was inspected read-only for the owner-authorized
 recovery pass. Both services are linked to `Idba1/SellerOS` on `main` and use
@@ -49,10 +52,10 @@ The pending local release adds non-sensitive identity checks:
   advisory).
 - `git diff --check`: **PASS**.
 
-## Hosted synchronization and acceptance boundary
+## Pre-deployment synchronization and acceptance boundary
 
 No hosted row, migration, seed command, media object, environment secret or
-deployment hook was changed in this checkpoint. The Render browser session
+deployment hook was changed at this pre-deployment checkpoint. The Render browser session
 provided service/revision inspection, but no least-privilege hosted PostgreSQL
 operator connection, database backup artifact, owner login session, or verified
 Rupkotha store/product UUID manifest was available for a safe transactional
