@@ -115,3 +115,9 @@ The committed screenshots were regenerated after the Playwright evidence script 
 The captured dashboard now shows a compact eight-row delivered-product preview with a full-report link; Analytics shows the populated daily trend and product ranking bars; Products and Product details show completed media states and the prominent primary/gallery layout; Order details shows item snapshots and lifecycle controls. The exact August values remain unchanged: 76 delivered orders, 296 units, BDT 467,850.32 net sales and BDT 186,051.26 estimated operational profit.
 
 The synthetic catalogue audit is available at `docs/testing/synthetic-catalogue-image-audit.md`. It is read-only evidence: 80/80 products have images and 81 image records, 80 generic deterministic PNGs plus one preserved Aloe Vera WebP, no settled retrieval failures, and a proposed owner-approval category correction manifest for 68/80 repeated seed assignments. No persistent data or accepted business calculation was changed.
+
+## Store-centric topbar and settings split (2026-12-06)
+
+The signed-in workspace shell now renders the authorized store identity in the global topbar (persisted logo/initials, store name, `My store`, chevron) while retaining the notification bell/count. Its accessible menu links to Store profile, Settings, Notification preferences and Sign out. Personal account identity is no longer presented as the global workspace identity.
+
+Settings now exposes independent Store profile and Personal profile tabs. Store branding and account avatar controls continue to call their existing authenticated APIs and remain isolated from one another. Frontend typecheck/build and diff checks passed. Browser capture was not claimed because this environment lacks owner review credentials and an installed Playwright browser executable; no database or hosted service was touched.

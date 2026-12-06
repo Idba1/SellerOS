@@ -124,6 +124,12 @@ Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence is en
 - Repositioned live store identity directly beneath the fixed SellerOS platform mark with persisted logo/initials fallback and a functional store-management menu.
 - Refined grouped navigation, active states, mobile drawer behavior, topbar profile presentation, notification badge and account dropdown while preserving existing routes and independent branding storage.
 - Frontend typecheck/build passed. Playwright could not launch in this environment because the required browser executable is unavailable; no credentials or persistent records were used.
+
+## Store-centric topbar and independent personal profile (2026-12-06)
+Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence is environment-blocked)
+- Topbar identity is now the live store logo/name with a `My store` label; the notification bell/count remains available and the dropdown exposes Store profile, Settings, Notification preferences and Sign out.
+- Settings now separates Store profile and Personal profile tabs while preserving the existing store-logo and account-avatar upload, replacement and removal APIs.
+- Frontend typecheck/build and `git diff --check` passed. No backend, database, hosted service or production configuration changed. Browser verification remains blocked by missing owner credentials and the unavailable local Playwright browser executable.
 ## Complete demand intelligence, advisor and smart search (2026-12-06)
 Status: IMPLEMENTED_LOCAL; owner-authenticated browser evidence remains credential-dependent.
 - Added authenticated, store-scoped paginated catalogue forecasting with exact provenance/history checks, stock/image metadata, eligibility reasons, estimates and summary counts.

@@ -120,3 +120,9 @@ Independent local reconciliation matched the API: all expenses 250 / BDT 2,275,8
 ## Premium sidebar, store identity and account navigation (2026-12-06)
 - Implemented locally without reopening prior analytics/ML work. Store identity is now prominent and actionable below the immutable SellerOS platform mark; profile and notification controls remain live and store-scoped.
 - Frontend typecheck/build pass. Browser evidence is not claimed: this environment has neither review credentials nor an installed Playwright browser binary.
+
+## Store-centric topbar and independent personal profile (2026-12-06)
+- Status: IMPLEMENTED_UNVERIFIED; execution remains LOCAL_ONLY on `codex/sup-01-04-local-only`.
+- AppLayout topbar now uses the persisted store logo/name and `My store` label instead of personal account identity. The existing notification bell/count and authenticated sign-out remain intact, and the menu exposes store profile, settings and notification preferences.
+- Store settings are split into accessible Store profile and Personal profile tabs. Existing independent store logo and personal avatar upload/replacement/removal flows were preserved.
+- `npm run typecheck --prefix frontend`, `npm run build --prefix frontend` and `git diff --check` passed. Browser evidence is not claimed because owner review credentials and a local Playwright browser executable are unavailable. No backend/database/hosted changes were made.

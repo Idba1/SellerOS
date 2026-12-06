@@ -142,3 +142,8 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Status: IMPLEMENTED_UNVERIFIED on `codex/sup-01-04-local-only`; no backend or database changes.
 - AppLayout now presents the fixed SellerOS mark, live store card/dropdown, grouped navigation, notification count and independent seller account menu. Store logo and profile image remain sourced from their existing authenticated APIs.
 - `npm run typecheck` and `npm run build` passed. Authenticated browser verification remains blocked by missing review credentials; local Playwright launch also lacked an installed browser executable.
+
+## Store-centric topbar and independent personal profile (2026-12-06)
+- Implemented on `codex/sup-01-04-local-only` with no backend or database changes. The global topbar now presents the persisted store logo/name, `My store`, chevron and notification count; its menu links to Store profile, Settings, Notification preferences and Sign out.
+- Settings now has accessible Store profile and Personal profile tabs. Store branding and personal avatar editors remain independent and use the existing authenticated APIs.
+- Evidence: `npm run typecheck --prefix frontend`, `npm run build --prefix frontend` and `git diff --check` passed. Authenticated browser evidence remains owner-credential/browser-executable dependent; no screenshot or end-to-end browser pass is claimed.
