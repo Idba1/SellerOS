@@ -187,6 +187,20 @@ class ProductForecastApiTests(TestCase):
         self.assertEqual(anonymous.status_code, 401)
         self.assertEqual(foreign.status_code, 404)
 
+    def test_catalogue_overview_is_store_scoped_and_paginated(self):
+        response = self.client.get(f"/api/v1/forecasts/catalogue/?as_of={self.as_of.isoformat()}&page_size=1")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(response.data["results"][0]["product_id"], str(self.product.pk))
+        self.assertIn("summary", response.data)
+        self.assertEqual(response.data["horizon_days"], 7)
+
+    def test_catalogue_overview_rejects_unknown_filters(self):
+        response = self.client.get(f"/api/v1/forecasts/catalogue/?as_of={self.as_of.isoformat()}&unexpected=1")
+        self.assertEqual(response.status_code, 400)
+
     def test_invalid_future_and_repeated_as_of_are_validation_errors(self):
         future = self.client.get(self.path(as_of=self.as_of + timedelta(days=3)))
         missing = self.client.get(f"/api/v1/forecasts/products/{self.product.pk}/")

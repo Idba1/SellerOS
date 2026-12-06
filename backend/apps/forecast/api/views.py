@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import get_object_or_404
@@ -15,9 +16,15 @@ from rest_framework.views import APIView
 from apps.catalog.models import Product
 from apps.forecast.core import HORIZON_DAYS, forecast_product_demand
 from apps.forecast.pipeline import build_daily_product_series
-from apps.forecast.provenance import is_trusted_synthetic_product, synthetic_coverage_window, synthetic_provenance_reason
+from apps.forecast.provenance import (
+    _store_has_verified_seed_window,
+    is_trusted_synthetic_product,
+    synthetic_coverage_window,
+    synthetic_provenance_reason,
+)
 from apps.orders.models import OrderStatusEvent, SalesOrder
 from core.api.query import validate_query_parameters
+from core.api.pagination import StandardPagination
 from core.permissions import require_authorized_store, scope_to_authorized_store
 
 
@@ -38,7 +45,7 @@ def parse_as_of(value: str | None, store_timezone: str) -> date:
     return as_of
 
 
-def build_store_product_series(*, store, product, as_of: date):
+def build_store_product_series(*, store, product, as_of: date, trusted_synthetic: bool | None = None):
     """Build server-owned history metadata without inferring seller coverage.
 
     The only complete-history exception is the explicitly synthetic RUP-SYN
@@ -49,7 +56,10 @@ def build_store_product_series(*, store, product, as_of: date):
 
     zone = ZoneInfo(store.timezone)
     created_on = product.created_at.astimezone(zone).date()
-    is_synthetic_demo = is_trusted_synthetic_product(store=store, product=product, as_of=as_of)
+    is_synthetic_demo = (
+        is_trusted_synthetic_product(store=store, product=product, as_of=as_of)
+        if trusted_synthetic is None else trusted_synthetic
+    )
     _, trusted_end = synthetic_coverage_window()
     if product.sku and product.sku.upper().startswith("RUP-SYN-P-") and (not is_synthetic_demo or as_of > trusted_end):
         # A lookalike or out-of-manifest request must remain an honest
@@ -176,3 +186,134 @@ class ProductForecastView(APIView):
         if series is None and (product.sku or "").upper().startswith("RUP-SYN-P-"):
             reason = synthetic_provenance_reason(store=store, product=product, as_of=as_of)
         return Response(serialize_product_forecast(product=product, as_of=as_of, series=series, unavailable_reason=reason))
+
+
+CATALOGUE_QUERY_PARAMETERS = {
+    "as_of", "search", "category", "is_active", "availability", "ordering", "page", "page_size",
+}
+
+
+def _catalogue_as_of(value: str | None, store_timezone: str) -> tuple[date, str]:
+    """Choose the reviewed synthetic cutoff when no current complete source exists."""
+    if value:
+        return parse_as_of(value, store_timezone), "historical_demo"
+    local_today = timezone.localdate(timezone=ZoneInfo(store_timezone))
+    _, trusted_end = synthetic_coverage_window()
+    cutoff = min(local_today - timedelta(days=1), trusted_end)
+    return cutoff, "historical_demo" if cutoff == trusted_end and trusted_end < local_today else "current"
+
+
+def _catalogue_row(*, store, product, as_of: date, trusted_synthetic: bool):
+    series = build_store_product_series(
+        store=store, product=product, as_of=as_of, trusted_synthetic=trusted_synthetic
+    )
+    reason = None
+    if series is None and (product.sku or "").upper().startswith("RUP-SYN-P-"):
+        reason = (
+            "outside_verified_history_window"
+            if not settings.TRUSTED_SYNTHETIC_HISTORY_START <= as_of <= settings.TRUSTED_SYNTHETIC_HISTORY_END
+            else "trusted_provenance_mismatch"
+        )
+    forecast = serialize_product_forecast(
+        product=product, as_of=as_of, series=series, unavailable_reason=reason
+    )
+    primary = next((image for image in product.images.all() if image.is_primary), None)
+    stock = sum(unit.quantity_on_hand for unit in product.stock_units.all())
+    estimates = forecast["estimates"]
+    return {
+        "product_id": forecast["product_id"],
+        "name": product.name,
+        "sku": product.sku,
+        "category": product.category,
+        "is_active": product.is_active,
+        "selling_price": str(product.selling_price),
+        "unit_cost": None if product.unit_cost is None else str(product.unit_cost),
+        "image": None if primary is None else {
+            "id": str(primary.pk), "mime_type": primary.mime_type,
+            "alt_text": primary.alt_text, "is_primary": True,
+        },
+        "stock_on_hand": stock,
+        "result_state": forecast["result_state"],
+        "coverage_state": forecast["observed_history"]["coverage_state"],
+        "observed_day_count": forecast["observed_history"]["observed_day_count"],
+        "eligibility": forecast["eligibility"],
+        "estimates": estimates,
+        "seven_day_total": round(sum(row["predicted_units"] for row in estimates), 2),
+        "average_daily_units": round(sum(row["predicted_units"] for row in estimates) / len(estimates), 2) if estimates else None,
+        "method": None if forecast["source"] is None else forecast["source"]["method"],
+        "warnings": forecast["warnings"],
+    }
+
+
+class CatalogueForecastOverviewView(APIView):
+    """Store-scoped, paginated demand planning view for the complete catalogue."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        validate_query_parameters(request.query_params, CATALOGUE_QUERY_PARAMETERS)
+        store = require_authorized_store(request.user)
+        as_of, mode = _catalogue_as_of(request.query_params.get("as_of"), store.timezone)
+        products = Product.objects.filter(store=store).prefetch_related("images", "stock_units")
+        search = request.query_params.get("search", "").strip()
+        category = request.query_params.get("category", "").strip()
+        if search:
+            products = products.filter(Q(name__icontains=search) | Q(sku__icontains=search))
+        if category:
+            products = products.filter(category__iexact=category)
+        if request.query_params.get("is_active") in {"true", "false"}:
+            products = products.filter(is_active=request.query_params.get("is_active") == "true")
+        ordering = request.query_params.get("ordering", "name")
+        if ordering not in {"name", "-name", "sku", "-sku", "-created_at", "created_at"}:
+            raise ValidationError({"ordering": ["Use name, sku, or created_at ordering."]})
+        products = products.order_by(ordering)
+
+        seed_window_ok = _store_has_verified_seed_window(store=store, as_of=as_of)
+        manifest = getattr(settings, "TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS", {})
+        history_product_ids = set(
+            OrderStatusEvent.objects.filter(
+                order__store=store,
+                order__external_order_reference__startswith="RUP-SYN-ORD-",
+                order__items__product_id__in=list(products.values_list("pk", flat=True)),
+                to_status=SalesOrder.Status.DELIVERED,
+            ).values_list("order__items__product_id", flat=True).distinct()
+        )
+        trusted_ids = {
+            product.pk for product in products
+            if seed_window_ok and product.sku and manifest.get(product.sku.upper()) == str(product.pk) and product.pk in history_product_ids
+        }
+        rows = [_catalogue_row(store=store, product=product, as_of=as_of, trusted_synthetic=product.pk in trusted_ids) for product in products]
+        availability = request.query_params.get("availability")
+        if availability not in {None, "available", "unavailable", "attention"}:
+            raise ValidationError({"availability": ["Use available, unavailable, or attention."]})
+        if availability == "available":
+            rows = [row for row in rows if row["result_state"] == "available"]
+        elif availability == "unavailable":
+            rows = [row for row in rows if row["result_state"] == "unavailable"]
+        elif availability == "attention":
+            rows = [row for row in rows if row["stock_on_hand"] <= 0]
+
+        total_rows = len(rows)
+        summary = {
+            "total_products": total_rows,
+            "eligible_products": sum(row["eligibility"]["eligible"] for row in rows),
+            "available_forecasts": sum(row["result_state"] == "available" for row in rows),
+            "nonzero_forecasts": sum(row["seven_day_total"] > 0 for row in rows),
+            "genuine_zero_forecasts": sum(row["result_state"] == "available" and row["seven_day_total"] == 0 for row in rows),
+            "unavailable_forecasts": sum(row["result_state"] == "unavailable" for row in rows),
+            "stock_attention_products": sum(row["stock_on_hand"] <= 0 for row in rows),
+        }
+        paginator = StandardPagination()
+        page = paginator.paginate_queryset(rows, request, view=self)
+        return Response({
+            "count": total_rows,
+            "next": paginator.get_next_link(),
+            "previous": paginator.get_previous_link(),
+            "results": page,
+            "summary": summary,
+            "as_of": as_of.isoformat(),
+            "mode": mode,
+            "horizon_days": HORIZON_DAYS,
+            "forecast_window": {"start_date": (as_of + timedelta(days=1)).isoformat(), "end_date": (as_of + timedelta(days=HORIZON_DAYS)).isoformat()},
+            "limitations": ["Forecasts are deterministic research planning estimates; no automated inventory action is taken.", "Unavailable products remain visible with their eligibility reason."],
+        })
