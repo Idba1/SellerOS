@@ -200,7 +200,8 @@ Render public health is healthy after cold start (health and ready HTTP 200), an
 The current read-only local Rupkotha snapshot is 80 products, 85 images, 120 variants, 400 customers, 2,301 orders, 4,586 items, 8,479 status events, 160 stock units, 4,320 movements, and 279 expenses through 2026-12-06. This supersedes older report counts for this checkpoint only. ML/provider restrictions remain unchanged and fail-closed.
 
 Git handoff completed with a fast-forward push to origin/main. Final revision:
-5efaa4889c5adafd6b797c19325889617498bc22. The clean tree and both authorized
+880b599489cee4733f60ba8b32e92a041a20b8dd (functional/test payload
+5efaa4889c5adafd6b797c19325889617498bc22). The clean tree and both authorized
 remote refs were verified after the push.
 
 ## Complete Profit Intelligence data integrity and user experience (2026-12-06)

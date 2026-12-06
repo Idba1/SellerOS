@@ -80,5 +80,6 @@ authenticated browser pass, and post-deploy reconciliation.
 
 The verified development branch was pushed first, then fast-forwarded into
 origin/main without a force push. Final release revision:
-5efaa4889c5adafd6b797c19325889617498bc22. The working tree is clean and both
+880b599489cee4733f60ba8b32e92a041a20b8dd (functional/test payload
+5efaa4889c5adafd6b797c19325889617498bc22). The working tree is clean and both
 origin/main and origin/codex/sup-01-04-local-only point to that revision.

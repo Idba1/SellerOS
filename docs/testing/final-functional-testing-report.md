@@ -301,8 +301,9 @@ The current selleros_dev Rupkotha store contains 80 products, 85 image rows, 120
 The codebase is locally release-ready for the accepted deterministic/demo scope, with hosted release and live acceptance BLOCKED_PENDING_OPERATOR_ACCESS. Production ML inference, external LLM providers, and untrusted forecast provenance remain disabled. Resume by supplying the authorized Render DB/operator credential and owner test session, then perform the documented backup, dry-run mapping, transactional sync, authenticated browser pass, and post-deploy reconciliation before claiming full production acceptance.
 
 Git handoff: the verified development branch was pushed and fast-forwarded to
-origin/main at 5efaa4889c5adafd6b797c19325889617498bc22. No force push was
-used; the final tree is clean.
+origin/main at 880b599489cee4733f60ba8b32e92a041a20b8dd (functional/test
+payload 5efaa4889c5adafd6b797c19325889617498bc22). No force push was used; the
+final tree is clean.
 
 ## Final intelligence feature corrections (2026-12-06)
 

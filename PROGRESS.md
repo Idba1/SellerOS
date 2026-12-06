@@ -236,7 +236,9 @@ Production ML/provider restrictions remain fail-closed; no secrets, personal med
 
 Git handoff: commits 585a407 and 5efaa48 were pushed to the authorized
 development branch, then integrated with a fast-forward into origin/main.
-Final revision is 5efaa4889c5adafd6b797c19325889617498bc22; working tree clean.
+Final release revision is 880b599489cee4733f60ba8b32e92a041a20b8dd
+(functional/test payload 5efaa4889c5adafd6b797c19325889617498bc22); working
+tree clean.
 
 ## Complete Profit Intelligence data integrity and user experience (2026-12-06)
 - Status: VERIFIED_LOCAL on `codex/sup-01-04-local-only`; execution remained LOCAL_ONLY.
