@@ -119,6 +119,15 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; implementation frozen after this handoff)
 - Orders and Inventory list search fields now use the shared cancellable autocomplete against store-scoped server queries.
 - Expense list API accepts a bounded `search` query matching description, category, vendor label or receipt reference; cross-store behavior is covered by focused tests.
 
+## Critical Profit Intelligence runtime crash and financial integrity fix (2026-12-06)
+Status: VERIFIED_LOCAL (LOCAL_ONLY; authenticated browser screenshots remain credential/browser dependent)
+- Root cause confirmed against the running localhost process: the no-reload Django server was stale and returned only `status`, `profit_available` and `warnings` under `completeness`, while the current serializer contract includes counts and `affected_order_ids`. The strict frontend decoder now rejects that incompatible response into a recoverable error state instead of allowing `affected_order_ids.length` to crash the page.
+- Added complete runtime validation for period, totals, activity, completeness, calculation basis and included-record fields; added a route-level error boundary that preserves the shell and offers Retry/Dashboard actions.
+- Profit Intelligence now links affected orders using readable short references and keeps full UUIDs inside expandable technical details. Missing values remain `Unavailable`/`null`; no zero or current catalogue costs are substituted.
+- Actual local Rupkotha ORM/API reconciliation after restarting with `backend\\.venv`: Aug 1–31, 2026 net BDT 509,935.32, 86 delivered orders, 324 units, product cost BDT 207,164.10, delivery BDT 8,250.00, expenses BDT 86,569.00, estimated profit BDT 207,952.22 (complete); Dec 6, 2025–Dec 5, 2026 net BDT 6,512,226.28, 1,074 orders, 3,927 units, 36 missing product-cost orders/items and profit unavailable; Sep 1–Dec 5, 2026 net BDT 1,305,542.40, 269 orders, 773 units, same 36 missing product-cost orders/items and profit unavailable. ORM and authenticated API values matched exactly.
+- The 36 affected synthetic orders are `RUP-SYN-ORD-2027` through `RUP-SYN-ORD-2300` (non-contiguous references) and involve four intentionally costless catalogue products (`RUP-SYN-P-075`, `077`, `079`, `080`). Trusted historical cost evidence was not available, so no records were mutated. The extension command already skips costless products for new delivered evidence.
+- Verification: focused `apps.profit` suite 11/11, focused Profit/Advisor/Analytics suite 46/46, frontend contract decoder checks PASS, frontend typecheck/build PASS, `manage.py check` PASS. Browser screenshots were not claimed because owner credentials and a local Playwright executable remain unavailable.
+
 ## Recent synthetic Rupkotha dataset extension (2026-12-06)
 Status: VERIFIED_LOCAL (LOCAL_ONLY; authorized non-deploying branch)
 - Added an idempotent, deterministic `extend_rupkotha_data` command with explicit local database/store verification, dry-run/apply modes and ignored rollback metadata.
