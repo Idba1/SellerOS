@@ -195,11 +195,11 @@ Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence remai
 - Verification: focused catalogue/order/confirmation suite 21/21 (including the new order-options coverage), Django check PASS, frontend typecheck/build PASS and `git diff --check` PASS. Browser workflow evidence remains blocked by unavailable owner credentials/local Playwright executable.
 
 ## Premium Store Settings and Personal Profile Redesign (2026-12-06)
-Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence remains environment-blocked)
+Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; read-only authenticated browser evidence recorded)
 - Replaced the duplicated Settings presentation with a focused Store Profile and Personal Profile workspace. Store branding, business information and regional preferences now use the available content width without redundant identity cards or developer-oriented guidance panels.
 - Added compact dirty-state-aware Save/Reset actions, inline store-name validation, read-only currency/timezone disclosure, and failure-preserving form behavior while reusing the existing store/account APIs and permission boundaries.
 - Integrated one prominent store logo and one personal profile image with the existing upload, replacement and removal operations. Platform branding, store identity and personal identity remain independent; successful store-logo changes still dispatch the existing topbar synchronization event.
-- Frontend `typecheck`, production build and `git diff --check` passed. Authenticated browser mutation/screenshot verification is not claimed because owner credentials and a local Playwright browser executable are unavailable; no backend, database, hosted service or production configuration changed.
+- Frontend `typecheck`, production build and `git diff --check` passed. Authenticated localhost read-only verification loaded both tabs and the expected store/personal identity boundaries without mutation. Upload/replacement/removal persistence and screenshot evidence remain unclaimed because they require isolated mutation fixtures and sanitized capture; no backend, database, hosted service or production configuration changed.
 
 ## Shared autocomplete selection and customer segmentation interaction (2026-12-06)
 Status: VERIFIED_LOCAL (LOCAL_ONLY; no persistent records changed)
