@@ -6,6 +6,8 @@ import { Badge, Card } from '../ui/primitives'
 import { useToast } from '../components/Toast'
 import { safeOperationError } from '../api/errors'
 import { decodeCustomer, decodeCustomerHistory, decodeCustomerPage, decodeCustomerPredictionResearchDemo, type Customer, type CustomerHistory, type CustomerPayload, type CustomerPredictionResearchDemo } from './api'
+import { Pagination } from '../components/Pagination'
+import { detailHref, safeReturnPath } from '../navigation/listState'
 
 const PAGE_SIZE = 20
 const money = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -28,6 +30,7 @@ function contactLabel(customer: Customer) { return customer.email || customer.ph
 export function Customers() {
   const hasSession = Boolean(getAuthSession())
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [search, setSearch] = useState('')
   const [searchDraft, setSearchDraft] = useState('')
   const [customers, setCustomers] = useState<Customer[]>([])
@@ -42,12 +45,12 @@ export function Customers() {
   const [researchDemo, setResearchDemo] = useState<CustomerPredictionResearchDemo | null>(null)
   const [researchDemoError, setResearchDemoError] = useState<string | null>(null)
 
-  async function loadCustomers(nextPage: number, nextSearch = search) {
+  async function loadCustomers(nextPage: number, nextSearch = search, nextPageSize = pageSize) {
     if (!hasSession) return
     setLoading(true); setError(null); setSelected(null); setHistory(null); setDetailError(null)
     try {
-      const response = await getApiClient().request('customers/', { query: { page: nextPage, page_size: PAGE_SIZE, search: nextSearch.trim() || undefined }, decode: decodeCustomerPage })
-      setCustomers(response?.results ?? []); setTotal(response?.count ?? 0)
+      const response = await getApiClient().request('customers/', { query: { page: nextPage, page_size: nextPageSize, search: nextSearch.trim() || undefined }, decode: decodeCustomerPage })
+      const count = response?.count ?? 0; setCustomers(response?.results ?? []); setTotal(count); setPage(Math.min(Math.max(nextPage, 1), Math.max(1, Math.ceil(count / nextPageSize))))
     } catch (requestError) { setCustomers([]); setTotal(null); setError(errorMessage(requestError, 'customers')) }
     finally { setLoading(false) }
   }
@@ -79,6 +82,7 @@ export function Customers() {
     finally { setDetailLoading(false) }
   }
   function changePage(nextPage: number) { setPage(nextPage); void loadCustomers(nextPage) }
+  function changePageSize(nextPageSize: number) { setPageSize(nextPageSize); setPage(1); void loadCustomers(1, search, nextPageSize) }
   function applySearch(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const next = searchDraft.trim(); setSearch(next); setPage(1); void loadCustomers(1, next) }
 
   return <>
@@ -89,7 +93,7 @@ export function Customers() {
       {loading ? <CustomersState title="Loading customers" description="Retrieving authorized customer records." loading /> : null}
       {error ? <CustomersState title="Unable to load customers" description={error} action={<button className="button" onClick={() => void loadCustomers(page)}>Retry</button>} /> : null}
       {!loading && !error && total === 0 ? <CustomersState title="No customer records yet" description="Add a customer when you need a store-owned profile for an order or follow-up." action={<button className="button" onClick={() => setFormMode('create')}>Add customer</button>} /> : null}
-      {!loading && !error && total !== null && total > 0 ? <section className="customers-layout"><Card className="customers-table-card"><div className="section-heading"><div><p className="eyebrow">CUSTOMER DIRECTORY</p><h2>{total} {total === 1 ? 'customer' : 'customers'}</h2><p>Page {page} of {Math.ceil(total / PAGE_SIZE)}. Search matches name, phone or email.</p></div><Badge>Store scoped</Badge></div><div className="table-wrap" tabIndex={0}><table className="customers-table"><caption className="sr-only">Customers in the authorized SellerOS store</caption><thead><tr><th scope="col">Customer</th><th scope="col">Primary contact</th><th scope="col">Channel</th><th scope="col">Added</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead><tbody>{customers.map(customer => <tr key={customer.id}><th scope="row"><span className="product-name">{customer.display_name}</span><small>{customer.id}</small></th><td>{contactLabel(customer)}{customer.duplicate_contact_warning ? <small className="product-missing-cost">Shared contact warning</small> : null}</td><td>{channelOptions.find(option => option.value === customer.acquisition_channel)?.label ?? customer.acquisition_channel}</td><td>{shortDate.format(new Date(customer.created_at))}</td><td><button className="table-action" onClick={() => window.location.assign(`/customers/${customer.id}`)}>Review</button></td></tr>)}</tbody></table></div><div className="products-pagination"><span>Page {page}</span><div><button className="button button-secondary" disabled={loading || page === 1} onClick={() => changePage(page - 1)}>Previous</button><button className="button button-secondary" disabled={loading || customers.length < PAGE_SIZE} onClick={() => changePage(page + 1)}>Next</button></div></div></Card><CustomerPanel customer={selected} history={history} loading={detailLoading} error={detailError} onEdit={() => setFormMode('edit')} /></section> : null}
+      {!loading && !error && total !== null && total > 0 ? <section className="customers-layout"><Card className="customers-table-card"><div className="section-heading"><div><p className="eyebrow">CUSTOMER DIRECTORY</p><h2>{total} {total === 1 ? 'customer' : 'customers'}</h2><p>Search matches name, phone or email.</p></div><Badge>Store scoped</Badge></div><div className="table-wrap" tabIndex={0}><table className="customers-table"><caption className="sr-only">Customers in the authorized SellerOS store</caption><thead><tr><th scope="col">Customer</th><th scope="col">Primary contact</th><th scope="col">Channel</th><th scope="col">Added</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead><tbody>{customers.map(customer => <tr key={customer.id}><th scope="row"><span className="product-name">{customer.display_name}</span><small>{customer.id}</small></th><td>{contactLabel(customer)}{customer.duplicate_contact_warning ? <small className="product-missing-cost">Shared contact warning</small> : null}</td><td>{channelOptions.find(option => option.value === customer.acquisition_channel)?.label ?? customer.acquisition_channel}</td><td>{shortDate.format(new Date(customer.created_at))}</td><td><button className="table-action" onClick={() => window.location.assign(detailHref(`/customers/${customer.id}`))}>Review</button></td></tr>)}</tbody></table></div><Pagination count={total} page={page} pageSize={pageSize} loading={loading} onPageChange={changePage} onPageSizeChange={changePageSize} label="customers" /></Card><CustomerPanel customer={selected} history={history} loading={detailLoading} error={detailError} onEdit={() => setFormMode('edit')} /></section> : null}
       <Card className="customer-contract-note"><p className="eyebrow">PRIVACY & DATA SCOPE</p><p>This directory displays only seller-entered contact details and order-derived purchase facts for the current authorized store. It does not infer customer traits, segment customers, or expose another store’s data.</p></Card>
       <CustomerPredictionResearchDemo demo={researchDemo} error={researchDemoError} onRetry={() => void loadResearchDemo()} />
     </>}
@@ -130,5 +134,5 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
   const [customer, setCustomer] = useState<Customer | null>(null); const [history, setHistory] = useState<CustomerHistory | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null)
   async function load() { setLoading(true); setError(null); try { const api = getApiClient(); const [record, purchaseHistory] = await Promise.all([api.request(`customers/${customerId}/`, { decode: decodeCustomer }), api.request(`customers/${customerId}/purchase-history/`, { decode: decodeCustomerHistory })]); setCustomer(record ?? null); setHistory(purchaseHistory ?? null) } catch (requestError) { setError(errorMessage(requestError, 'details')) } finally { setLoading(false) } }
   useEffect(() => { void load() }, [customerId])
-  return <><div className="detail-breadcrumb"><a href="/customers">Customers</a><span aria-hidden="true">/</span><span>{customer?.display_name ?? 'Customer details'}</span></div><CustomerPanel customer={customer} history={history} loading={loading} error={error} onEdit={() => undefined} /></>
+  return <><div className="detail-breadcrumb"><a href={safeReturnPath('/customers')}>Customers</a><span aria-hidden="true">/</span><span>{customer?.display_name ?? 'Customer details'}</span></div><a className="button button-secondary detail-back-action" href={safeReturnPath('/customers')}>← Back to customers</a><CustomerPanel customer={customer} history={history} loading={loading} error={error} onEdit={() => undefined} /></>
 }

@@ -39,6 +39,7 @@ export type InventoryRisk = {
   uncertainty: string
   unavailable_reasons: string[]
 }
+export type InventorySummary = { matching_stock_units: number; low_stock_units: number; out_of_stock_units: number; without_threshold_units: number }
 
 function isStockUnit(value: unknown): value is StockUnit {
   return value !== null && typeof value === 'object'
@@ -84,7 +85,7 @@ function decodePage<T>(value: unknown, isItem: (item: unknown) => item is T, lab
   return value as PaginatedResponse<T>
 }
 
-export function decodeStockUnitPage(value: unknown) { return decodePage(value, isStockUnit, 'inventory list') }
+export function decodeStockUnitPage(value: unknown) { const page = decodePage(value, isStockUnit, 'inventory list') as PaginatedResponse<StockUnit> & { summary?: InventorySummary }; if (!page.summary || !['matching_stock_units', 'low_stock_units', 'out_of_stock_units', 'without_threshold_units'].every(key => typeof page.summary?.[key as keyof InventorySummary] === 'number')) throw new Error('Invalid inventory summary response.'); return page as PaginatedResponse<StockUnit> & { summary: InventorySummary } }
 export function decodeMovementPage(value: unknown) { return decodePage(value, isMovement, 'inventory movement list') }
 export function decodeMovement(value: unknown): InventoryMovement { if (!isMovement(value)) throw new Error('Invalid inventory adjustment response.'); return value }
 export function decodeInventoryRisk(value: unknown): InventoryRisk {

@@ -8,6 +8,8 @@ import { useToast } from '../components/Toast'
 import { safeOperationError } from '../api/errors'
 import { decodeProduct, decodeProductDetail, decodeProductPage, decodeProductSuggestions, decodeProductVariant, productImageContentPath, uploadProductImage, replaceProductImage, updateProductImage, deleteProductImage, type Product, type ProductDetail, type ProductPayload, type ProductImage, type ProductSuggestions } from './api'
 import { ImageUploader } from '../components/ImageUploader'
+import { Pagination } from '../components/Pagination'
+import { detailHref, safeReturnPath } from '../navigation/listState'
 
 const money = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const PAGE_SIZE = 20
@@ -48,6 +50,7 @@ function ProductImageThumb({ productId, image, className = '' }: { productId: st
 export function Products() {
   const hasSession = Boolean(getAuthSession())
   const [filters, setFilters] = useState<Filters>(initialFilters)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [categoryDraft, setCategoryDraft] = useState('')
   const [searchDraft, setSearchDraft] = useState('')
   const [products, setProducts] = useState<Product[]>([])
@@ -62,12 +65,12 @@ export function Products() {
   const [suggestions, setSuggestions] = useState<ProductSuggestions | null>(null)
   const [suggestionsError, setSuggestionsError] = useState<string | null>(null)
 
-  async function loadProducts(nextFilters: Filters) {
+  async function loadProducts(nextFilters: Filters, nextPageSize = pageSize) {
     if (!hasSession) return
     setLoading(true); setError(null); setSelected(null); setDetailsError(null)
     try {
       const response = await getApiClient().request('products/', {
-        query: { page: nextFilters.page, page_size: PAGE_SIZE, search: nextFilters.search || undefined, category: nextFilters.category || undefined, is_active: nextFilters.isActive === 'all' ? undefined : nextFilters.isActive, ordering: nextFilters.ordering },
+        query: { page: nextFilters.page, page_size: nextPageSize, search: nextFilters.search || undefined, category: nextFilters.category || undefined, is_active: nextFilters.isActive === 'all' ? undefined : nextFilters.isActive, ordering: nextFilters.ordering },
         decode: decodeProductPage,
       })
       setProducts(response?.results ?? []); setTotal(response?.count ?? 0)
@@ -98,6 +101,7 @@ export function Products() {
     finally { setDetailsLoading(false) }
   }
   function changePage(page: number) { const next = { ...filters, page }; setFilters(next); void loadProducts(next) }
+  function changePageSize(nextPageSize: number) { setPageSize(nextPageSize); const next = { ...filters, page: 1 }; setFilters(next); void loadProducts(next, nextPageSize) }
 
   return <>
     <div className="products-hero"><div><p className="eyebrow">CATALOGUE</p><h1>Products</h1><p className="page-description">Review and maintain the products in your authorized store catalogue.</p></div><div className="products-hero-actions"><Badge tone="accent">Live catalogue</Badge>{hasSession ? <button className="button" onClick={() => setShowCreate(true)}>Add product</button> : null}</div></div>
@@ -105,11 +109,11 @@ export function Products() {
       <form className="card product-controls" onSubmit={applyFilters}><label>Search name or SKU<input className="input" type="search" value={searchDraft} onChange={event => setSearchDraft(event.target.value)} placeholder="Search catalogue" /></label><label>Category<input className="input" type="search" value={categoryDraft} onChange={event => setCategoryDraft(event.target.value)} placeholder="Exact category name" /></label><label>Product status<select className="input" value={filters.isActive} onChange={event => setFilters(current => ({ ...current, isActive: event.target.value as Filters['isActive'] }))}><option value="all">All products</option><option value="true">Active</option><option value="false">Inactive</option></select></label><label>Sort by<select className="input" value={filters.ordering} onChange={event => setFilters(current => ({ ...current, ordering: event.target.value as Filters['ordering'] }))}><option value="name">Name: A–Z</option><option value="-name">Name: Z–A</option><option value="sku">SKU: A–Z</option><option value="-sku">SKU: Z–A</option><option value="-created_at">Newest created</option><option value="created_at">Oldest created</option></select></label><button className="button" type="submit" disabled={loading}>{loading ? 'Loading…' : 'Apply filters'}</button><button className="button button-secondary" type="button" onClick={resetFilters} disabled={loading}>Reset</button></form>
       {showCreate ? <CreateProduct onCancel={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); void loadProducts(filters) }} /> : null}
       {editing ? <EditProduct product={editing} onCancel={() => setEditing(null)} onSaved={(product) => { setEditing(null); setSelected(product); void loadProducts(filters) }} /> : null}
-      <ProductSuggestionsCard data={suggestions} error={suggestionsError} onReview={(productId) => window.location.assign(`/products/${productId}`)} />
+      <ProductSuggestionsCard data={suggestions} error={suggestionsError} onReview={(productId) => window.location.assign(detailHref(`/products/${productId}`))} />
       {loading ? <ProductsState title="Loading products" description="Retrieving authorized catalogue records." loading /> : null}
       {error ? <ProductsState title="Unable to load products" description={error} action={<button className="button" onClick={() => void loadProducts(filters)}>Retry</button>} /> : null}
       {!loading && !error && total === 0 ? <ProductsState title="Your catalogue is empty" description="Create your first product to start maintaining product records." action={<button className="button" onClick={() => setShowCreate(true)}>Add product</button>} /> : null}
-      {!loading && !error && total !== null && total > 0 ? <section className="products-layout"><Card className="products-table-card"><div className="section-heading"><div><p className="eyebrow">CATALOGUE RECORDS</p><h2>{total} {total === 1 ? 'product' : 'products'}</h2><p>Showing page {filters.page} of {Math.ceil(total / PAGE_SIZE)}. Open View for the full routed record.</p></div><Badge>{filters.isActive === 'all' ? 'All statuses' : filters.isActive === 'true' ? 'Active only' : 'Inactive only'}</Badge></div><div className="table-wrap" tabIndex={0}><table className="products-table"><caption className="sr-only">Products in the authorized SellerOS catalogue</caption><thead><tr><th scope="col">Product</th><th scope="col">SKU</th><th scope="col">Category</th><th scope="col">Selling price</th><th scope="col">Unit cost</th><th scope="col">Variants</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead><tbody>{products.map(product => <tr key={product.id}><th scope="row"><div className="product-row-main"><ProductImageThumb productId={product.id} image={product.images.find(image => image.is_primary) ?? product.images[0]} /><span className="product-name">{product.name}</span></div></th><td>{product.sku || 'Not recorded'}</td><td>{displayCategory(product.category)}</td><td>{money.format(Number(product.selling_price))}</td><td>{product.unit_cost === null ? <span className="product-missing-cost">Not recorded</span> : money.format(Number(product.unit_cost))}</td><td>{product.has_variants ? 'Variant-based' : 'Standalone'}</td><td><span className={`product-status ${product.is_active ? 'product-status-active' : 'product-status-inactive'}`}>{product.is_active ? 'Active' : 'Inactive'}</span></td><td><button className="table-action" onClick={() => window.location.assign(`/products/${product.id}`)}>View</button></td></tr>)}</tbody></table></div><div className="products-pagination"><span>Page {filters.page}</span><div><button className="button button-secondary" disabled={loading || filters.page === 1} onClick={() => changePage(filters.page - 1)}>Previous</button><button className="button button-secondary" disabled={loading || products.length < PAGE_SIZE} onClick={() => changePage(filters.page + 1)}>Next</button></div></div></Card></section> : null}
+      {!loading && !error && total !== null && total > 0 ? <section className="products-layout"><Card className="products-table-card"><div className="section-heading"><div><p className="eyebrow">CATALOGUE RECORDS</p><h2>{total} {total === 1 ? 'product' : 'products'}</h2><p>Showing page {filters.page} of {Math.ceil(total / pageSize)}. Open View for the full routed record.</p></div><Badge>{filters.isActive === 'all' ? 'All statuses' : filters.isActive === 'true' ? 'Active only' : 'Inactive only'}</Badge></div><div className="table-wrap" tabIndex={0}><table className="products-table"><caption className="sr-only">Products in the authorized SellerOS catalogue</caption><thead><tr><th scope="col">Product</th><th scope="col">SKU</th><th scope="col">Category</th><th scope="col">Selling price</th><th scope="col">Unit cost</th><th scope="col">Variants</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead><tbody>{products.map(product => <tr key={product.id}><th scope="row"><div className="product-row-main"><ProductImageThumb productId={product.id} image={product.images.find(image => image.is_primary) ?? product.images[0]} /><span className="product-name">{product.name}</span></div></th><td>{product.sku || 'Not recorded'}</td><td>{displayCategory(product.category)}</td><td>{money.format(Number(product.selling_price))}</td><td>{product.unit_cost === null ? <span className="product-missing-cost">Not recorded</span> : money.format(Number(product.unit_cost))}</td><td>{product.has_variants ? 'Variant-based' : 'Standalone'}</td><td><span className={`product-status ${product.is_active ? 'product-status-active' : 'product-status-inactive'}`}>{product.is_active ? 'Active' : 'Inactive'}</span></td><td><button className="table-action" onClick={() => window.location.assign(detailHref(`/products/${product.id}`))}>View</button></td></tr>)}</tbody></table></div><Pagination count={total} page={filters.page} pageSize={pageSize} loading={loading} onPageChange={changePage} onPageSizeChange={changePageSize} label="products" /></Card></section> : null}
       <Card className="product-contract-note"><p className="eyebrow">CATALOGUE SCOPE</p><p>Category filtering is an exact match as defined by the API. Product stock and low-stock state are not included in product records; use the inventory workspace for approved stock data.</p><a className="text-link" href="/inventory">Open inventory <span aria-hidden="true">→</span></a></Card>
     </>}
   </>
@@ -203,5 +207,5 @@ export function ProductDetailPage({ productId }: { productId: string }) {
     finally { setLoading(false) }
   }
   useEffect(() => { void load() }, [productId])
-  return <><div className="detail-breadcrumb"><a href="/products">Products</a><span aria-hidden="true">/</span><span>{product?.name ?? 'Product details'}</span></div>{editing && product ? <EditProduct product={product} onCancel={() => setEditing(false)} onSaved={saved => { setProduct(saved); setEditing(false); void load() }} /> : <ProductDetails product={product} loading={loading} error={error} onEdit={() => setEditing(true)} onStatusChanged={() => void load()} onVariantAdded={() => void load()} />}</>
+  return <><div className="detail-breadcrumb"><a href={safeReturnPath('/products')}>Products</a><span aria-hidden="true">/</span><span>{product?.name ?? 'Product details'}</span></div><a className="button button-secondary detail-back-action" href={safeReturnPath('/products')}>← Back to products</a>{editing && product ? <EditProduct product={product} onCancel={() => setEditing(false)} onSaved={saved => { setProduct(saved); setEditing(false); void load() }} /> : <ProductDetails product={product} loading={loading} error={error} onEdit={() => setEditing(true)} onStatusChanged={() => void load()} onVariantAdded={() => void load()} />}</>
 }
