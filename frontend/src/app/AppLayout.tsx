@@ -72,11 +72,14 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
   const toast = useToast()
   const [navigationOpen, setNavigationOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [storeMenuOpen, setStoreMenuOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
   const navigationButtonRef = useRef<HTMLButtonElement>(null)
   const profileButtonRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const storeMenuRef = useRef<HTMLDivElement>(null)
   const avatarInitial = profile.name.trim().charAt(0).toUpperCase() || 'S'
+  const storeInitial = profile.workspace.trim().charAt(0).toUpperCase() || 'S'
 
   useEffect(() => {
     if (!menuOpen) return
@@ -96,6 +99,22 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
       document.removeEventListener('keydown', closeOnEscape)
     }
   }, [menuOpen])
+
+  useEffect(() => {
+    if (!storeMenuOpen) return
+    function closeOnOutsidePointer(event: MouseEvent) {
+      if (!storeMenuRef.current?.contains(event.target as Node)) setStoreMenuOpen(false)
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setStoreMenuOpen(false)
+    }
+    document.addEventListener('mousedown', closeOnOutsidePointer)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsidePointer)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [storeMenuOpen])
 
   useEffect(() => {
     if (!navigationOpen) return
@@ -133,6 +152,8 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
 
   function closeNavigation() {
     setNavigationOpen(false)
+    setStoreMenuOpen(false)
+    setMenuOpen(false)
   }
 
   function openProfileMenu() {
@@ -161,6 +182,19 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
     {navigationOpen ? <button className="mobile-navigation-scrim" type="button" aria-label="Close navigation menu" onClick={closeNavigation} /> : null}
     <aside className={`sidebar${navigationOpen ? ' sidebar-open' : ''}`} aria-label="SellerOS workspace">
       <a className="brand" href="/"><span className="brand-mark platform-logo" aria-hidden="true">S</span><span>SellerOS<span className="brand-caption">Seller workspace</span></span></a>
+      <div className="store-switcher" ref={storeMenuRef}>
+        <button className="store-switcher-trigger" type="button" aria-haspopup="menu" aria-expanded={storeMenuOpen} aria-controls="store-management-menu" onClick={() => setStoreMenuOpen(value => !value)}>
+          <span className="store-switcher-avatar" aria-hidden="true">{profile.logo ? <img src={profile.logo} alt="" /> : storeInitial}</span>
+          <span className="store-switcher-copy"><strong>{profile.workspace}</strong><small>Store workspace</small></span>
+          <svg className="store-switcher-chevron" aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m4 6 4 4 4-4" /></svg>
+        </button>
+        {storeMenuOpen ? <div id="store-management-menu" className="store-switcher-menu" role="menu" aria-label="Store management menu">
+          <div className="store-switcher-menu-heading"><span className="store-switcher-avatar store-switcher-avatar-large" aria-hidden="true">{profile.logo ? <img src={profile.logo} alt="" /> : storeInitial}</span><div><strong>{profile.workspace}</strong><small>Authorized store</small></div></div>
+          <a href="/settings" role="menuitem" onClick={closeNavigation}>View store profile</a>
+          <a href="/settings" role="menuitem" onClick={closeNavigation}>Store settings</a>
+          <a href="/settings#branding" role="menuitem" onClick={closeNavigation}>Manage store branding</a>
+        </div> : null}
+      </div>
       <button className="sidebar-close" type="button" onClick={() => { closeNavigation(); navigationButtonRef.current?.focus() }}>Close menu</button>
       <nav id="workspace-navigation" aria-label="Main navigation">
         {groups.map(group => <div className="nav-group" key={group.label}>
@@ -170,7 +204,7 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
           </li>)}</ul>
         </div>)}
       </nav>
-      <div className="sidebar-note"><div className="workspace-identity"><span className="store-avatar" aria-hidden="true">{profile.logo ? <img src={profile.logo} alt="" /> : profile.workspace.charAt(0).toUpperCase()}</span><span><strong>{profile.workspace}</strong><small>Authorized workspace</small></span></div><p>Live records are limited to your permitted store.</p></div>
+      <div className="sidebar-note"><p>Live records are limited to your permitted store.</p></div>
     </aside>
     <div className="app-body">
       <header className="topbar">
@@ -183,12 +217,14 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
         </div>
         <div className="topbar-actions"><a className="notification-bell" href="/notifications" aria-label={unreadCount ? `${unreadCount} unread notifications` : 'Notifications'}><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadCount > 0 ? <b>{unreadCount > 99 ? '99+' : unreadCount}</b> : null}</a><div className="profile-menu" ref={menuRef}>
           <button ref={profileButtonRef} className="profile" type="button" aria-label="Open seller account menu" aria-haspopup="menu" aria-controls="seller-account-menu" aria-expanded={menuOpen} onClick={() => menuOpen ? setMenuOpen(false) : openProfileMenu()}>
-            <span className="avatar" aria-hidden="true">{session?.account.profile_image_data_url ? <img src={session.account.profile_image_data_url} alt="" /> : avatarInitial}</span><span className="profile-copy"><strong>{profile.name}</strong><span>{profile.workspace}</span></span><svg className="profile-caret" aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m4 6 4 4 4-4" /></svg>
+            <span className="avatar" aria-hidden="true">{session?.account.profile_image_data_url ? <img src={session.account.profile_image_data_url} alt="" /> : avatarInitial}</span><span className="profile-copy"><strong>{profile.name}</strong><span>{session ? 'Authenticated seller' : 'Sign in required'}</span></span><svg className="profile-caret" aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m4 6 4 4 4-4" /></svg>
           </button>
           {menuOpen ? <div id="seller-account-menu" className="profile-popover" role="menu" aria-label="Seller account menu">
-            <div className="profile-menu-summary"><span className="profile-menu-avatar">{session?.account.profile_image_data_url ? <img src={session.account.profile_image_data_url} alt="" /> : avatarInitial}</span><div><strong>{profile.name}</strong><span>{session?.account.email ?? profile.workspace}</span><small>{profile.workspace}</small></div></div>
+            <div className="profile-menu-summary"><span className="profile-menu-avatar">{session?.account.profile_image_data_url ? <img src={session.account.profile_image_data_url} alt="" /> : avatarInitial}</span><div><strong>{profile.name}</strong><span>{session?.account.email ?? 'Seller account'}</span><small>{session ? 'Authenticated seller' : 'Sign in required'}</small></div></div>
             {session ? <>
+              <a className="profile-menu-link" href="/settings#account" role="menuitem" onClick={() => setMenuOpen(false)}>My profile</a>
               <a id="account-menu-settings" className="profile-menu-link" href="/settings" role="menuitem" onClick={() => setMenuOpen(false)}>Store settings</a>
+              <a className="profile-menu-link" href="/notifications" role="menuitem" onClick={() => setMenuOpen(false)}>Notification preferences</a>
               <button className="profile-sign-out" type="button" role="menuitem" onClick={() => { void signOut() }}>Sign out</button>
             </> : <a className="profile-menu-link" href="/login" role="menuitem" onClick={() => setMenuOpen(false)}>Sign in</a>}
           </div> : null}

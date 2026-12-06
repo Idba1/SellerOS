@@ -118,6 +118,12 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; implementation frozen after this handoff)
 ### Smart-search follow-up coverage
 - Orders and Inventory list search fields now use the shared cancellable autocomplete against store-scoped server queries.
 - Expense list API accepts a bounded `search` query matching description, category, vendor label or receipt reference; cross-store behavior is covered by focused tests.
+
+## Premium sidebar, store identity and account navigation (2026-12-06)
+Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence is environment-blocked)
+- Repositioned live store identity directly beneath the fixed SellerOS platform mark with persisted logo/initials fallback and a functional store-management menu.
+- Refined grouped navigation, active states, mobile drawer behavior, topbar profile presentation, notification badge and account dropdown while preserving existing routes and independent branding storage.
+- Frontend typecheck/build passed. Playwright could not launch in this environment because the required browser executable is unavailable; no credentials or persistent records were used.
 ## Complete demand intelligence, advisor and smart search (2026-12-06)
 Status: IMPLEMENTED_LOCAL; owner-authenticated browser evidence remains credential-dependent.
 - Added authenticated, store-scoped paginated catalogue forecasting with exact provenance/history checks, stock/image metadata, eligibility reasons, estimates and summary counts.

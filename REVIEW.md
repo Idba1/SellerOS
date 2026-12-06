@@ -116,3 +116,7 @@ Independent local reconciliation matched the API: all expenses 250 / BDT 2,275,8
 - Orders and Inventory now use the shared autocomplete for list search.
 - Expense API search supports description/category/vendor/receipt matching with store isolation; focused tests pass.
 - Owner-authenticated browser evidence remains unavailable without review credentials.
+
+## Premium sidebar, store identity and account navigation (2026-12-06)
+- Implemented locally without reopening prior analytics/ML work. Store identity is now prominent and actionable below the immutable SellerOS platform mark; profile and notification controls remain live and store-scoped.
+- Frontend typecheck/build pass. Browser evidence is not claimed: this environment has neither review credentials nor an installed Playwright browser binary.

@@ -40,3 +40,8 @@ Verification: focused Django `apps.forecast apps.advisor` 40/40 PASS; frontend t
 
 ### Smart-search follow-up coverage
 Orders and Inventory list searches now use the shared bounded autocomplete component. The Expense list API also accepts a store-scoped `search` term matching description, category, vendor label or receipt reference, with cross-store regression coverage. `apps.expenses` passed 10/10; frontend typecheck/build and diff checks remain green. No persistent records were changed.
+
+## Premium sidebar, store identity and account navigation
+The application shell now keeps the fixed SellerOS mark, persisted store logo/initials card and seller profile avatar independent. The store card opens existing profile/settings/branding routes; grouped navigation, notification count, account identity and mobile drawer behavior remain connected to current routes and APIs.
+
+Verification: frontend typecheck/build passed. Authenticated browser evidence is pending owner credentials and a local Playwright browser executable; no database records or hosted services were changed.

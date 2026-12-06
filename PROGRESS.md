@@ -137,3 +137,8 @@ Record exact evidence, not just a completion percentage. Do not store credential
 ### Smart-search follow-up coverage (2026-12-06)
 - Orders and Inventory now show bounded, debounced, store-scoped suggestions while typing.
 - Expense list API search matches description/category/vendor/receipt and preserves existing filters; `apps.expenses` focused suite passed 10/10.
+
+## Premium sidebar, store identity and account navigation (2026-12-06)
+- Status: IMPLEMENTED_UNVERIFIED on `codex/sup-01-04-local-only`; no backend or database changes.
+- AppLayout now presents the fixed SellerOS mark, live store card/dropdown, grouped navigation, notification count and independent seller account menu. Store logo and profile image remain sourced from their existing authenticated APIs.
+- `npm run typecheck` and `npm run build` passed. Authenticated browser verification remains blocked by missing review credentials; local Playwright launch also lacked an installed browser executable.
