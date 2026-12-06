@@ -141,6 +141,12 @@ Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; browser evidence remains environment
 Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; browser evidence remains environment-blocked)
 - Restored the permanently visible MANAGE group with Store Settings and Notifications, while retaining the identity-free sidebar and store-centric topbar.
 - Existing routes, active states, permissions, settings tabs and independent platform/store/personal identities remain unchanged.
+
+## Critical inventory loading regression fix (2026-12-06)
+Status: VERIFIED_LOCAL (LOCAL_ONLY; authenticated browser evidence remains environment-blocked)
+- Root cause confirmed through live HTTP inspection: multiple stale Django runserver processes were sharing port 8000; the owner-facing response was HTTP 200 with rows but omitted `summary`, so the strict frontend decoder correctly rejected it.
+- Restarted the exact local runserver processes and verified the current backend response includes complete store-scoped summary fields. Improved network, authorization, protocol and server error messages, removing the duplicated `inventory inventory` wording.
+- Added regression coverage proving summary values describe the complete filtered population across pages and stock-state filters. Focused inventory suite passed 26/26; related Products/Orders/Customers/Expenses API suites passed 33/33; frontend typecheck/build and diff checks passed.
 ## Complete demand intelligence, advisor and smart search (2026-12-06)
 Status: IMPLEMENTED_LOCAL; owner-authenticated browser evidence remains credential-dependent.
 - Added authenticated, store-scoped paginated catalogue forecasting with exact provenance/history checks, stock/image metadata, eligibility reasons, estimates and summary counts.

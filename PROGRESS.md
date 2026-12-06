@@ -156,3 +156,8 @@ Record exact evidence, not just a completion percentage. Do not store credential
 ## Final navigation placement correction (2026-12-06)
 - Restored the MANAGE sidebar group with Store Settings and Notifications per the owner-finalized layout. Store logo/name and personal identity remain absent from the sidebar.
 - The store-centric topbar and dropdown shortcuts remain unchanged. No backend, database, hosted service or business functionality changed.
+
+## Critical inventory loading regression fix (2026-12-06)
+- Confirmed root cause on localhost: duplicate stale Django processes served an older `/api/v1/inventory/` response. The response was HTTP 200 with `count=160` and 20 rows but no `summary`, causing `decodeStockUnitPage` to reject it.
+- After stopping only the verified local `runserver 127.0.0.1:8000` processes and starting the current revision, authenticated HTTP returned `count=160`, `results=20`, and `summary={matching_stock_units:160, low_stock_units:19, out_of_stock_units:35, without_threshold_units:0}`. No persistent records were changed.
+- Fixed user-facing error classification and added complete-summary pagination/filter regression coverage. Inventory 26/26 and related API 33/33 passed; frontend typecheck/build and diff checks passed. Browser E2E remains blocked by missing owner credentials/browser executable.

@@ -136,3 +136,9 @@ Independent local reconciliation matched the API: all expenses 250 / BDT 2,275,8
 ## Final navigation placement correction (2026-12-06)
 - Status: IMPLEMENTED_UNVERIFIED; LOCAL_ONLY on `codex/sup-01-04-local-only`.
 - MANAGE is intentionally visible again in the sidebar with Store Settings and Notifications. The sidebar still contains no store logo/name, store card, personal information or authorization labels.
+
+## Critical inventory loading regression fix (2026-12-06)
+- Status: VERIFIED_LOCAL; LOCAL_ONLY on `codex/sup-01-04-local-only`.
+- Live diagnosis found stale duplicate Django processes, not a backend source or database defect. The current backend source already emits the required four-field summary; a clean restart restored that contract to the actual HTTP endpoint.
+- Frontend now reports network/auth/protocol/server failures clearly, and the duplicated `SellerOS could not load inventory inventory` fallback is gone. The new test verifies summary totals remain complete when only one paginated row is returned.
+- Evidence: authenticated local HTTP 200 with 160 units and summary values 160/19/35/0; inventory tests 26/26; related API regressions 33/33; frontend typecheck/build/diff checks pass. No hosted or persistent Rupkotha data changed.

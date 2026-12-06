@@ -87,6 +87,48 @@ class InventoryApiTests(APITestCase):
         self.assertEqual(low_response.data["count"], 1)
         self.assertEqual(out_response.data["count"], 0)
 
+    def test_summary_covers_filtered_population_across_pages(self):
+        self.create_stock_unit(
+            self.graph_a.store,
+            name="Out Tote",
+            quantity_on_hand=0,
+            low_stock_threshold=2,
+        )
+        self.create_stock_unit(
+            self.graph_a.store,
+            name="No Threshold Tote",
+            quantity_on_hand=4,
+        )
+        self.create_stock_unit(
+            self.graph_a.store,
+            name="In Stock Tote",
+            quantity_on_hand=8,
+            low_stock_threshold=2,
+        )
+        self.authenticate(self.graph_a.owner)
+
+        response = self.client.get(f"{reverse('inventory-list')}?page=1&page_size=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 4)
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(
+            response.data["summary"],
+            {
+                "matching_stock_units": 4,
+                "low_stock_units": 1,
+                "out_of_stock_units": 1,
+                "without_threshold_units": 1,
+            },
+        )
+
+        filtered = self.client.get(
+            f"{reverse('inventory-list')}?page=1&page_size=1&stock_state=out"
+        )
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(filtered.data["count"], 1)
+        self.assertEqual(filtered.data["summary"]["matching_stock_units"], 1)
+        self.assertEqual(filtered.data["summary"]["out_of_stock_units"], 1)
+
     def test_active_staff_can_read_same_store_movement_history(self):
         self.authenticate(self.graph_a.staff)
 
