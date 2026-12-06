@@ -162,3 +162,10 @@ Independent local reconciliation matched the API: all expenses 250 / BDT 2,275,8
 - The extension generator now fails safe for future delivered records by skipping costless products. Existing history remains preserved and profit remains unavailable rather than fabricated.
 - Dashboard/Profit/Advisor completeness counts and messages are aligned; annual chart partial-month labels and order-status cohort disclosures are data-backed. The shell topbar is sticky while the fixed sidebar remains intact.
 - Evidence: 1,074 delivered orders; 3,927 units; BDT 6,512,226.28 net sales; BDT 103,395.00 delivery costs; 36 affected orders/items; API/DB differences zero. Focused Django 19/19, frontend typecheck/build and diff checks pass. Browser verification remains owner-credential dependent.
+
+## Searchable order creation dropdowns and stock-aware product selection (2026-12-06)
+Status: IMPLEMENTED_LOCAL (LOCAL_ONLY; owner browser evidence unavailable)
+- The new `products/order-options/` API is authenticated and store-scoped, searches the full catalogue with bounded pagination, orders suggestions A–Z, and excludes inactive/out-of-stock products and variants before pagination.
+- Order creation uses the shared cancellable Autocomplete for product and customer selection, shows product media/price/SKU/stock, supports variants and line subtotals, and checks repeated stock-unit demand across rows before submission.
+- Server-side order creation remains authoritative: serializer eligibility checks plus transaction-bound stock locks, aggregate demand validation, inventory ledger deduction and immutable snapshots are unchanged.
+- Local evidence: catalogue/order/confirmation tests 21/21, including the order-options API regression; Django check, frontend typecheck/build and `git diff --check` passed. Browser tests require owner credentials and a locally installed Playwright executable; no persistent Rupkotha or hosted data changed.

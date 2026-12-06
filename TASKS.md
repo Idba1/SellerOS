@@ -157,7 +157,7 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; authenticated browser evidence remains envir
 - Added regression coverage proving summary values describe the complete filtered population across pages and stock-state filters. Focused inventory suite passed 26/26; related Products/Orders/Customers/Expenses API suites passed 33/33; frontend typecheck/build and diff checks passed.
 
 ## Fixed sidebar and professional scrolling behaviour (2026-12-06)
-Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence remains environment-blocked)
+Status: IMPLEMENTED_LOCAL; authenticated browser evidence remains environment-blocked.
 - Anchored the desktop sidebar to the viewport at 100dvh with a subtle independently scrollable navigation area; the three Workspace, Intelligence and Manage groups remain available.
 - Made the topbar sticky within the shell and locked body scrolling while the mobile navigation drawer is open, restoring the prior overflow state on close.
 - Frontend typecheck/build and `git diff --check` passed. No page components, APIs, database records, hosted services or business calculations changed.
@@ -177,3 +177,10 @@ Status: IMPLEMENTED_LOCAL; owner-authenticated browser evidence remains credenti
 - Shared debounced/cancellable keyboard Autocomplete is used by Products, Customers, Segments, Forecast and Simulator.
 - Local cutoff 2026-08-23: 80 products, 70 available/eligible, 27 nonzero, 43 genuine zero, 10 unavailable, 30 stock-attention.
 - Focused Django forecast/advisor tests 40/40; frontend typecheck/build pass; no persistent records, hosted services or main branch touched.
+
+## Searchable order creation dropdowns and stock-aware product selection (2026-12-06)
+Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence remains environment-blocked)
+- Added a store-scoped `products/order-options/` endpoint with bounded pagination, case-insensitive product/SKU/variant search, A–Z ordering, positive-stock filtering and active product/variant filtering.
+- Order creation now uses cancellable shared Autocomplete controls for products and customers, shows thumbnails, prices, SKU, variant stock and line subtotals, and prevents duplicate rows from exceeding the same stock unit.
+- Existing server-side transaction locking, stock-ledger deduction and order snapshot rules remain authoritative; no persistent Rupkotha records were changed.
+- Verification: focused catalogue/order/confirmation suite 21/21 (including the new order-options coverage), Django check PASS, frontend typecheck/build PASS and `git diff --check` PASS. Browser workflow evidence remains blocked by unavailable owner credentials/local Playwright executable.

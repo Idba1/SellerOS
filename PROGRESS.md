@@ -183,3 +183,10 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Actual reconciliation: 1,074 delivered orders, 3,927 units, BDT 6,512,226.28 net sales, BDT 103,395.00 seller delivery cost, 36 missing-cost orders/items, zero missing delivery-cost orders. Dashboard API matches the database/service exactly; estimated profit remains unavailable.
 - Tests: `manage.py check` PASS; focused Django suite 19/19 PASS; frontend typecheck/build PASS; `git diff --check` PASS. Authenticated browser screenshots were not rerun because owner credentials and a local Playwright browser executable were unavailable.
 - Report: `docs/testing/final-dashboard-financial-integrity-report.md`.
+
+## Searchable order creation dropdowns and stock-aware product selection (2026-12-06)
+- Status: IMPLEMENTED_LOCAL on `codex/sup-01-04-local-only`; execution remains LOCAL_ONLY.
+- Added a server-filtered, paginated order-option API returning only active products with positive sellable stock and only active, positively stocked variants. Search covers product names, product SKUs and variant SKUs/names across the complete store catalogue.
+- Replaced order creation selects with shared cancellable Autocomplete controls. Product suggestions include authenticated thumbnails, price, SKU and available stock; customer suggestions are store-scoped and support guest orders.
+- Client-side duplicate-row demand checks are advisory only; confirmation still uses the existing server lock, aggregate stock demand and immutable price/cost snapshot transaction.
+- Tests: focused catalogue/order/confirmation suite 21/21, including the new store-scoped order-options coverage; Django check PASS, frontend typecheck/build PASS, `git diff --check` PASS. Authenticated browser verification remains unavailable without owner credentials and a local Playwright executable; persistent Rupkotha data was unchanged.
