@@ -130,6 +130,12 @@ Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence is en
 - Topbar identity is now the live store logo/name with a `My store` label; the notification bell/count remains available and the dropdown exposes Store profile, Settings, Notification preferences and Sign out.
 - Settings now separates Store profile and Personal profile tabs while preserving the existing store-logo and account-avatar upload, replacement and removal APIs.
 - Frontend typecheck/build and `git diff --check` passed. No backend, database, hosted service or production configuration changed. Browser verification remains blocked by missing owner credentials and the unavailable local Playwright browser executable.
+
+## Final store-centric navigation and settings design (2026-12-06)
+Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; browser evidence remains environment-blocked)
+- Simplified the sidebar to the fixed SellerOS platform mark plus Workspace and Intelligence navigation only; store cards, store identity, authorization labels and bottom profile space are removed.
+- Expanded the top-right store dropdown with Store profile, Personal profile, Settings, Notification preferences and Sign out. Store identity remains persisted and account identity remains confined to settings.
+- Frontend typecheck/build and `git diff --check` passed. No backend, database, hosted service or production configuration changed.
 ## Complete demand intelligence, advisor and smart search (2026-12-06)
 Status: IMPLEMENTED_LOCAL; owner-authenticated browser evidence remains credential-dependent.
 - Added authenticated, store-scoped paginated catalogue forecasting with exact provenance/history checks, stock/image metadata, eligibility reasons, estimates and summary counts.

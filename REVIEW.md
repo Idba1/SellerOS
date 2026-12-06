@@ -126,3 +126,9 @@ Independent local reconciliation matched the API: all expenses 250 / BDT 2,275,8
 - AppLayout topbar now uses the persisted store logo/name and `My store` label instead of personal account identity. The existing notification bell/count and authenticated sign-out remain intact, and the menu exposes store profile, settings and notification preferences.
 - Store settings are split into accessible Store profile and Personal profile tabs. Existing independent store logo and personal avatar upload/replacement/removal flows were preserved.
 - `npm run typecheck --prefix frontend`, `npm run build --prefix frontend` and `git diff --check` passed. Browser evidence is not claimed because owner review credentials and a local Playwright browser executable are unavailable. No backend/database/hosted changes were made.
+
+## Final store-centric navigation and settings design (2026-12-06)
+- Status: IMPLEMENTED_UNVERIFIED; LOCAL_ONLY on `codex/sup-01-04-local-only`.
+- Final shell correction removes all store/personal identity UI from the sidebar and leaves only SellerOS branding plus Workspace and Intelligence routes. Settings and notifications are reachable from the top-right dropdown/bell.
+- The store dropdown now includes Store profile and Personal profile in addition to Settings, Notification preferences and Sign out. Existing authenticated image APIs and independent identity synchronization are unchanged.
+- Focused frontend typecheck/build and diff checks pass. Browser evidence remains unclaimed because owner credentials and a local Playwright browser executable are unavailable. No backend/database/hosted changes were made.

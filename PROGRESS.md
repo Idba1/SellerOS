@@ -147,3 +147,8 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Implemented on `codex/sup-01-04-local-only` with no backend or database changes. The global topbar now presents the persisted store logo/name, `My store`, chevron and notification count; its menu links to Store profile, Settings, Notification preferences and Sign out.
 - Settings now has accessible Store profile and Personal profile tabs. Store branding and personal avatar editors remain independent and use the existing authenticated APIs.
 - Evidence: `npm run typecheck --prefix frontend`, `npm run build --prefix frontend` and `git diff --check` passed. Authenticated browser evidence remains owner-credential/browser-executable dependent; no screenshot or end-to-end browser pass is claimed.
+
+## Final store-centric navigation and settings design (2026-12-06)
+- Removed the sidebar store card, store identity, authorization note and Manage group. The sidebar now contains only the fixed SellerOS brand and Workspace/Intelligence routes.
+- Added Personal profile to the top-right store dropdown while keeping Store profile, Settings, Notification preferences, sign-out, notification count and accessible dismissal behavior intact.
+- `npm run typecheck --prefix frontend`, `npm run build --prefix frontend` and `git diff --check` passed. No backend or persistent data changed; browser evidence remains blocked by missing owner credentials and browser executable.

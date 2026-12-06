@@ -121,3 +121,9 @@ The synthetic catalogue audit is available at `docs/testing/synthetic-catalogue-
 The signed-in workspace shell now renders the authorized store identity in the global topbar (persisted logo/initials, store name, `My store`, chevron) while retaining the notification bell/count. Its accessible menu links to Store profile, Settings, Notification preferences and Sign out. Personal account identity is no longer presented as the global workspace identity.
 
 Settings now exposes independent Store profile and Personal profile tabs. Store branding and account avatar controls continue to call their existing authenticated APIs and remain isolated from one another. Frontend typecheck/build and diff checks passed. Browser capture was not claimed because this environment lacks owner review credentials and an installed Playwright browser executable; no database or hosted service was touched.
+
+## Final store-centric shell correction (2026-12-06)
+
+The sidebar is now intentionally limited to the fixed SellerOS platform mark and Workspace/Intelligence navigation. Store cards, store-name labels, authorization notes and personal identity are absent from the sidebar. Store profile, Personal profile, Settings and Notification preferences are available from the top-right store dropdown, while the bell remains the direct notification-centre entry point.
+
+Frontend typecheck, production build and `git diff --check` passed. The change is LOCAL_ONLY and does not alter APIs, data, business calculations or hosted configuration. Authenticated browser screenshots were not claimed because owner credentials and an installed Playwright browser executable are unavailable in this environment.
