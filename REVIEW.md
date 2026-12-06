@@ -156,3 +156,9 @@ Independent local reconciliation matched the API: all expenses 250 / BDT 2,275,8
 - Independent ORM/API reconciliation for Sep 1–Dec 5 matched exactly: 269 delivered orders, 773 units, gross BDT 1,319,612.00, discounts BDT 14,069.60 and net BDT 1,305,542.40. The API correctly keeps profit unavailable for missing historical cost snapshots.
 - Trusted `RUP-SYN-P-037` at Dec 5 is available with complete observed history; the catalogue API reports 74 available, 26 nonzero, 48 genuine zero and 6 unavailable forecasts.
 - Verification: `manage.py check` PASS; focused Django suite 24/24 PASS; `git diff --check` PASS. Browser evidence remains unclaimed because owner credentials and a local Playwright browser executable are unavailable. See `docs/testing/recent-dataset-extension-report.md`.
+
+## Final dashboard, sticky header and financial data integrity corrections (2026-12-06)
+- Local review found no safe cost reconstruction for the 36 affected recent synthetic delivered orders: the four source catalogue products intentionally have `unit_cost=NULL` in trusted seed evidence. All affected order/item IDs are enumerated in `docs/testing/final-dashboard-financial-integrity-report.md`.
+- The extension generator now fails safe for future delivered records by skipping costless products. Existing history remains preserved and profit remains unavailable rather than fabricated.
+- Dashboard/Profit/Advisor completeness counts and messages are aligned; annual chart partial-month labels and order-status cohort disclosures are data-backed. The shell topbar is sticky while the fixed sidebar remains intact.
+- Evidence: 1,074 delivered orders; 3,927 units; BDT 6,512,226.28 net sales; BDT 103,395.00 delivery costs; 36 affected orders/items; API/DB differences zero. Focused Django 19/19, frontend typecheck/build and diff checks pass. Browser verification remains owner-credential dependent.

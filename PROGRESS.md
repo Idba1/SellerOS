@@ -175,3 +175,11 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Reconciliation: Sep 1–Dec 5 ORM/API values match exactly (269 delivered orders, 773 units, gross BDT 1,319,612.00, discounts BDT 14,069.60, net BDT 1,305,542.40; delivery BDT 26,885.00; operating expenses BDT 388,546.00). Catalogue forecast API: 74 available, 26 nonzero, 48 genuine zero, 6 unavailable; RUP-SYN-P-037 is available at the Dec 5 cutoff.
 - Tests: `manage.py check` PASS; focused forecast/analytics/profit suite 24/24 PASS; `git diff --check` PASS. Browser evidence is not claimed because owner credentials and a local Playwright executable are unavailable. No hosted DB, Render deployment, migration, reseed or `main` push.
 - Report: `docs/testing/recent-dataset-extension-report.md`. Private rollback data is ignored under `backend/var/recent-dataset-extension/`.
+
+## Final dashboard, sticky header and financial data integrity corrections (2026-12-06)
+- Status: IMPLEMENTED_LOCAL; LOCAL_ONLY on `codex/sup-01-04-local-only`.
+- Root cause: 36 recent `RUP-SYN-ORD-*` delivered orders each contain one missing immutable product-cost snapshot. The four source products were intentionally seeded with unknown unit cost; seller delivery cost is present for all affected records. No historical row was rewritten.
+- Corrective implementation: future synthetic extension orders skip products with unknown unit cost when creating delivered evidence; profit serializers/services expose affected order/item counts and IDs; Dashboard, Profit Intelligence and Advisor use the same completeness semantics; sticky topbar, partial-month labels and status-cohort disclosures were improved.
+- Actual reconciliation: 1,074 delivered orders, 3,927 units, BDT 6,512,226.28 net sales, BDT 103,395.00 seller delivery cost, 36 missing-cost orders/items, zero missing delivery-cost orders. Dashboard API matches the database/service exactly; estimated profit remains unavailable.
+- Tests: `manage.py check` PASS; focused Django suite 19/19 PASS; frontend typecheck/build PASS; `git diff --check` PASS. Authenticated browser screenshots were not rerun because owner credentials and a local Playwright browser executable were unavailable.
+- Report: `docs/testing/final-dashboard-financial-integrity-report.md`.

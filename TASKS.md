@@ -162,6 +162,14 @@ Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence remai
 - Made the topbar sticky within the shell and locked body scrolling while the mobile navigation drawer is open, restoring the prior overflow state on close.
 - Frontend typecheck/build and `git diff --check` passed. No page components, APIs, database records, hosted services or business calculations changed.
 - Follow-up correction explicitly places the app body in desktop grid column 2 after the sidebar becomes fixed, preventing the content from rendering underneath the sidebar.
+
+## Final dashboard, sticky header and financial data integrity corrections (2026-12-06)
+Status: IMPLEMENTED_LOCAL; authenticated browser evidence remains environment-blocked.
+- The topbar remains sticky above the fixed sidebar without creating a nested horizontal scroll container; Workspace, Intelligence and Manage navigation remain intact.
+- Local 12-month evidence identified 36 recent extension delivered orders and 36 order items with unknown immutable product costs. Seller delivery costs are complete; no current catalogue values or zeroes were substituted.
+- Profit, Dashboard and Advisor now expose consistent completeness status/counts. Dashboard and Profit Intelligence provide actionable review links and affected IDs. Annual charts preserve valid 13-month boundary periods, mark partial months, and status charts distinguish current-status and delivery-event cohorts.
+- Future extension generation excludes costless products from new delivered synthetic orders; existing unknown history remains unchanged and unavailable honestly.
+- Verification: focused Django suite 19/19, frontend typecheck/build, `manage.py check` and `git diff --check` passed. See `docs/testing/final-dashboard-financial-integrity-report.md`.
 ## Complete demand intelligence, advisor and smart search (2026-12-06)
 Status: IMPLEMENTED_LOCAL; owner-authenticated browser evidence remains credential-dependent.
 - Added authenticated, store-scoped paginated catalogue forecasting with exact provenance/history checks, stock/image metadata, eligibility reasons, estimates and summary counts.
