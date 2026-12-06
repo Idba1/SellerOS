@@ -18,6 +18,14 @@ export type AdvisorSummary = {
   warnings: string[]
   limitations: string[]
   recommendations?: Array<{ title: string; category: string; priority: string; finding: string; metrics: Record<string, string | number>; suggested_action: string; evidence_source: string; limitation: string; href: string }>
+  executive_summary?: string
+  metrics?: { revenue_bdt: string | null; expenses_bdt: string | null; estimated_profit_bdt: string | null; margin_percent: string | null; delivered_orders: number; delivered_units: number }
+  comparison?: { available: boolean; previous_start_date?: string; previous_end_date?: string; revenue_delta_bdt?: string | null; expense_delta_bdt?: string | null; profit_delta_bdt?: string | null }
+  charts?: Array<{ date: string; revenue_bdt: string; expenses_bdt: string; estimated_profit_bdt: string }>
+  expense_categories?: Array<{ category: string; amount_bdt: string }>
+  product_findings?: Array<{ product_id: string; product_name: string; units: number; gross_sales_bdt: string }>
+  inventory_findings?: Array<{ product_name: string; quantity_on_hand: number }>
+  diagnostics?: { methodology: string; coverage: string; return_accounting: string; provider: string }
 }
 
 function isStringList(value: unknown): value is string[] {

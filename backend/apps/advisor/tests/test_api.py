@@ -103,6 +103,12 @@ class AdvisorSummaryApiTests(APITestCase):
             "/api/v1/analytics/sales-summary/",
             [item["source_endpoint"] for item in response.data["evidence"]],
         )
+        self.assertEqual(response.data["metrics"]["revenue_bdt"], "190.00")
+        self.assertEqual(response.data["metrics"]["expenses_bdt"], "20.00")
+        self.assertEqual(response.data["metrics"]["estimated_profit_bdt"], "75.00")
+        self.assertEqual(response.data["expense_categories"][0]["category"], "Packaging")
+        self.assertEqual(response.data["product_findings"][0]["product_name"], "Advisor API Tote")
+        self.assertTrue(response.data["charts"])
 
     def test_foreign_product_is_not_found_and_bad_queries_are_rejected(self):
         self.authenticate(self.graph_a.owner)

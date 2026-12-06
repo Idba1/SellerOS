@@ -88,10 +88,18 @@ function AdvisorResult({ summary }: { summary: AdvisorSummary }) {
     <Card className={`advisor-result${unavailable ? ' advisor-result-unavailable' : ''}`}>
       <div className="section-heading"><div><p className="eyebrow">{unavailable ? 'UNAVAILABLE' : 'GROUNDED SUMMARY'}</p><h2>{unavailable ? 'Required evidence is unavailable' : 'Reviewed metric description'}</h2></div><Badge>{summary.provider_state === 'disabled' ? 'No provider call' : summary.provider_state}</Badge></div>
       <p className="advisor-period">{summary.period.start_date} to {summary.period.end_date}{summary.period.store_timezone ? ` · ${summary.period.store_timezone}` : ''} · Method: {summary.method}</p>
-      {summary.explanation ? <p className="advisor-explanation">{summary.explanation}</p> : <p>No numeric advisor claim is shown because required deterministic evidence is unavailable.</p>}
+      {summary.executive_summary ? <p className="advisor-explanation">{summary.executive_summary}</p> : summary.explanation ? <p className="advisor-explanation">{summary.explanation}</p> : <p>No numeric advisor claim is shown because required deterministic evidence is unavailable.</p>}
+      {summary.metrics ? <AdvisorMetrics metrics={summary.metrics} /> : null}
+      {summary.comparison?.available ? <p className="advisor-comparison-note">Previous equal-length period ({summary.comparison.previous_start_date} to {summary.comparison.previous_end_date}): profit {summary.comparison.profit_delta_bdt ?? 'unavailable'} BDT, revenue {summary.comparison.revenue_delta_bdt ?? 'unavailable'} BDT, expenses {summary.comparison.expense_delta_bdt ?? 'unavailable'} BDT.</p> : null}
+      {summary.charts?.length ? <AdvisorChart rows={summary.charts} /> : null}
       <NoticeList title="Warnings" values={summary.warnings} />
       <NoticeList title="Limitations" values={summary.limitations} />
     </Card>
+    {summary.product_findings?.length || summary.inventory_findings?.length || summary.expense_categories?.length ? <section className="advisor-insight-grid" aria-label="Business findings">
+      {summary.product_findings?.length ? <Card><p className="eyebrow">PRODUCT FINDINGS</p><h2>Delivered product leaders</h2><ul className="advisor-compact-list">{summary.product_findings.map(item => <li key={item.product_id}><span>{item.product_name} · {item.units} units</span><strong>BDT {item.gross_sales_bdt}</strong></li>)}</ul><a className="text-link" href="/analytics">Open product analytics →</a></Card> : null}
+      {summary.expense_categories?.length ? <Card><p className="eyebrow">EXPENSE ANALYSIS</p><h2>Recorded operating costs</h2><ul className="advisor-compact-list">{summary.expense_categories.slice(0, 6).map(item => <li key={item.category}><span>{item.category}</span><strong>BDT {item.amount_bdt}</strong></li>)}</ul><a className="text-link" href="/expenses">Review expenses →</a></Card> : null}
+      {summary.inventory_findings?.length ? <Card><p className="eyebrow">INVENTORY FINDINGS</p><h2>Stock attention</h2><ul className="advisor-compact-list">{summary.inventory_findings.map(item => <li key={item.product_name}><span>{item.product_name}</span><strong>{item.quantity_on_hand} on hand</strong></li>)}</ul><a className="text-link" href="/inventory">Review inventory →</a></Card> : null}
+    </section> : null}
     {summary.recommendations?.length ? <section className="advisor-recommendations" aria-label="Seller-reviewable recommendations"><div className="section-heading"><div><p className="eyebrow">ACTIONABLE REVIEW</p><h2>Recommendations from verified evidence</h2><p>Prioritized prompts are grounded in returned metrics, not predictions.</p></div><Badge tone="accent">No automatic actions</Badge></div><div className="advisor-recommendation-grid">{summary.recommendations.map(item => <Card className="advisor-recommendation" key={`${item.category}-${item.title}`}><div className="advisor-recommendation-top"><Badge>{item.category}</Badge><span className={`advisor-priority advisor-priority-${item.priority}`}>{item.priority}</span></div><h3>{item.title}</h3><p><strong>Finding:</strong> {item.finding}</p><p><strong>Suggested review:</strong> {item.suggested_action}</p><dl className="advisor-recommendation-metrics">{Object.entries(item.metrics).map(([key, value]) => <div key={key}><dt>{key.replaceAll('_', ' ')}</dt><dd>{String(value)}</dd></div>)}</dl><p className="advisor-recommendation-meta">Source: {item.evidence_source}. {item.limitation}</p><a className="text-link" href={item.href}>Review details <span aria-hidden="true">→</span></a></Card>)}</div></section> : null}
     {summary.evidence.length > 0 ? <Card className="advisor-evidence">
       <p className="eyebrow">TRACEABLE EVIDENCE</p>
@@ -99,7 +107,18 @@ function AdvisorResult({ summary }: { summary: AdvisorSummary }) {
       <ul>{summary.evidence.map((item) => <li key={`${item.source_endpoint}-${item.scope}`}><strong>{item.source_endpoint}</strong><span>{item.metric_fields.join(', ')}</span><span>{item.scope}{item.timezone ? ` · ${item.timezone}` : ''}</span></li>)}</ul>
       <nav className="advisor-review-links" aria-label="Review evidence"><a className="text-link" href="/analytics">Review sales analytics <span aria-hidden="true">→</span></a><a className="text-link" href="/profit">Review profit basis <span aria-hidden="true">→</span></a><a className="text-link" href="/inventory">Review stock <span aria-hidden="true">→</span></a></nav>
     </Card> : null}
+    {summary.diagnostics ? <details className="advisor-diagnostics"><summary>Technical diagnostics and methodology</summary><p>{summary.diagnostics.methodology}</p><p>Coverage: {summary.diagnostics.coverage}. Returns: {summary.diagnostics.return_accounting}. Provider: {summary.diagnostics.provider}.</p></details> : null}
   </>
+}
+
+function AdvisorMetrics({ metrics }: { metrics: NonNullable<AdvisorSummary['metrics']> }) {
+  const cards = [['Revenue', metrics.revenue_bdt ? `BDT ${metrics.revenue_bdt}` : 'Unavailable'], ['Estimated profit', metrics.estimated_profit_bdt ? `BDT ${metrics.estimated_profit_bdt}` : 'Unavailable'], ['Expenses', metrics.expenses_bdt ? `BDT ${metrics.expenses_bdt}` : 'Unavailable'], ['Margin', metrics.margin_percent ? `${metrics.margin_percent}%` : 'Unavailable']]
+  return <div className="advisor-metrics">{cards.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+}
+
+function AdvisorChart({ rows }: { rows: NonNullable<AdvisorSummary['charts']> }) {
+  const max = Math.max(...rows.map(row => Math.max(Number(row.revenue_bdt), Number(row.expenses_bdt), Math.abs(Number(row.estimated_profit_bdt)))), 1)
+  return <div className="advisor-chart" aria-label="Revenue, expenses and estimated profit comparison chart"><div className="advisor-chart-legend"><span>Revenue</span><span>Expenses</span><span>Profit</span></div><div className="advisor-chart-bars">{rows.slice(-18).map(row => <div className="advisor-chart-group" key={row.date} title={`${row.date}: revenue BDT ${row.revenue_bdt}, expenses BDT ${row.expenses_bdt}, profit BDT ${row.estimated_profit_bdt}`}><i style={{ height: `${Math.max(3, Number(row.revenue_bdt) / max * 100)}%` }} /><i className="expense" style={{ height: `${Math.max(3, Number(row.expenses_bdt) / max * 100)}%` }} /><i className="profit" style={{ height: `${Math.max(3, Math.abs(Number(row.estimated_profit_bdt)) / max * 100)}%` }} /><small>{row.date.slice(5)}</small></div>)}</div></div>
 }
 
 function NoticeList({ title, values }: { title: string; values: string[] }) {
