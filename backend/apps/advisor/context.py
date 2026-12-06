@@ -45,6 +45,9 @@ class AdvisorProfitContext:
     estimated_operational_profit: Decimal | None
     estimated_profit_margin_percent: Decimal | None
     completeness_status: str
+    missing_product_cost_order_count: int = 0
+    missing_product_cost_item_count: int = 0
+    missing_delivery_cost_order_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -141,6 +144,9 @@ def build_advisor_context(
                 profit_summary.estimated_profit_margin_percent
             ),
             completeness_status=profit_summary.completeness_status,
+            missing_product_cost_order_count=len(profit_summary.missing_product_cost_order_ids),
+            missing_product_cost_item_count=len(profit_summary.missing_product_cost_item_ids),
+            missing_delivery_cost_order_count=len(profit_summary.missing_delivery_cost_order_ids),
         ),
         stock=summarize_stock_thresholds(store=store),
         product=product_context,

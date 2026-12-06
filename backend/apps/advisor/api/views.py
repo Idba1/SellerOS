@@ -166,6 +166,9 @@ def _insight_payload(account, context, start_date, end_date):
             "coverage": profit.completeness_status,
             "return_accounting": context.sales.return_adjustment_status,
             "provider": "deterministic_evidence_templates_v1",
+            "missing_product_cost_order_count": profit.missing_product_cost_order_count,
+            "missing_product_cost_item_count": profit.missing_product_cost_item_count,
+            "missing_delivery_cost_order_count": profit.missing_delivery_cost_order_count,
         },
     }
 

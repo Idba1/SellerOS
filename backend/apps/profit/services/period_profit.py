@@ -67,6 +67,9 @@ class PeriodProfitSummary:
     estimated_operational_profit: Decimal | None
     estimated_profit_margin_percent: Decimal | None
     completeness_status: str
+    missing_product_cost_order_ids: tuple[object, ...]
+    missing_product_cost_item_ids: tuple[object, ...]
+    missing_delivery_cost_order_ids: tuple[object, ...]
 
 
 def summarize_period_profit(
@@ -312,6 +315,22 @@ def _summarize(
         delivery_cost=delivery_cost,
         operating_cost=operating_cost,
     )
+    missing_product_cost_order_ids = tuple(dict.fromkeys(
+        row.order_id
+        for row in contributions
+        if row.product_cost_contribution is None
+    ))
+    missing_product_cost_item_ids = tuple(dict.fromkeys(
+        item.order_item_id
+        for row in contributions
+        for item in row.items
+        if item.product_cost_contribution is None
+    ))
+    missing_delivery_cost_order_ids = tuple(dict.fromkeys(
+        row.order_id
+        for row in contributions
+        if row.seller_delivery_cost_contribution is None
+    ))
     return PeriodProfitSummary(
         store_id=store.pk,
         start_date=start_date,
@@ -333,6 +352,9 @@ def _summarize(
             missing_product_cost=missing_product_cost,
             missing_delivery_cost=missing_delivery_cost,
         ),
+        missing_product_cost_order_ids=missing_product_cost_order_ids,
+        missing_product_cost_item_ids=missing_product_cost_item_ids,
+        missing_delivery_cost_order_ids=missing_delivery_cost_order_ids,
     )
 
 

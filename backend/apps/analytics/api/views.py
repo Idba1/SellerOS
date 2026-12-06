@@ -284,6 +284,12 @@ class DashboardSummaryView(APIView):
                 "net_revenue": f"{profit.net_revenue:.2f}",
                 "estimated_operational_profit": None if profit.estimated_operational_profit is None else f"{profit.estimated_operational_profit:.2f}",
                 "completeness_status": profit.completeness_status,
+                "completeness": {
+                    "missing_product_cost_order_count": len(profit.missing_product_cost_order_ids),
+                    "missing_product_cost_item_count": len(profit.missing_product_cost_item_ids),
+                    "missing_delivery_cost_order_count": len(profit.missing_delivery_cost_order_ids),
+                    "affected_order_count": len(set(profit.missing_product_cost_order_ids) | set(profit.missing_delivery_cost_order_ids)),
+                },
             },
             "inventory": {
                 "low_stock_count": stock_thresholds.low_stock_count,

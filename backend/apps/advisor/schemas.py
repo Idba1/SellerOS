@@ -168,11 +168,22 @@ def _render_insight(
         )
         base_warning = "estimated_profit_not_tax_cash_flow_payout_or_formal_accounting"
         if profit.estimated_operational_profit is None:
+            missing_detail = []
+            if profit.missing_product_cost_order_count:
+                missing_detail.append(
+                    f"{profit.missing_product_cost_order_count} delivered order(s) "
+                    f"and {profit.missing_product_cost_item_count} order item(s) lack cost snapshots"
+                )
+            if profit.missing_delivery_cost_order_count:
+                missing_detail.append(
+                    f"{profit.missing_delivery_cost_order_count} delivered order(s) lack seller delivery cost"
+                )
+            detail = f" ({'; '.join(missing_detail)})" if missing_detail else ""
             return (
                 (
                     "Estimated operational profit is unavailable for store-local dates "
                     f"{profit.start_date.isoformat()} through {profit.end_date.isoformat()} "
-                    f"because {profit.completeness_status}."
+                    f"because {profit.completeness_status}{detail}."
                 ),
                 evidence,
                 (base_warning, f"profit_completeness_status:{profit.completeness_status}"),

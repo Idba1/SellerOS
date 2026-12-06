@@ -55,6 +55,17 @@ def serialize_period_profit(summary: PeriodProfitSummary, *, store_timezone: str
         "completeness": {
             "status": summary.completeness_status,
             "profit_available": summary.estimated_operational_profit is not None,
+            "missing_product_cost_order_count": len(summary.missing_product_cost_order_ids),
+            "missing_product_cost_item_count": len(summary.missing_product_cost_item_ids),
+            "missing_delivery_cost_order_count": len(summary.missing_delivery_cost_order_ids),
+            "affected_order_count": len(set(summary.missing_product_cost_order_ids) | set(summary.missing_delivery_cost_order_ids)),
+            "affected_order_ids": [
+                str(value)
+                for value in dict.fromkeys(
+                    (*summary.missing_product_cost_order_ids,
+                     *summary.missing_delivery_cost_order_ids)
+                )
+            ],
             "warnings": _warnings(summary),
         },
         "calculation_basis": {
@@ -137,13 +148,14 @@ def _warnings(summary: PeriodProfitSummary) -> list[str]:
     ]
     if summary.product_cost is None:
         warnings.append(
-            "At least one included order item has no product-cost snapshot; "
-            "profit and margin are unavailable."
+            f"{len(summary.missing_product_cost_order_ids)} included delivered order(s) "
+            f"contain {len(summary.missing_product_cost_item_ids)} order item(s) without "
+            "an immutable product-cost snapshot; profit and margin are unavailable."
         )
     if summary.seller_delivery_cost is None:
         warnings.append(
-            "At least one included delivery has no seller delivery cost; "
-            "profit and margin are unavailable."
+            f"{len(summary.missing_delivery_cost_order_ids)} included delivery order(s) "
+            "have no seller delivery cost; profit and margin are unavailable."
         )
     return warnings
 

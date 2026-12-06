@@ -397,6 +397,12 @@ class Command(BaseCommand):
         candidates = []
         for shift in range(len(products)):
             product = products[(day_offset * 5 + ordinal * 17 + shift) % len(products)]
+            # Delivered synthetic history must have a trusted immutable cost
+            # snapshot.  Products intentionally seeded without a unit cost
+            # remain eligible for non-delivered demo orders, but are never
+            # selected for new delivered evidence.
+            if status == SalesOrder.Status.DELIVERED and product.unit_cost is None:
+                continue
             product_variants = variants[product.pk]
             variant = product_variants[(day_offset + ordinal + shift) % len(product_variants)] if product_variants else None
             key = (product.pk, variant.pk if variant else None)

@@ -179,7 +179,7 @@ class ProfitSummaryApiTests(APITestCase):
         self.assertNotIn(str(self.graph_b.store.pk), str(response.data))
 
     def test_incomplete_cost_exposes_warning_without_inventing_profit(self):
-        self.create_delivery(
+        order, _ = self.create_delivery(
             store=self.graph_a.store,
             product=self.product_a,
             quantity=1,
@@ -203,6 +203,11 @@ class ProfitSummaryApiTests(APITestCase):
             response.data["completeness"]["status"],
             "unavailable_missing_product_and_delivery_cost",
         )
+        self.assertEqual(response.data["completeness"]["missing_product_cost_order_count"], 1)
+        self.assertEqual(response.data["completeness"]["missing_product_cost_item_count"], 1)
+        self.assertEqual(response.data["completeness"]["missing_delivery_cost_order_count"], 1)
+        self.assertEqual(response.data["completeness"]["affected_order_count"], 1)
+        self.assertEqual(response.data["completeness"]["affected_order_ids"], [str(order.pk)])
         self.assertEqual(len(response.data["completeness"]["warnings"]), 3)
 
     def test_authentication_and_query_validation_fail_closed(self):
