@@ -18,8 +18,11 @@ function errorMessage(error: unknown, task: 'inventory' | 'movements' | 'adjustm
   if (error instanceof ApiClientError && error.isAuthError) return 'Your session is no longer authorized. Sign in again to continue.'
   if (error instanceof ApiClientError && error.status === 404) return 'Finish store setup before accessing inventory records.'
   if (error instanceof ApiClientError && error.kind === 'network') return 'SellerOS could not reach the service. Check your connection and try again.'
+  if (error instanceof ApiClientError && error.status !== null && error.status >= 500) return 'SellerOS could not load inventory because the service is unavailable. Please try again shortly.'
+  if (error instanceof ApiClientError && error.kind === 'protocol') return 'SellerOS received an unexpected inventory response. Refresh and try again.'
   if (error instanceof Error && error.message.includes('VITE_API_BASE_URL')) return 'Inventory data is unavailable until the frontend API URL is configured.'
-  return task === 'adjustment' ? 'SellerOS could not record this adjustment. Review the quantity and reason, then try again.' : `SellerOS could not load inventory ${task}. Please try again.`
+  if (task === 'adjustment') return 'SellerOS could not record this adjustment. Review the quantity and reason, then try again.'
+  return task === 'movements' ? 'SellerOS could not load movement history. Please try again.' : 'SellerOS could not load inventory. Please try again.'
 }
 function stockLabel(unit: StockUnit) { return unit.quantity_on_hand === 0 ? 'Out of stock' : unit.is_low_stock ? 'Low stock' : unit.low_stock_threshold === null ? 'No threshold' : 'In stock' }
 function displayVariant(unit: StockUnit) { return unit.variant_name || '—' }
