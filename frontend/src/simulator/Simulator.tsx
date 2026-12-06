@@ -57,6 +57,9 @@ export function Simulator() {
   const [forecastProductId, setForecastProductId] = useState('')
   const [forecastAsOf, setForecastAsOf] = useState(completedLocalDate)
   const [forecastVolumeOverride, setForecastVolumeOverride] = useState('')
+  const [productSearch, setProductSearch] = useState('')
+  const [selectedProductId, setSelectedProductId] = useState('')
+  const [baseline, setBaseline] = useState<ScenarioResult | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -91,10 +94,24 @@ export function Simulator() {
         decode: (value): ScenarioResult => value as ScenarioResult,
       })
       setResult(response ?? null)
+      if (!baseline && response) setBaseline(response)
     } catch {
       setResult(null)
       setError('Enter finite, nonnegative values and a valid forecast reference for your authorized store.')
     } finally { setSubmitting(false) }
+  }
+
+  const visibleProducts = products.filter(product => `${product.name} ${product.sku ?? ''}`.toLowerCase().includes(productSearch.toLowerCase())).slice(0, 20)
+  function selectProduct(productId: string) {
+    setSelectedProductId(productId)
+    const product = products.find(item => item.id === productId)
+    if (!product) return
+    setValues(previous => ({ ...previous, price_bdt: product.selling_price, ...(product.unit_cost !== null ? { unit_cost_bdt: product.unit_cost } : {}) }))
+    setForecastProductId(productId)
+  }
+  function resetScenario() {
+    setValues({ price_bdt: '100', unit_cost_bdt: '40', volume: '10', discount_bdt: '0', delivery_cost_bdt: '0', operating_expense_bdt: '0' })
+    setResult(null); setBaseline(null); setProductSearch(''); setSelectedProductId(''); setForecastProductId(''); setError('')
   }
 
   return <>
@@ -111,7 +128,9 @@ export function Simulator() {
       <h2>Calculate a fixed-volume sensitivity</h2>
       <p>This is review-only arithmetic. It does not estimate customer demand, update prices or inventory, or create an order.</p>
       <form onSubmit={submit} className="simulator-form">
-        {fields.map(([key, label]) => <label key={key}>{label}
+        <label>Existing product (optional)<input className="input" value={productSearch} onChange={event => setProductSearch(event.target.value)} placeholder="Search product or SKU" /></label>
+        {productSearch ? <label>Product match<select className="input" value={selectedProductId} onChange={event => selectProduct(event.target.value)}><option value="">Choose a product</option>{visibleProducts.map(product => <option key={product.id} value={product.id}>{product.name}{product.sku ? ` · ${product.sku}` : ''}</option>)}</select></label> : null}
+        {fields.map(([key, label]) => <label key={key}>{key === 'price_bdt' || key === 'unit_cost_bdt' ? `${label} per unit` : key === 'volume' ? 'Scenario volume (units)' : `Total ${label.replace(' (BDT)', '')} (BDT)`}
           <input className="input" type="number" min="0" step="0.01" inputMode="decimal" value={values[key]} onChange={event => setValues({ ...values, [key]: event.target.value })} />
         </label>)}
         <fieldset className="simulator-forecast-input">
@@ -123,20 +142,20 @@ export function Simulator() {
             <label>Optional volume override<input className="input" type="number" min="0" step="0.01" inputMode="decimal" value={forecastVolumeOverride} onChange={event => setForecastVolumeOverride(event.target.value)} placeholder="Use derived forecast volume" /></label>
           </div> : null}
         </fieldset>
-        <button className="button" type="submit" disabled={submitting || (useForecast && !forecastProductId)}>{submitting ? 'Calculating…' : 'Calculate scenario'}</button>
+        <div className="simulator-actions"><button className="button" type="submit" disabled={submitting || (useForecast && !forecastProductId)}>{submitting ? 'Calculating…' : 'Calculate scenario'}</button><button className="button button-secondary" type="button" onClick={resetScenario}>Reset scenario</button></div>
       </form>
       {error ? <p role="alert">{error}</p> : null}
       {result ? <section aria-live="polite" className="simulator-result">
-        <h3>Hypothetical result</h3>
-        <p>Revenue: BDT {result.revenue_bdt}</p>
-        <p>Cost: BDT {result.cost_bdt}</p>
-        <p>Estimated profit: BDT {result.estimated_profit_bdt}</p>
+        <div className="section-heading"><div><p className="eyebrow">HYPOTHETICAL RESULT</p><h3>Baseline versus modified scenario</h3></div><Badge>{result.input_mode === 'forecast_assisted' ? 'Forecast-assisted' : 'Manual volume'}</Badge></div>
+        <div className="simulator-kpis"><div><span>Net revenue</span><strong>BDT {result.revenue_bdt}</strong></div><div><span>Total cost</span><strong>BDT {result.cost_bdt}</strong></div><div><span>Estimated profit</span><strong>BDT {result.estimated_profit_bdt}</strong></div></div>
+        {baseline ? <div className="simulator-comparison"><p><strong>Profit change:</strong> BDT {profitDelta(baseline, result)} ({profitPercent(baseline, result)}%)</p><div className="simulator-bars" aria-label="Baseline and modified estimated profit comparison"><i style={{ height: `${barHeight(baseline.estimated_profit_bdt, baseline, result)}%` }}><span>Baseline</span></i><i className="modified" style={{ height: `${barHeight(result.estimated_profit_bdt, baseline, result)}%` }}><span>Modified</span></i></div></div> : null}
         <p>{result.warning}</p>
         {result.input_mode === 'forecast_assisted' && result.forecast_assumption ? <>
           <p>Forecast assumption: {result.forecast_assumption.assumed_volume} units from {result.forecast_assumption.source_method}; model policy {result.forecast_assumption.policy_version}.</p>
           <p>Compared with manual volume, estimated-profit change: BDT {result.comparison?.estimated_profit_bdt}.</p>
         </> : null}
         {result.input_mode === 'manual_fallback' ? <p role="status">Forecast was unavailable or stale, so SellerOS used your manual volume.</p> : null}
+        <button className="text-button" type="button" onClick={() => setBaseline(result)}>Set current result as baseline</button>
       </section> : null}
     </Card>
     <section className="simulator-notes" aria-label="Simulator limitations">
@@ -145,3 +164,7 @@ export function Simulator() {
     </section>
   </>
 }
+
+function profitDelta(base: ScenarioResult, current: ScenarioResult) { return (Number(current.estimated_profit_bdt) - Number(base.estimated_profit_bdt)).toFixed(2) }
+function profitPercent(base: ScenarioResult, current: ScenarioResult) { const value = Number(base.estimated_profit_bdt); return value === 0 ? 'n/a' : ((Number(current.estimated_profit_bdt) - value) / Math.abs(value) * 100).toFixed(2) }
+function barHeight(value: string, base: ScenarioResult, current: ScenarioResult) { const max = Math.max(Math.abs(Number(base.estimated_profit_bdt)), Math.abs(Number(current.estimated_profit_bdt)), 1); return Math.max(4, Math.abs(Number(value)) / max * 100) }
