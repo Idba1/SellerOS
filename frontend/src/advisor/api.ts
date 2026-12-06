@@ -25,7 +25,7 @@ export type AdvisorSummary = {
   expense_categories?: Array<{ category: string; amount_bdt: string }>
   product_findings?: Array<{ product_id: string; product_name: string; units: number; gross_sales_bdt: string }>
   inventory_findings?: Array<{ product_name: string; quantity_on_hand: number }>
-  diagnostics?: { methodology: string; coverage: string; return_accounting: string; provider: string }
+  diagnostics?: { methodology: string; coverage: string; return_accounting: string; provider: string; missing_product_cost_order_count?: number; missing_product_cost_item_count?: number; missing_delivery_cost_order_count?: number }
 }
 
 function isStringList(value: unknown): value is string[] {
