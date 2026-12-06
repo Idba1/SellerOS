@@ -193,3 +193,10 @@ Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence remai
 - Order creation now uses cancellable shared Autocomplete controls for products and customers, shows thumbnails, prices, SKU, variant stock and line subtotals, and prevents duplicate rows from exceeding the same stock unit.
 - Existing server-side transaction locking, stock-ledger deduction and order snapshot rules remain authoritative; no persistent Rupkotha records were changed.
 - Verification: focused catalogue/order/confirmation suite 21/21 (including the new order-options coverage), Django check PASS, frontend typecheck/build PASS and `git diff --check` PASS. Browser workflow evidence remains blocked by unavailable owner credentials/local Playwright executable.
+
+## Premium Store Settings and Personal Profile Redesign (2026-12-06)
+Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; authenticated browser evidence remains environment-blocked)
+- Replaced the duplicated Settings presentation with a focused Store Profile and Personal Profile workspace. Store branding, business information and regional preferences now use the available content width without redundant identity cards or developer-oriented guidance panels.
+- Added compact dirty-state-aware Save/Reset actions, inline store-name validation, read-only currency/timezone disclosure, and failure-preserving form behavior while reusing the existing store/account APIs and permission boundaries.
+- Integrated one prominent store logo and one personal profile image with the existing upload, replacement and removal operations. Platform branding, store identity and personal identity remain independent; successful store-logo changes still dispatch the existing topbar synchronization event.
+- Frontend `typecheck`, production build and `git diff --check` passed. Authenticated browser mutation/screenshot verification is not claimed because owner credentials and a local Playwright browser executable are unavailable; no backend, database, hosted service or production configuration changed.

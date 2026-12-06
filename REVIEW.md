@@ -170,6 +170,11 @@ Status: IMPLEMENTED_LOCAL (LOCAL_ONLY; owner browser evidence unavailable)
 - Server-side order creation remains authoritative: serializer eligibility checks plus transaction-bound stock locks, aggregate demand validation, inventory ledger deduction and immutable snapshots are unchanged.
 - Local evidence: catalogue/order/confirmation tests 21/21, including the order-options API regression; Django check, frontend typecheck/build and `git diff --check` passed. Browser tests require owner credentials and a locally installed Playwright executable; no persistent Rupkotha or hosted data changed.
 
+## Premium Store Settings and Personal Profile Redesign (2026-12-06)
+- The Settings workspace now uses one balanced content panel with two functional tabs instead of duplicated profile cards and technical guidance panels. Store Profile contains one logo preview, business fields, read-only regional preferences and compact actions; Personal Profile contains one circular photo, supported account fields, read-only sign-in email and associated-store metadata.
+- Save/Reset behavior is dirty-state aware, prevents duplicate submissions, preserves drafts on request failure and restores the last loaded values. Existing owner-scoped APIs and independent platform/store/account identity rules are unchanged.
+- Local evidence: frontend typecheck and production build PASS; `git diff --check` PASS. Authenticated browser upload/refresh and multi-viewport screenshots remain pending because no owner credential/token or installed Playwright browser is available in this environment. This is an evidence limitation, not a claimed functional pass.
+
 ## Critical Profit Intelligence runtime crash and financial integrity fix (2026-12-06)
 Status: VERIFIED_LOCAL (LOCAL_ONLY; browser acceptance evidence unavailable)
 - Finding closed: the owner-facing no-reload Django process served an older profit serializer response. Authenticated live inspection showed `completeness` missing `missing_*` counts and `affected_order_ids`; the current process, restarted with `backend\\.venv`, now returns the full contract. The frontend no longer uses an unchecked cast and safely reports incompatible responses.

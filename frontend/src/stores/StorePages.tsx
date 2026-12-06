@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { TextField, SelectField } from '../components/FormFields'
 import { ErrorState, LoadingState } from '../components/StatusStates'
 import { Badge, Card } from '../ui/primitives'
-import { getAuthSession, saveAuthSession } from '../auth/session'
+import { getAuthSession, saveAuthSession, type AuthenticatedAccount } from '../auth/session'
 import { removeAccountImage, updateAccount, uploadAccountImage } from '../auth/api'
 import { createStore, getCurrentStore, isMissingStore, messageFromStoreError, removeStoreLogo, updateStore, uploadStoreLogo, type StoreProfile } from './api'
 import { useToast } from '../components/Toast'
@@ -210,6 +210,171 @@ function ProfileDetails({ store, compact = false, onSaved, section = 'both' }: {
   </>
 }
 
+type StoreDraft = Pick<StoreProfile, 'name' | 'business_category' | 'primary_channel' | 'business_contact_email' | 'business_contact_phone' | 'description'>
+
+function SettingsActions({ dirty, saving, onReset }: { dirty: boolean; saving: boolean; onReset: () => void }) {
+  return <div className="settings-actions">
+    <button className="button button-secondary" type="button" onClick={onReset} disabled={!dirty || saving}>Reset changes</button>
+    <button className="button" type="submit" disabled={!dirty || saving}>{saving ? 'Saving…' : 'Save changes'}</button>
+  </div>
+}
+
+function SettingsStoreProfile({ store, onSaved }: { store: StoreProfile; onSaved: (store: StoreProfile) => void }) {
+  const toast = useToast()
+  const [draft, setDraft] = useState<StoreDraft>(() => ({ name: store.name, business_category: store.business_category, primary_channel: store.primary_channel, business_contact_email: store.business_contact_email, business_contact_phone: store.business_contact_phone, description: store.description }))
+  const [saving, setSaving] = useState(false)
+  const [logoBusy, setLogoBusy] = useState(false)
+  const [attempted, setAttempted] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [logoError, setLogoError] = useState<string | null>(null)
+  useEffect(() => {
+    setDraft({ name: store.name, business_category: store.business_category, primary_channel: store.primary_channel, business_contact_email: store.business_contact_email, business_contact_phone: store.business_contact_phone, description: store.description })
+    setAttempted(false)
+    setError(null)
+  }, [store])
+  const original: StoreDraft = { name: store.name, business_category: store.business_category, primary_channel: store.primary_channel, business_contact_email: store.business_contact_email, business_contact_phone: store.business_contact_phone, description: store.description }
+  const dirty = JSON.stringify(draft) !== JSON.stringify(original)
+  const nameError = attempted && !draft.name.trim() ? 'Enter your store name.' : undefined
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setAttempted(true)
+    if (!draft.name.trim()) return
+    setSaving(true); setError(null)
+    try {
+      const saved = await updateStore({ name: draft.name.trim(), business_category: draft.business_category.trim(), primary_channel: draft.primary_channel, business_contact_email: draft.business_contact_email.trim(), business_contact_phone: draft.business_contact_phone.trim(), description: draft.description.trim() })
+      if (!saved) throw new Error('Store response was empty.')
+      toast.success('Store settings saved', 'Your business information is up to date.', { dedupeKey: 'settings-store-profile-updated' })
+      onSaved(saved)
+    } catch (requestError) {
+      setError(messageFromStoreError(requestError))
+      const feedback = safeOperationError(requestError, 'store settings update')
+      toast.error(feedback.title, feedback.description, { dedupeKey: 'settings-store-profile-error' })
+    } finally { setSaving(false) }
+  }
+
+  async function updateLogo(file: File | null) {
+    if (!file) return
+    if (file.size > 2 * 1024 * 1024) { setLogoError('Images must be 2 MB or smaller.'); return }
+    setLogoBusy(true); setLogoError(null)
+    try {
+      const saved = await uploadStoreLogo(file)
+      if (!saved) throw new Error('Logo response was empty.')
+      onSaved(saved)
+      window.dispatchEvent(new Event('selleros:identity-changed'))
+      toast.success('Store logo updated', 'The new logo is now visible across your workspace.', { dedupeKey: 'settings-store-logo-updated' })
+    } catch (requestError) { setLogoError(messageFromStoreError(requestError)) }
+    finally { setLogoBusy(false) }
+  }
+
+  async function clearLogo() {
+    setLogoBusy(true); setLogoError(null)
+    try {
+      const saved = await removeStoreLogo()
+      if (!saved) throw new Error('Logo response was empty.')
+      onSaved(saved)
+      window.dispatchEvent(new Event('selleros:identity-changed'))
+      toast.success('Store logo removed', 'The initials fallback is active.', { dedupeKey: 'settings-store-logo-removed' })
+    } catch (requestError) { setLogoError(messageFromStoreError(requestError)) }
+    finally { setLogoBusy(false) }
+  }
+
+  return <div className="settings-panel">
+    <section className="settings-section" aria-labelledby="settings-store-branding">
+      <div className="settings-section-heading"><div><p className="eyebrow">STORE BRANDING</p><h2 id="settings-store-branding">Make your storefront recognizable</h2><p>Use one clear store logo everywhere your business identity appears.</p></div></div>
+      <div className="settings-branding-row">
+        <div className="settings-store-logo">{store.logo_image_data_url ? <img src={store.logo_image_data_url} alt={`${store.name} logo`} /> : <span>{store.name.charAt(0).toUpperCase()}</span>}</div>
+        <div className="settings-media-copy"><strong>{store.name}</strong><span>{store.business_category || 'Business category not recorded'}</span><div className="settings-media-actions"><label className="button button-secondary">{logoBusy ? 'Saving…' : store.logo_image_data_url ? 'Change logo' : 'Upload logo'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={logoBusy} onChange={event => { void updateLogo(event.target.files?.[0] ?? null); event.currentTarget.value = '' }} /></label>{store.logo_image_data_url ? <button className="text-button" type="button" onClick={() => void clearLogo()} disabled={logoBusy}>Remove</button> : null}</div><small>JPEG, PNG or WebP · max 2 MB</small>{logoError ? <p className="form-field-error" role="alert">{logoError}</p> : null}</div>
+      </div>
+    </section>
+    <section className="settings-section" aria-labelledby="settings-business-information">
+      <div className="settings-section-heading"><div><p className="eyebrow">BUSINESS INFORMATION</p><h2 id="settings-business-information">Profile details</h2><p>Keep the information customers and collaborators use to identify your business.</p></div></div>
+      {error ? <p className="auth-error" role="alert">{error}</p> : null}
+      <form className="settings-form-grid" onSubmit={submit} noValidate>
+        <TextField label="Store name" name="settings-store-name" value={draft.name} onChange={event => setDraft(current => ({ ...current, name: event.target.value }))} required maxLength={160} error={nameError} />
+        <TextField label="Business category" name="settings-category" value={draft.business_category} onChange={event => setDraft(current => ({ ...current, business_category: event.target.value }))} maxLength={120} />
+        <SelectField label="Primary channel" name="settings-channel" value={draft.primary_channel} onChange={event => setDraft(current => ({ ...current, primary_channel: event.target.value }))}>{channelOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</SelectField>
+        <TextField label="Business contact email" name="settings-business-email" type="email" value={draft.business_contact_email} onChange={event => setDraft(current => ({ ...current, business_contact_email: event.target.value }))} maxLength={254} />
+        <TextField label="Business contact phone" name="settings-business-phone" type="tel" value={draft.business_contact_phone} onChange={event => setDraft(current => ({ ...current, business_contact_phone: event.target.value }))} maxLength={32} />
+        <div className="form-field settings-field-wide"><label htmlFor="settings-description">Store description</label><textarea id="settings-description" name="settings-description" className="input settings-textarea" value={draft.description} onChange={event => setDraft(current => ({ ...current, description: event.target.value }))} maxLength={500} rows={4} /><p className="form-field-help">A short description helps your team understand this workspace.</p></div>
+        <div className="settings-field-wide"><SettingsActions dirty={dirty} saving={saving} onReset={() => { setDraft(original); setAttempted(false); setError(null) }} /></div>
+      </form>
+    </section>
+    <section className="settings-section" aria-labelledby="settings-regional-preferences">
+      <div className="settings-section-heading"><div><p className="eyebrow">REGIONAL PREFERENCES</p><h2 id="settings-regional-preferences">Reporting defaults</h2><p>These values are read-only so historical reports keep a consistent meaning.</p></div></div>
+      <div className="settings-readonly-grid"><div><span>Currency</span><strong>{store.currency_code} — Bangladeshi Taka</strong></div><div><span>Store timezone</span><strong>{store.timezone}</strong></div></div>
+      <p className="settings-readonly-note">Currency and timezone changes require a separate data-governance review.</p>
+    </section>
+  </div>
+}
+
+function SettingsPersonalProfile({ store }: { store: StoreProfile }) {
+  const toast = useToast()
+  const session = getAuthSession()
+  const [account, setAccount] = useState<AuthenticatedAccount | null>(() => session?.account ?? null)
+  const [displayName, setDisplayName] = useState(() => session?.account.display_name ?? '')
+  const [contactPhone, setContactPhone] = useState(() => session?.account.contact_phone ?? '')
+  const [saving, setSaving] = useState(false)
+  const [imageBusy, setImageBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    const current = getAuthSession()?.account ?? null
+    setAccount(current); setDisplayName(current?.display_name ?? ''); setContactPhone(current?.contact_phone ?? ''); setError(null)
+  }, [])
+  const originalName = account?.display_name ?? ''
+  const originalPhone = account?.contact_phone ?? ''
+  const dirty = displayName !== originalName || contactPhone !== originalPhone
+
+  async function updateImage(file: File | null) {
+    if (!file || !session) return
+    if (file.size > 2 * 1024 * 1024) { setError('Images must be 2 MB or smaller.'); return }
+    setImageBusy(true); setError(null)
+    try {
+      const saved = await uploadAccountImage(file)
+      if (!saved) throw new Error('Image response was empty.')
+      setAccount(saved); saveAuthSession({ ...session, account: saved }); window.dispatchEvent(new Event('selleros:identity-changed'))
+      toast.success('Profile photo updated', 'Your personal photo is saved independently from the store logo.', { dedupeKey: 'settings-account-image-updated' })
+    } catch (requestError) { setError(messageFromStoreError(requestError)) }
+    finally { setImageBusy(false) }
+  }
+  async function clearImage() {
+    if (!session) return
+    setImageBusy(true); setError(null)
+    try {
+      const saved = await removeAccountImage()
+      if (!saved) throw new Error('Image response was empty.')
+      setAccount(saved); saveAuthSession({ ...session, account: saved }); window.dispatchEvent(new Event('selleros:identity-changed'))
+      toast.success('Profile photo removed', 'The initials fallback is active.', { dedupeKey: 'settings-account-image-removed' })
+    } catch (requestError) { setError(messageFromStoreError(requestError)) }
+    finally { setImageBusy(false) }
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setSaving(true); setError(null)
+    try {
+      const saved = await updateAccount({ display_name: displayName.trim(), contact_phone: contactPhone.trim() })
+      if (!saved || !session) throw new Error('Account response was empty.')
+      setAccount(saved); saveAuthSession({ ...session, account: saved })
+      toast.success('Personal profile saved', 'Your account details are up to date.', { dedupeKey: 'settings-account-profile-updated' })
+    } catch (requestError) { setError(messageFromStoreError(requestError)); const feedback = safeOperationError(requestError, 'account profile update'); toast.error(feedback.title, feedback.description, { dedupeKey: 'settings-account-profile-error' }) }
+    finally { setSaving(false) }
+  }
+  const initials = (account?.display_name || account?.email || 'S').trim().charAt(0).toUpperCase()
+  return <div className="settings-panel">
+    <section className="settings-section" aria-labelledby="settings-personal-header">
+      <div className="settings-personal-header"><div className="settings-personal-avatar">{account?.profile_image_data_url ? <img src={account.profile_image_data_url} alt={`${account.display_name || 'Seller'} profile`} /> : <span>{initials}</span>}</div><div className="settings-personal-copy"><p className="eyebrow">PERSONAL PROFILE</p><h2 id="settings-personal-header">{account?.display_name || 'Seller account'}</h2><p>{account?.email || 'Authenticated account'}</p><div className="settings-media-actions"><label className="button button-secondary">{imageBusy ? 'Saving…' : account?.profile_image_data_url ? 'Change photo' : 'Upload photo'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={imageBusy} onChange={event => { void updateImage(event.target.files?.[0] ?? null); event.currentTarget.value = '' }} /></label>{account?.profile_image_data_url ? <button className="text-button" type="button" onClick={() => void clearImage()} disabled={imageBusy}>Remove</button> : null}</div><small>JPEG, PNG or WebP · max 2 MB</small></div></div>
+    </section>
+    <section className="settings-section" aria-labelledby="settings-personal-information">
+      <div className="settings-section-heading"><div><p className="eyebrow">PERSONAL INFORMATION</p><h2 id="settings-personal-information">Your details</h2><p>Update the supported contact details for your SellerOS account.</p></div></div>
+      {error ? <p className="auth-error" role="alert">{error}</p> : null}
+      <form className="settings-form-grid" onSubmit={submit} noValidate><TextField label="Display name" name="settings-display-name" value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={120} /><TextField label="Contact phone" name="settings-contact-phone" type="tel" value={contactPhone} onChange={event => setContactPhone(event.target.value)} maxLength={32} /><div className="form-field"><label htmlFor="settings-email">Sign-in email</label><input id="settings-email" className="input" value={account?.email ?? ''} readOnly /><p className="form-field-help">Your sign-in email is read-only under the current account policy.</p></div><div className="settings-field-wide"><SettingsActions dirty={dirty} saving={saving} onReset={() => { setDisplayName(originalName); setContactPhone(originalPhone); setError(null) }} /></div></form>
+    </section>
+    <section className="settings-section" aria-labelledby="settings-account-information">
+      <div className="settings-section-heading"><div><p className="eyebrow">ACCOUNT INFORMATION</p><h2 id="settings-account-information">Workspace access</h2><p>SellerOS keeps your personal identity separate from the store identity used in the topbar.</p></div></div>
+      <div className="settings-readonly-grid"><div><span>Associated store</span><strong>{store.name}</strong></div><div><span>Sign-in identity</span><strong>{account?.email || 'Unavailable'}</strong></div></div>
+    </section>
+  </div>
+}
+
 export function StoreSetupPage() {
   const { state, setState, reload } = useStoreProfile()
   return <SetupLayout>
@@ -237,5 +402,5 @@ export function StoreProfilePage() {
     setSection(next)
     window.history.replaceState(null, '', `/settings#${next}`)
   }
-  return <><div className="settings-hero"><div><p className="eyebrow">SETTINGS</p><h1>Settings</h1><p className="page-description">Manage your store profile and personal account independently.</p></div><Badge tone="accent">Authorized data</Badge></div><div className="settings-tabs" role="tablist" aria-label="Settings sections"><button className="settings-tab" type="button" role="tab" aria-selected={section === 'store'} aria-controls="settings-store-panel" onClick={() => selectSection('store')}>Store profile</button><button className="settings-tab" type="button" role="tab" aria-selected={section === 'account'} aria-controls="settings-account-panel" onClick={() => selectSection('account')}>Personal profile</button></div><div id={section === 'store' ? 'settings-store-panel' : 'settings-account-panel'} role="tabpanel" aria-label={section === 'store' ? 'Store profile' : 'Personal profile'}><ProfileDetails store={state.store} section={section} onSaved={store => setState({ status: 'profile', store })} /></div><section className="settings-guidance"><Card><p className="eyebrow">PROFILE ACCESS</p><h2>Store-scoped by design</h2><p>Your store is resolved from the signed-in account on the server. SellerOS does not accept a client-selected store ID for these settings.</p></Card><Card><p className="eyebrow">CURRENT BOUNDARY</p><h2>Safe metadata only</h2><p>SellerOS does not collect payment credentials, precise address, verification IDs, or staff-management fields in this profile.</p></Card></section></>
+  return <div className="settings-page"><div className="settings-hero"><div><p className="eyebrow">SETTINGS</p><h1>Settings</h1><p className="page-description">Manage your store profile and personal account independently.</p></div></div><div className="settings-tabs" role="tablist" aria-label="Settings sections"><button className="settings-tab" type="button" role="tab" aria-selected={section === 'store'} aria-controls="settings-store-panel" onClick={() => selectSection('store')}>Store profile</button><button className="settings-tab" type="button" role="tab" aria-selected={section === 'account'} aria-controls="settings-account-panel" onClick={() => selectSection('account')}>Personal profile</button></div><div id={section === 'store' ? 'settings-store-panel' : 'settings-account-panel'} role="tabpanel" aria-label={section === 'store' ? 'Store profile' : 'Personal profile'}>{section === 'store' ? <SettingsStoreProfile store={state.store} onSaved={store => setState({ status: 'profile', store })} /> : <SettingsPersonalProfile store={state.store} />}</div></div>
 }

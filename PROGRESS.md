@@ -191,6 +191,12 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Client-side duplicate-row demand checks are advisory only; confirmation still uses the existing server lock, aggregate stock demand and immutable price/cost snapshot transaction.
 - Tests: focused catalogue/order/confirmation suite 21/21, including the new store-scoped order-options coverage; Django check PASS, frontend typecheck/build PASS, `git diff --check` PASS. Authenticated browser verification remains unavailable without owner credentials and a local Playwright executable; persistent Rupkotha data was unchanged.
 
+## Premium Store Settings and Personal Profile Redesign (2026-12-06)
+- Status: IMPLEMENTED_UNVERIFIED; LOCAL_ONLY on `codex/sup-01-04-local-only`.
+- Reworked `frontend/src/stores/StorePages.tsx` and shared settings styles into a two-tab, single-panel settings workspace. Store Profile now has integrated branding, a responsive business-information form, compact regional disclosures and right-aligned Save/Reset actions. Personal Profile now has one prominent avatar, editable supported fields, read-only sign-in email and compact account information.
+- Existing `getCurrentStore`, `updateStore`, store-logo, account and profile-image APIs remain authoritative. No schema, backend, database, persistent Rupkotha record, hosted service or production setting changed. Identity synchronization remains event-driven and independent.
+- Evidence: `npm run typecheck --prefix frontend` PASS; `npm run build --prefix frontend` PASS; `git diff --check` PASS. Authenticated browser verification, upload persistence and sanitized screenshots remain unclaimed because owner credentials and the required local Playwright browser executable are unavailable.
+
 ## Critical Profit Intelligence runtime crash and financial integrity fix (2026-12-06)
 - Status: VERIFIED_LOCAL on `codex/sup-01-04-local-only`; LOCAL_ONLY preserved.
 - Confirmed live root cause: the running `--noreload` Django process predated the current serializer and omitted `completeness` counts/IDs. After restarting with `backend\\.venv`, authenticated HTTP returned the complete documented response. Frontend now strictly decodes all nested fields and renders a recoverable protocol error for stale/malformed payloads; a route error boundary keeps the application shell available.
