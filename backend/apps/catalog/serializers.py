@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.accounts.models import Store
+from apps.inventory.models import StockUnit
 
 from .models import Product, ProductImage, ProductVariant
 
@@ -174,6 +175,37 @@ class ProductDetailSerializer(ProductSerializer):
     class Meta(ProductSerializer.Meta):
         fields = ProductSerializer.Meta.fields + ("variants",)
         read_only_fields = fields
+
+
+class OrderStockOptionSerializer(serializers.ModelSerializer):
+    """A server-filtered stock option that can safely be sold in a new order."""
+
+    variant_id = serializers.UUIDField(read_only=True, allow_null=True)
+    variant_name = serializers.CharField(source="variant.name", read_only=True, allow_null=True)
+    variant_sku = serializers.CharField(source="variant.sku", read_only=True, allow_null=True)
+    available_quantity = serializers.IntegerField(source="quantity_on_hand", read_only=True)
+
+    class Meta:
+        model = StockUnit
+        fields = ("id", "variant_id", "variant_name", "variant_sku", "available_quantity")
+        read_only_fields = fields
+
+
+class OrderProductOptionSerializer(serializers.ModelSerializer):
+    """Only active products with positive sellable stock for order creation."""
+
+    images = ProductImageSerializer(many=True, read_only=True)
+    stock_options = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Product
+        fields = ("id", "name", "sku", "selling_price", "has_variants", "images", "stock_options")
+        read_only_fields = fields
+
+    def get_stock_options(self, product):
+        return OrderStockOptionSerializer(
+            getattr(product, "order_stock_units", product.stock_units.all()), many=True
+        ).data
 
 
 class ProductVariantWriteSerializer(StrictPayloadModelSerializer):

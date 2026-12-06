@@ -1,6 +1,6 @@
 """Store-scoped, read-only catalogue endpoints."""
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Q, Prefetch
 from django.db.models.functions import Lower
 from django.http import HttpResponse
 from rest_framework.exceptions import ValidationError
@@ -27,6 +27,7 @@ from ..serializers import (
     ProductVariantWriteSerializer,
     ProductWriteSerializer,
     ProductImageSerializer,
+    OrderProductOptionSerializer,
 )
 
 
@@ -39,6 +40,7 @@ PRODUCT_LIST_QUERY_PARAMETERS = {
     "page_size",
 }
 PRODUCT_ORDERINGS = {"name", "-name", "created_at", "-created_at", "sku", "-sku"}
+ORDER_OPTION_QUERY_PARAMETERS = {"search", "page", "page_size"}
 
 
 class ProductImageRenderer(BaseRenderer):
@@ -125,6 +127,49 @@ class ProductListView(APIView):
             if not product.has_variants:
                 StockUnit.objects.create(store=store, product=product)
         return Response(ProductSerializer(product).data, status=201)
+
+
+class OrderProductOptionListView(APIView):
+    """Return only active, positively stocked product/variant options for new orders."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        validate_query_parameters(request.query_params, ORDER_OPTION_QUERY_PARAMETERS)
+        store = require_authorized_store(request.user)
+        eligible_stock = StockUnit.objects.filter(
+            store=store,
+            quantity_on_hand__gt=0,
+        ).filter(
+            Q(product__has_variants=False, variant__isnull=True)
+            | Q(product__has_variants=True, variant__isnull=False, variant__is_active=True)
+        ).select_related("variant").order_by("variant__name", "id")
+        products = Product.objects.filter(
+            store=store,
+            is_active=True,
+            stock_units__in=eligible_stock,
+        ).prefetch_related(
+            "images",
+            Prefetch("stock_units", queryset=eligible_stock, to_attr="order_stock_units"),
+        ).distinct().order_by(Lower("name").asc(), "id")
+
+        search = request.query_params.get("search")
+        if search is not None:
+            search = search.strip()
+            if not search:
+                raise ValidationError({"search": ["Use a non-blank search term."]})
+            products = products.filter(
+                Q(name__icontains=search)
+                | Q(sku__icontains=search)
+                | Q(variants__name__icontains=search)
+                | Q(variants__sku__icontains=search)
+            ).distinct()
+
+        paginator = StandardPagination()
+        page = paginator.paginate_queryset(products, request, view=self)
+        return paginator.get_paginated_response(
+            OrderProductOptionSerializer(page, many=True).data
+        )
 
 
 class ProductSuggestionsView(APIView):

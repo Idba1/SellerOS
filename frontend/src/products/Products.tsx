@@ -26,7 +26,7 @@ function errorMessage(error: unknown, resource: 'products' | 'details' | 'create
 }
 function displayCategory(category: string | null) { return category || 'Uncategorized' }
 
-function ProductImageThumb({ productId, image, className = '' }: { productId: string; image?: ProductImage; className?: string }) {
+export function ProductImageThumb({ productId, image, className = '' }: { productId: string; image?: ProductImage; className?: string }) {
   const [src, setSrc] = useState<string | null>(null)
   const [state, setState] = useState<'loading' | 'loaded' | 'missing' | 'failed'>('missing')
   useEffect(() => {

@@ -50,6 +50,24 @@ export type ProductDetail = Product & {
 
 export type ProductVariant = ProductDetail['variants'][number]
 
+export type OrderStockOption = {
+  id: string
+  variant_id: string | null
+  variant_name: string | null
+  variant_sku: string | null
+  available_quantity: number
+}
+
+export type OrderProductOption = {
+  id: string
+  name: string
+  sku: string | null
+  selling_price: string
+  has_variants: boolean
+  images: ProductImage[]
+  stock_options: OrderStockOption[]
+}
+
 export type ProductPayload = Pick<Product, 'name' | 'sku' | 'category' | 'description' | 'brand' | 'supplier_name' | 'selling_price' | 'unit_cost' | 'has_variants' | 'is_active'>
 
 export type ProductSuggestions = {
@@ -120,6 +138,36 @@ export function decodeProductPage(value: unknown): PaginatedResponse<Product> {
     throw new Error('Invalid products list response.')
   }
   return value as PaginatedResponse<Product>
+}
+
+function isOrderStockOption(value: unknown): value is OrderStockOption {
+  return value !== null && typeof value === 'object'
+    && 'id' in value && typeof value.id === 'string'
+    && 'variant_id' in value && (typeof value.variant_id === 'string' || value.variant_id === null)
+    && 'variant_name' in value && (typeof value.variant_name === 'string' || value.variant_name === null)
+    && 'variant_sku' in value && (typeof value.variant_sku === 'string' || value.variant_sku === null)
+    && 'available_quantity' in value && typeof value.available_quantity === 'number' && value.available_quantity > 0
+}
+
+function isOrderProductOption(value: unknown): value is OrderProductOption {
+  return value !== null && typeof value === 'object'
+    && 'id' in value && typeof value.id === 'string'
+    && 'name' in value && typeof value.name === 'string'
+    && 'sku' in value && (typeof value.sku === 'string' || value.sku === null)
+    && 'selling_price' in value && typeof value.selling_price === 'string'
+    && 'has_variants' in value && typeof value.has_variants === 'boolean'
+    && 'images' in value && Array.isArray(value.images)
+    && 'stock_options' in value && Array.isArray(value.stock_options) && value.stock_options.every(isOrderStockOption)
+}
+
+export function decodeOrderProductOptionPage(value: unknown): PaginatedResponse<OrderProductOption> {
+  if (value === null || typeof value !== 'object' || !('count' in value) || typeof value.count !== 'number'
+    || !('next' in value) || (typeof value.next !== 'string' && value.next !== null)
+    || !('previous' in value) || (typeof value.previous !== 'string' && value.previous !== null)
+    || !('results' in value) || !Array.isArray(value.results) || !value.results.every(isOrderProductOption)) {
+    throw new Error('Invalid order product option response.')
+  }
+  return value as PaginatedResponse<OrderProductOption>
 }
 
 export function decodeProductSuggestions(value: unknown): ProductSuggestions {
