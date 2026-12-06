@@ -5,7 +5,7 @@ from django.urls import reverse
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
-from apps.catalog.models import Product
+from apps.catalog.models import Product, ProductVariant
 from apps.customers.models import Customer
 from apps.orders.models import OrderItem, SalesOrder
 from apps.inventory.models import StockUnit
@@ -192,3 +192,46 @@ class OrderReadApiTests(APITestCase):
         self.assertEqual(response.data["items"][0]["quantity"], 2)
         stock = StockUnit.objects.get(store=self.graph_a.store, product=self.product_a)
         self.assertEqual(stock.quantity_on_hand, 1)
+
+    def test_order_options_only_include_active_positive_stock_and_store_variants(self):
+        StockUnit.objects.create(store=self.graph_a.store, product=self.product_a, quantity_on_hand=3)
+        inactive = Product.objects.create(
+            store=self.graph_a.store,
+            name="Inactive order option",
+            selling_price=Decimal("50.00"),
+            is_active=False,
+        )
+        StockUnit.objects.create(store=self.graph_a.store, product=inactive, quantity_on_hand=9)
+        out_of_stock = Product.objects.create(
+            store=self.graph_a.store,
+            name="Out of stock order option",
+            selling_price=Decimal("50.00"),
+        )
+        StockUnit.objects.create(store=self.graph_a.store, product=out_of_stock, quantity_on_hand=0)
+        variant_product = Product.objects.create(
+            store=self.graph_a.store,
+            name="Variant order option",
+            selling_price=Decimal("75.00"),
+            has_variants=True,
+        )
+        active_variant = ProductVariant.objects.create(product=variant_product, name="Blue", sku="BLUE-1")
+        inactive_variant = ProductVariant.objects.create(product=variant_product, name="Red", sku="RED-1", is_active=False)
+        StockUnit.objects.create(store=self.graph_a.store, product=variant_product, variant=active_variant, quantity_on_hand=2)
+        StockUnit.objects.create(store=self.graph_a.store, product=variant_product, variant=inactive_variant, quantity_on_hand=8)
+
+        self.authenticate(self.graph_a.owner)
+        response = self.client.get(reverse("order-product-options"), {"page_size": 100})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([row["name"] for row in response.data["results"]], ["Order API Product A", "Variant order option"])
+        variant_row = response.data["results"][1]
+        self.assertEqual(variant_row["stock_options"][0]["variant_name"], "Blue")
+        self.assertEqual(variant_row["stock_options"][0]["available_quantity"], 2)
+        self.assertNotIn(str(inactive.pk), str(response.data))
+        self.assertNotIn(str(out_of_stock.pk), str(response.data))
+        self.assertNotIn(str(self.foreign.pk), str(response.data))
+
+        search_response = self.client.get(reverse("order-product-options"), {"search": "blue-1"})
+        self.assertEqual(search_response.status_code, 200)
+        self.assertEqual(search_response.data["count"], 1)
+        self.assertEqual(search_response.data["results"][0]["id"], str(variant_product.pk))
