@@ -159,6 +159,15 @@ class ProductForecastApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["result_state"], "unavailable")
 
+    def test_unavailable_synthetic_reason_identifies_provenance_configuration(self):
+        self.product.sku = "RUP-SYN-P-001"
+        self.product.save(update_fields=["sku"])
+        with self.settings(TRUSTED_SYNTHETIC_DEMO_STORE_ID=str(self.graph.store.pk), TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS={}):
+            response = self.client.get(self.path())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["result_state"], "unavailable")
+        self.assertIn("trusted_provenance_unconfigured", response.data["eligibility"]["reasons"])
+
     def test_exact_product_uuid_manifest_rejects_modified_or_lookalike_records(self):
         self.product.sku = "RUP-SYN-P-001"
         self.product.save(update_fields=["sku"])

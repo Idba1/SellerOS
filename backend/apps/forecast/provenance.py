@@ -74,9 +74,14 @@ def is_trusted_synthetic_product(*, store, product, as_of: date) -> bool:
     sku = (product.sku or "").strip().upper()
     if settings.TRUSTED_SYNTHETIC_DEMO_OWNER_EMAIL and owner_email != settings.TRUSTED_SYNTHETIC_DEMO_OWNER_EMAIL:
         return False
-    if product.store_id != store.pk or sku not in settings.TRUSTED_SYNTHETIC_DEMO_PRODUCT_SKUS:
+    # The protected UUID manifest is authoritative for the exact catalogue
+    # identities.  Do not rely on a derived numeric SKU range: the reviewed
+    # seed contains one historical SKU with a non-standard suffix, while the
+    # UUID binding still prevents lookalike or edited products from qualifying.
+    manifest = getattr(settings, "TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS", {})
+    if product.store_id != store.pk or sku not in manifest:
         return False
-    product_id = getattr(settings, "TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS", {}).get(sku)
+    product_id = manifest.get(sku)
     if not product_id or str(product.pk).lower() != str(product_id).lower():
         return False
     if not settings.TRUSTED_SYNTHETIC_HISTORY_START <= as_of <= settings.TRUSTED_SYNTHETIC_HISTORY_END:
@@ -90,6 +95,19 @@ def is_trusted_synthetic_product(*, store, product, as_of: date) -> bool:
         to_status=SalesOrder.Status.DELIVERED,
     ).exists()
     return product_has_history
+
+
+def synthetic_provenance_reason(*, store, product, as_of: date) -> str | None:
+    """Return a stable, user-safe reason when a synthetic claim cannot qualify."""
+    if not settings.TRUSTED_SYNTHETIC_DEMO_STORE_ID or not getattr(
+        settings, "TRUSTED_SYNTHETIC_DEMO_PRODUCT_IDS", {}
+    ):
+        return "trusted_provenance_unconfigured"
+    if not settings.TRUSTED_SYNTHETIC_HISTORY_START <= as_of <= settings.TRUSTED_SYNTHETIC_HISTORY_END:
+        return "outside_verified_history_window"
+    if not is_trusted_synthetic_product(store=store, product=product, as_of=as_of):
+        return "trusted_provenance_mismatch"
+    return None
 
 
 def synthetic_coverage_window() -> tuple[date, date]:

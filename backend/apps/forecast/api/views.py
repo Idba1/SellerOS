@@ -15,7 +15,7 @@ from rest_framework.views import APIView
 from apps.catalog.models import Product
 from apps.forecast.core import HORIZON_DAYS, forecast_product_demand
 from apps.forecast.pipeline import build_daily_product_series
-from apps.forecast.provenance import is_trusted_synthetic_product, synthetic_coverage_window
+from apps.forecast.provenance import is_trusted_synthetic_product, synthetic_coverage_window, synthetic_provenance_reason
 from apps.orders.models import OrderStatusEvent, SalesOrder
 from core.api.query import validate_query_parameters
 from core.permissions import require_authorized_store, scope_to_authorized_store
@@ -86,7 +86,7 @@ def build_store_product_series(*, store, product, as_of: date):
     )
 
 
-def serialize_product_forecast(*, product, as_of: date, series):
+def serialize_product_forecast(*, product, as_of: date, series, unavailable_reason: str | None = None):
     history = {
         "start_date": None if series is None else series.start_date.isoformat(),
         "end_date": as_of.isoformat(),
@@ -109,10 +109,7 @@ def serialize_product_forecast(*, product, as_of: date, series):
         },
     }
     if series is None:
-        reason = "outside_verified_history_window" if (
-            (product.sku or "").upper().startswith("RUP-SYN-P-")
-            and not settings.TRUSTED_SYNTHETIC_HISTORY_START <= as_of <= settings.TRUSTED_SYNTHETIC_HISTORY_END
-        ) else "history_before_product_record"
+        reason = unavailable_reason or "history_before_product_record"
         return {
             **base,
             "result_state": "unavailable",
@@ -175,4 +172,7 @@ class ProductForecastView(APIView):
         product = get_object_or_404(scope_to_authorized_store(Product.objects.all(), request.user), pk=product_id)
         as_of = parse_as_of(request.query_params.get("as_of"), store.timezone)
         series = build_store_product_series(store=store, product=product, as_of=as_of)
-        return Response(serialize_product_forecast(product=product, as_of=as_of, series=series))
+        reason = None
+        if series is None and (product.sku or "").upper().startswith("RUP-SYN-P-"):
+            reason = synthetic_provenance_reason(store=store, product=product, as_of=as_of)
+        return Response(serialize_product_forecast(product=product, as_of=as_of, series=series, unavailable_reason=reason))
