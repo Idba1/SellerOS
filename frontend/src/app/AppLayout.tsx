@@ -8,6 +8,7 @@ import { useToast } from '../components/Toast'
 import { safeOperationError } from '../api/errors'
 import { getApiClient } from '../api/config'
 import { decodeUnreadCount } from '../notifications/api'
+import { RouteErrorBoundary } from '../components/RouteErrorBoundary'
 
 const groups = [
   { label: 'Workspace', paths: ['/', '/products', '/inventory', '/customers', '/orders', '/expenses'] },
@@ -192,7 +193,7 @@ export function AppLayout({ title, path, children }: { title: string; path?: str
           </div> : null}
         </div></div>
       </header>
-      <main id="main-content" tabIndex={-1}>{children}</main>
+      <main id="main-content" tabIndex={-1}><RouteErrorBoundary>{children}</RouteErrorBoundary></main>
       <footer className="app-footer">SellerOS <span aria-hidden="true">·</span> Social-commerce decision support</footer>
     </div>
   </div>
