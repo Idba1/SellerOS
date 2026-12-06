@@ -64,6 +64,11 @@ No source changes or local tests were performed by the supervisor during this in
 - R03-03: authenticated browser evidence treats unexpected 4xx/5xx as failures, asserts expected cross-store 404 separately, requires isolated fixtures, verifies distinct replacement bytes and UI retry/remove controls, and checks actual detail-page content and labeled August metrics. Temporary records/tokens were cleaned up; persistent Rupkotha rows were not mutated.
 - Result: `VERIFIED_LOCAL`. Focused Django tests (16/16), frontend typecheck/build, and the authenticated Playwright run passed. No hosted database, Render deployment, migration, reseed, or `main` push occurred. Remaining limitation: trusted forecast deployment requires the protected UUID manifest and history configuration documented in `docs/demo-runbook.md`.
 
+## Final Intelligence Feature Corrections (2026-12-06)
+- Forecast correction: local ignored configuration binds the protected store UUID and exact product UUID manifest; API reasons distinguish unconfigured, mismatch and out-of-window provenance. `RUP-SYN-P-037` at 2026-08-23 is available with complete 578-day history; 27 products return nonzero deterministic totals. Production defaults remain disabled.
+- Advisor/simulator correction: deterministic advisor now returns seller-facing KPI/comparison/chart/product/expense/inventory evidence and diagnostics; simulator adds product search/autofill, baseline comparison, KPI cards, chart and reset without record mutation.
+- Verification: Django forecast/advisor/analytics 58/58, scenario API/arithmetic 8/8, `manage.py check`, frontend typecheck/build and local health pass. Authenticated browser screenshots are not claimed without owner review credentials. No hosted data or main branch changed.
+
 ## Final visual finishing and acceptance freeze (2026-12-06)
 
 - Dashboard: chart controls wrap at 375px, the order-status donut remains circular, the product preview is limited to eight rows with a functional full-report link, and the desktop stock/report grid is aligned.

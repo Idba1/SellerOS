@@ -269,3 +269,13 @@ Independent reconciliation against local Rupkotha data:
 - `Office supplies`: database 21 / BDT 188,589.00 / average BDT 8,980.43; API summary matched exactly while requesting page size 1.
 
 Verification: focused `apps.expenses apps.inventory` Django tests 34/34 PASS; frontend typecheck PASS; frontend production build PASS. Authenticated browser rerun of the new controls was not claimed because owner review credentials were unavailable. Existing accepted browser evidence remains unchanged. No persistent Rupkotha rows, hosted database, Render deployment, migration, reseed or `main` push occurred.
+
+## Final intelligence feature corrections (2026-12-06)
+
+The local-only owner acceptance pass corrected runtime forecast configuration and completed deterministic advisor and simulator presentation. Ignored local configuration persists the baseline flag, protected Rupkotha store UUID and exact 80-product UUID manifest across normal Django restarts; production settings remain fail-closed. `RUP-SYN-P-037` at 2026-08-23 returns `available`, `complete`, 578 observed days and seven computed values; 27 products have genuine nonzero seven-day totals. Unavailable states distinguish unconfigured provenance, manifest mismatch and out-of-window history.
+
+Advisor output now includes executive summary, revenue/expense/estimated-profit/margin metrics, period deltas, daily comparison chart data, expense categories, product leaders, stock attention, links, warnings and methodology. Local owner-period values remain: Aug 1–31 revenue BDT 467,850.32, expenses BDT 84,250.00, estimated profit BDT 186,051.26; Aug 1–Dec 5 revenue BDT 467,850.32, expenses BDT 304,393.00, estimated profit BDT -34,091.74. Evidence shows metric differences without unsupported causal claims.
+
+Simulator remains hypothetical/read-only and adds searchable product selection, recorded price/cost autofill, baseline comparison, KPI cards, interactive bars, reset and forecast/manual disclosures. Inputs 150/60/20/100/80/50 returned revenue BDT 2,900.00, cost BDT 1,330.00 and estimated profit BDT 1,570.00.
+
+Focused results: Django forecast/advisor/analytics `58/58 PASS`; scenario API/arithmetic `8/8 PASS`; `manage.py check PASS`; frontend typecheck/build PASS; local `/health/` 200. Authenticated owner browser screenshots were not claimed because review credentials were unavailable. No hosted database, Render deployment, migration, reseed or `main` push occurred.

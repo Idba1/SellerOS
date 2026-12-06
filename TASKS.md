@@ -1,5 +1,12 @@
 # SellerOS — approved-task queue template
 
+## Final Intelligence Feature Corrections — owner acceptance (2026-12-06)
+Status: VERIFIED_LOCAL (owner-authenticated browser evidence remains unavailable in this session)
+- Forecast: normal local configuration now persists the protected store/product UUID manifest; fail-closed reasons distinguish unconfigured provenance, manifest mismatch and out-of-window coverage. Kitchen Accessories 2 (`RUP-SYN-P-037`) is available at `2026-08-23`; 27 seeded products produce genuine nonzero seven-day totals.
+- Advisor: evidence-backed KPI metrics, period deltas, daily chart series, expense categories, product and stock findings, executive summary and expandable methodology diagnostics.
+- Simulator: searchable product selection/autofill, baseline comparison, KPI cards, comparison bars and reset, preserving read-only arithmetic.
+- Verification: focused backend/API and frontend checks pass; local Django and Vite services are running. Owner-authenticated screenshots remain a credential-dependent follow-up; production/provider restrictions unchanged.
+
 Mode: LOCAL_ONLY. Owner must approve the initial batch with the bootstrap prompt. Do not treat this draft as permission to execute until then. Priority P0 before P1. Reference GitHub main observed at 7fbab8816cef30da948bbe3c4d6c241ac6721e2f (2026-12-05); reconfirm HEAD locally. Existing implementations should be verified, not recreated.
 
 ## SUP-01 — Independent analytics reconciliation (P0)
