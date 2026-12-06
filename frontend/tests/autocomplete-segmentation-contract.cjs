@@ -1,0 +1,27 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+
+const read = file => fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8')
+const autocomplete = read('ui/Autocomplete.tsx')
+const segments = read('segments/Segments.tsx')
+const forecast = read('forecast/Forecast.tsx')
+const simulator = read('simulator/Simulator.tsx')
+
+assert.match(autocomplete, /function choose\(item: T\)[\s\S]*?onSelect\(item\)/)
+assert.doesNotMatch(autocomplete, /function choose\(item: T\)[\s\S]*?onChange\(getLabel\(item\)\)/)
+assert.match(autocomplete, /document\.addEventListener\('pointerdown'/)
+assert.match(autocomplete, /new AbortController\(\)/)
+assert.match(autocomplete, /getKey\?: \(item: T\) => string/)
+assert.match(autocomplete, /onError\?: \(error: unknown\) => void/)
+
+assert.match(segments, /selectedCustomer, setSelectedCustomer/)
+assert.doesNotMatch(segments, /<select className="input" value=\{customerId\}/)
+assert.doesNotMatch(segments, /loadCustomerPage/)
+assert.match(segments, /response\?\.customer_id && response\.customer_id !== selectedCustomer\.id/)
+assert.match(segments, /loadOnFocus/)
+assert.match(segments, /noResultsMessage=/)
+assert.match(forecast, /setProductSearch\(product\.name\)/)
+assert.match(simulator, /setProductSearch\(product\.name\)/)
+
+console.log('Autocomplete and segmentation contract checks passed')

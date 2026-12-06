@@ -182,3 +182,9 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; browser acceptance evidence unavailable)
 - Financial reconciliation: ORM and authenticated API matched for all owner-requested periods. Aug 1–31: net BDT 509,935.32, 86 orders, 324 units, estimated profit BDT 207,952.22. Dec 6–Dec 5: net BDT 6,512,226.28, 1,074 orders, 3,927 units, 36 missing product-cost orders/items, profit unavailable. Sep 1–Dec 5: net BDT 1,305,542.40, 269 orders, 773 units, 36 missing product-cost orders/items, profit unavailable.
 - Data decision: the 36 affected synthetic orders reference four catalogue products with `unit_cost=NULL`; no trusted original cost evidence exists. Existing rows remain unchanged, and the extension command already excludes costless products from new delivered evidence.
 - Tests: Profit 11/11; Profit/Advisor/Analytics 46/46; frontend decoder checks, typecheck/build and Django check PASS. No browser screenshot claim due missing credentials and Playwright executable.
+
+## Shared autocomplete selection and customer segmentation interaction (2026-12-06)
+Status: VERIFIED_LOCAL (LOCAL_ONLY)
+- Finding closed: the shared selector no longer invokes `onChange` after `onSelect`, eliminating the customer-ID clearing race. Cancellable/versioned requests and outside/Escape/blur/submit dismissal prevent stale suggestion menus from reopening.
+- Customer Segmentation now uses one searchable selector with an independent selected record, no redundant native select/load-more/auto-first behavior, and response identity validation before rendering an assignment.
+- Evidence: static contract regression PASS, frontend typecheck PASS, and authenticated localhost browser PASS for search → select → calculate (`Sumaiya Khan 010`, `High Value`, 6 purchases, BDT 12,344.00 trailing spend). No persistent records changed. Remaining scope is limited to broader browser matrix coverage outside this focused interaction.
