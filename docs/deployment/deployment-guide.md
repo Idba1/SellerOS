@@ -86,3 +86,9 @@ command until the exact hosted database identity is inspected, a recoverable
 backup exists, and a transactional dry-run mapping has been reviewed. The
 current local Rupkotha counts are recorded in
 docs/testing/final-production-qa-report.md; they are not hosted counts.
+
+The verified code was fast-forwarded to origin/main at
+5efaa4889c5adafd6b797c19325889617498bc22. Public health checks passed after
+the resulting service cold start. This confirms Git integration and endpoint
+availability, not hosted Rupkotha data synchronization or authenticated
+feature acceptance.

@@ -234,6 +234,10 @@ Current local database snapshot (read-only): 80 products, 85 images, 120 variant
 
 Production ML/provider restrictions remain fail-closed; no secrets, personal media, database dump, or credentials were committed.
 
+Git handoff: commits 585a407 and 5efaa48 were pushed to the authorized
+development branch, then integrated with a fast-forward into origin/main.
+Final revision is 5efaa4889c5adafd6b797c19325889617498bc22; working tree clean.
+
 ## Complete Profit Intelligence data integrity and user experience (2026-12-06)
 - Status: VERIFIED_LOCAL on `codex/sup-01-04-local-only`; execution remained LOCAL_ONLY.
 - Root cause/data evidence: four seed products intentionally have `unit_cost=NULL`; they produce 36 missing delivered immutable snapshots (Phone Cover 4: 18, Kitchen Accessories 4: 6, Eid Gift Box 4: 6, Desk Organizer 4: 6) dated 2026-09-05–2026-12-05. The complete local history has 61 null snapshots (36 delivered, 20 cancelled, 5 pending). No trusted historical cost source exists, so no current cost or zero was substituted.

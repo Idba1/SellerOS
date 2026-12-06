@@ -75,3 +75,10 @@ Hosted release and live acceptance remain
 authorized Render DB/operator credential and owner test session, then perform
 the documented backup, dry-run mapping, transactional synchronization,
 authenticated browser pass, and post-deploy reconciliation.
+
+## Git handoff
+
+The verified development branch was pushed first, then fast-forwarded into
+origin/main without a force push. Final release revision:
+5efaa4889c5adafd6b797c19325889617498bc22. The working tree is clean and both
+origin/main and origin/codex/sup-01-04-local-only point to that revision.

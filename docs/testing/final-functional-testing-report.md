@@ -300,6 +300,10 @@ The current selleros_dev Rupkotha store contains 80 products, 85 image rows, 120
 
 The codebase is locally release-ready for the accepted deterministic/demo scope, with hosted release and live acceptance BLOCKED_PENDING_OPERATOR_ACCESS. Production ML inference, external LLM providers, and untrusted forecast provenance remain disabled. Resume by supplying the authorized Render DB/operator credential and owner test session, then perform the documented backup, dry-run mapping, transactional sync, authenticated browser pass, and post-deploy reconciliation before claiming full production acceptance.
 
+Git handoff: the verified development branch was pushed and fast-forwarded to
+origin/main at 5efaa4889c5adafd6b797c19325889617498bc22. No force push was
+used; the final tree is clean.
+
 ## Final intelligence feature corrections (2026-12-06)
 
 The local-only owner acceptance pass corrected runtime forecast configuration and completed deterministic advisor and simulator presentation. Ignored local configuration persists the baseline flag, protected Rupkotha store UUID and exact 80-product UUID manifest across normal Django restarts; production settings remain fail-closed. `RUP-SYN-P-037` at 2026-08-23 returns `available`, `complete`, 578 observed days and seven computed values; 27 products have genuine nonzero seven-day totals. Unavailable states distinguish unconfigured provenance, manifest mismatch and out-of-window history.
