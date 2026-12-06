@@ -152,3 +152,7 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Removed the sidebar store card, store identity, authorization note and Manage group. The sidebar now contains only the fixed SellerOS brand and Workspace/Intelligence routes.
 - Added Personal profile to the top-right store dropdown while keeping Store profile, Settings, Notification preferences, sign-out, notification count and accessible dismissal behavior intact.
 - `npm run typecheck --prefix frontend`, `npm run build --prefix frontend` and `git diff --check` passed. No backend or persistent data changed; browser evidence remains blocked by missing owner credentials and browser executable.
+
+## Final navigation placement correction (2026-12-06)
+- Restored the MANAGE sidebar group with Store Settings and Notifications per the owner-finalized layout. Store logo/name and personal identity remain absent from the sidebar.
+- The store-centric topbar and dropdown shortcuts remain unchanged. No backend, database, hosted service or business functionality changed.

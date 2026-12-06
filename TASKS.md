@@ -136,6 +136,11 @@ Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; browser evidence remains environment
 - Simplified the sidebar to the fixed SellerOS platform mark plus Workspace and Intelligence navigation only; store cards, store identity, authorization labels and bottom profile space are removed.
 - Expanded the top-right store dropdown with Store profile, Personal profile, Settings, Notification preferences and Sign out. Store identity remains persisted and account identity remains confined to settings.
 - Frontend typecheck/build and `git diff --check` passed. No backend, database, hosted service or production configuration changed.
+
+## Final navigation placement correction (2026-12-06)
+Status: IMPLEMENTED_UNVERIFIED (LOCAL_ONLY; browser evidence remains environment-blocked)
+- Restored the permanently visible MANAGE group with Store Settings and Notifications, while retaining the identity-free sidebar and store-centric topbar.
+- Existing routes, active states, permissions, settings tabs and independent platform/store/personal identities remain unchanged.
 ## Complete demand intelligence, advisor and smart search (2026-12-06)
 Status: IMPLEMENTED_LOCAL; owner-authenticated browser evidence remains credential-dependent.
 - Added authenticated, store-scoped paginated catalogue forecasting with exact provenance/history checks, stock/image metadata, eligibility reasons, estimates and summary counts.

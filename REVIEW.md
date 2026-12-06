@@ -132,3 +132,7 @@ Independent local reconciliation matched the API: all expenses 250 / BDT 2,275,8
 - Final shell correction removes all store/personal identity UI from the sidebar and leaves only SellerOS branding plus Workspace and Intelligence routes. Settings and notifications are reachable from the top-right dropdown/bell.
 - The store dropdown now includes Store profile and Personal profile in addition to Settings, Notification preferences and Sign out. Existing authenticated image APIs and independent identity synchronization are unchanged.
 - Focused frontend typecheck/build and diff checks pass. Browser evidence remains unclaimed because owner credentials and a local Playwright browser executable are unavailable. No backend/database/hosted changes were made.
+
+## Final navigation placement correction (2026-12-06)
+- Status: IMPLEMENTED_UNVERIFIED; LOCAL_ONLY on `codex/sup-01-04-local-only`.
+- MANAGE is intentionally visible again in the sidebar with Store Settings and Notifications. The sidebar still contains no store logo/name, store card, personal information or authorization labels.

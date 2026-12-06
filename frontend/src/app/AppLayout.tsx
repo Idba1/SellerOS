@@ -12,6 +12,7 @@ import { decodeUnreadCount } from '../notifications/api'
 const groups = [
   { label: 'Workspace', paths: ['/', '/products', '/inventory', '/customers', '/orders', '/expenses'] },
   { label: 'Intelligence', paths: ['/analytics', '/profit', '/assistant', '/advisor', '/segments', '/forecast', '/simulator'] },
+  { label: 'Manage', paths: ['/settings', '/notifications'] },
 ]
 function NavMark({ intelligence }: { intelligence: boolean }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6">{intelligence ? <path d="M4 19V13m8 6V5m8 14V9M2 21h20" /> : <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M4 10h16M10 10v10" /></>}</svg>
