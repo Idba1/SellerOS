@@ -83,3 +83,21 @@ origin/main without a force push. Final release revision:
 880b599489cee4733f60ba8b32e92a041a20b8dd (functional/test payload
 5efaa4889c5adafd6b797c19325889617498bc22). The working tree is clean and both
 origin/main and origin/codex/sup-01-04-local-only point to that revision.
+
+## Stabilization follow-up (2026-12-06)
+
+The subsequent production-stabilization review found that the Blueprint still
+set `FORECAST_BASELINE_API_ENABLED=false`. The source configuration now enables
+the approved deterministic baseline and exposes only protected, operator-filled
+synthetic store/product provenance variables. This is safe because the backend
+continues to require exact UUID and immutable-history evidence before returning
+any forecast.
+
+The follow-up remains **BLOCKED_PENDING_OPERATOR_ACCESS**. No Render API key,
+hosted database/operator credential, owner password or authenticated browser
+session is available here; public hostname DNS was unavailable during this
+checkpoint as well. Therefore hosted identity, backup, sync, authenticated
+workflows, post-deploy persistence and hosted reconciliation remain unverified.
+See `docs/testing/production-stabilization-report.md` for the exact access
+checklist and safe continuation sequence. No hosted data, secrets, migrations,
+seed commands or deployment hooks were changed during this follow-up.

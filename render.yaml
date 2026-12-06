@@ -37,7 +37,10 @@ services:
       - key: FORECAST_ML_INFERENCE_ENABLED
         value: "false"
       - key: FORECAST_BASELINE_API_ENABLED
-        value: "false"
+        # The approved deterministic baseline is enabled for the synthetic
+        # demonstration only.  Product-level output remains fail-closed until
+        # the protected store/product provenance manifest is configured below.
+        value: "true"
       - key: CUSTOMER_PREDICTION_ENABLED
         value: "false"
       - key: CUSTOMER_PREDICTION_RESEARCH_DEMO_ENABLED
@@ -46,6 +49,16 @@ services:
         value: "true"
       - key: SELLEROS_RUPKOTHA_DATABASE_NAME
         value: selleros
+      - key: SELLEROS_SYNTHETIC_DEMO_STORE_ID
+        sync: false
+      - key: SELLEROS_SYNTHETIC_DEMO_OWNER_EMAIL
+        sync: false
+      - key: SELLEROS_SYNTHETIC_DEMO_PRODUCT_IDS
+        sync: false
+      - key: SELLEROS_SYNTHETIC_HISTORY_START
+        value: "2025-01-01"
+      - key: SELLEROS_SYNTHETIC_HISTORY_END
+        value: "2026-12-05"
       - key: SELLEROS_RUN_HOSTED_SEED
         value: "false"
       - key: RUPKOTHA_SEED_PASSWORD

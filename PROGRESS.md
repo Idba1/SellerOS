@@ -248,3 +248,10 @@ tree clean.
 - Tests: `backend\.venv\Scripts\python.exe backend\manage.py test apps.profit --keepdb --verbosity 1` PASS (11/11); `manage.py check` PASS; `npm run typecheck --prefix frontend` PASS; `npm run build --prefix frontend` PASS; decoder regression PASS; `git diff --check` PASS. Authenticated Chrome localhost verification completed for all four periods with HTTP 200 responses; no persistent rows were mutated.
 - Report: `docs/testing/final-dashboard-financial-integrity-report.md` now includes the Profit Intelligence reconciliation and evidence. Remaining limitation: the 36 synthetic missing-cost records remain intentionally incomplete and profit is unavailable for any period containing them until separately authorized evidence is supplied.
 - Commits: `154c6ca` (implementation) and `2183f4d` (verification/docs), both pushed to `origin/codex/sup-01-04-local-only`; no deployment was triggered.
+
+## Critical production stabilization and release recovery (2026-12-06)
+- Status: **BLOCKED_PENDING_OPERATOR_ACCESS**.
+- Compared the new stabilization brief with revision `0594a579b9b9304308153cffb0a500a7c541c067`; no new feature work, reseed or repeated audit was started.
+- Confirmed and corrected the source-level Render defect: `render.yaml` now enables `FORECAST_BASELINE_API_ENABLED` and declares protected hosted synthetic provenance inputs. The backend still returns unavailable unless exact immutable store/product UUID evidence and verified history pass.
+- Environment inspection found no Render API/service credential, hosted DB/operator credential, owner password or authenticated browser session. No hosted row, secret, backup, migration, seed or deployment was touched.
+- Report: `docs/testing/production-stabilization-report.md`. Next action requires owner/operator access, then backup → dry-run mapping → transactional sync → deploy → authenticated DB/API/UI reconciliation.

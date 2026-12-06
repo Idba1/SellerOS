@@ -30,9 +30,14 @@ strict frontend-origin CORS allow-list. The frontend contains only the public
    generated hostname differs from `selleros-frontend.onrender.com`.
 4. Set `RUPKOTHA_SEED_PASSWORD` in the Render secret environment editor. Use a
    new 12+ character demo password; never commit or paste it into chat.
-5. Confirm the API health endpoint (`/health/`) returns `{"status":"ok"}` and
+5. Set `FORECAST_BASELINE_API_ENABLED=true` only for the verified synthetic
+   demonstration. Configure the protected `SELLEROS_SYNTHETIC_DEMO_STORE_ID`,
+   `SELLEROS_SYNTHETIC_DEMO_OWNER_EMAIL`, and complete
+   `SELLEROS_SYNTHETIC_DEMO_PRODUCT_IDS` JSON manifest. The deterministic
+   baseline remains fail-closed until every immutable provenance check passes.
+6. Confirm the API health endpoint (`/health/`) returns `{"status":"ok"}` and
    `/ready/` reports database readiness.
-6. From the API service shell, run the one-time, additive seed:
+7. From the API service shell, run the one-time, additive seed:
 
    ```bash
    cd backend

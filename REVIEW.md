@@ -212,3 +212,20 @@ remote refs were verified after the push.
 - Reconciled values: Aug 1–31 net BDT 509,935.32 / product cost BDT 207,164.10 / delivery BDT 8,250.00 / expenses BDT 86,569.00 / estimated profit BDT 207,952.22; Sep 1–Dec 5 net BDT 1,305,542.40 / delivery BDT 26,885.00 / expenses BDT 388,546.00 / 36 missing items / profit unavailable; default Dec 7, 2025–Dec 6, 2026 net BDT 6,478,100.22 / delivery BDT 103,060.00 / expenses BDT 1,277,331.00 / 36 missing items / profit unavailable. Empty Jan 1–31, 2020 is an honest zero-activity period.
 - Evidence: authenticated localhost Profit Intelligence loaded and rendered default, August, Sep–Dec and empty periods; valid API responses were HTTP 200. Focused Django Profit 11/11, Django check, frontend decoder/typecheck/build and diff checks passed. No hosted DB, Render deployment, migration, reseed or main push.
 - Remaining limitation: financial completeness is not achieved for periods containing the 36 delivered unknown-cost items. The four candidate seed-formula costs are documented as unapproved assumptions and require an explicit separate owner decision before any local correction.
+
+## Critical production stabilization and release recovery (2026-12-06)
+
+Review status: **BLOCKED_PENDING_OPERATOR_ACCESS**.
+
+The accepted release was inspected against the stabilization findings. The
+Render Blueprint's deterministic baseline flag was the only confirmed source
+defect and is now enabled with protected synthetic provenance variables. This
+does not weaken the forecast gate: missing or mismatched UUID manifests,
+history evidence, or store identity still produce an honest unavailable result;
+production ML inference and external providers remain disabled.
+
+Hosted synchronization, backup, authenticated browser acceptance and DB/API/UI
+reconciliation were not claimed because the required Render/operator/database
+credential and owner session are absent. No hosted data or secret was changed.
+The exact access checklist and continuation sequence are in
+`docs/testing/production-stabilization-report.md`.
