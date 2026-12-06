@@ -114,3 +114,10 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; implementation frozen after this handoff)
 - Updated Playwright evidence to wait for settled workspace identity, decoded/settled product media, complete detail content, and sanitized account headers.
 - Read-only synthetic catalogue audit: 80/80 products have images and 81 image records; 80 are generic deterministic PNG illustrations and one existing Aloe Vera WebP was preserved. Proposed category correction manifest: `docs/testing/synthetic-catalogue-image-audit.md`; no data changed.
 - Verification: frontend typecheck/build and authenticated Playwright PASS. No backend code changed; no Django rerun was necessary. No hosted database, Render deployment, migration, reseed, or `main` push.
+## Complete demand intelligence, advisor and smart search (2026-12-06)
+Status: IMPLEMENTED_LOCAL; owner-authenticated browser evidence remains credential-dependent.
+- Added authenticated, store-scoped paginated catalogue forecasting with exact provenance/history checks, stock/image metadata, eligibility reasons, estimates and summary counts.
+- Forecast UI separates catalogue planning from product detail; advisor adds 30/90/365-day presets and deterministic guided questions.
+- Shared debounced/cancellable keyboard Autocomplete is used by Products, Customers, Segments, Forecast and Simulator.
+- Local cutoff 2026-08-23: 80 products, 70 available/eligible, 27 nonzero, 43 genuine zero, 10 unavailable, 30 stock-attention.
+- Focused Django forecast/advisor tests 40/40; frontend typecheck/build pass; no persistent records, hosted services or main branch touched.
