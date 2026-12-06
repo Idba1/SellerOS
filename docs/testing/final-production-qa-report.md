@@ -119,3 +119,25 @@ authenticated owner workflows and DB/API/UI reconciliation remain blocked by
 the missing protected PostgreSQL/operator connection, exact Rupkotha UUID
 manifest and owner-authenticated session. See
 `docs/testing/production-recovery-release-report.md`.
+
+## Final deployment parity follow-up (2026-12-07)
+
+The owner-authorized manual deployment completed for both services from
+`eb418b5645757d946a59c76dfa56b66d060be166`:
+
+- API `dep-dcar8au8bjmc73b57l0g`: Deploy succeeded | Live.
+- Frontend `dep-dcarb8vlk1mc73ba5jqg`: Deploy succeeded | Live.
+- `/version/` and `/version.json`: matching release SHA.
+- `/health/` and `/ready/`: HTTP 200; application and database checks `ok`.
+- Frontend root: public shell rendered; protected records correctly required
+  authentication.
+
+The API startup log recorded the guarded synthetic seed path after migrations:
+81 products, 120 variants, 401 customers, 2,000 orders, 4,000 items, 250
+expenses, 3,760 movements and 6 notifications. These are not independent
+database counts and do not prove the exact Rupkotha account mapping. Hosted
+authenticated workflows, store isolation, media persistence and independent
+DB/API/UI reconciliation remain **NOT VERIFIED** because the protected
+operator/database connection and owner session were not available. The report
+therefore remains **PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE** rather
+than a full production acceptance claim.

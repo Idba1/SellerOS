@@ -247,3 +247,25 @@ secret or deployment hook was changed. Hosted synchronization and authenticated
 acceptance remain blocked until protected database/operator access, the exact
 Rupkotha identity manifest and an owner-authenticated test session are supplied.
 See `docs/testing/production-recovery-release-report.md`.
+
+## Final production recovery deployment evidence (2026-12-07)
+
+Review status: PARTIAL — release parity verified; authenticated hosted
+acceptance remains blocked.
+
+The owner-authorized API and frontend deployments both completed successfully
+from `eb418b5645757d946a59c76dfa56b66d060be166` (API
+`dep-dcar8au8bjmc73b57l0g`, frontend `dep-dcarb8vlk1mc73ba5jqg`). `/version/`
+and `/version.json` returned the same SHA, `/health/` and `/ready/` were healthy,
+and the public frontend shell rendered its expected signed-out state. Render
+startup logs recorded migrations plus the existing synthetic seed path with
+81 products, 120 variants, 401 customers, 2,000 orders, 4,000 items, 250
+expenses, 3,760 movements and 6 notifications.
+
+Those seed totals are deployment-log evidence, not independent hosted
+PostgreSQL reconciliation or proof of the requested account/store mapping.
+Owner login, cross-store checks, media persistence, authenticated feature
+walkthroughs and DB/API/UI reconciliation remain unverified until the protected
+database/operator session and owner-authenticated browser session are available.
+No credentials were guessed or exposed, and ML/provider restrictions remain
+unchanged.

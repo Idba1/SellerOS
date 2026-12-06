@@ -2,7 +2,7 @@
 
 Date: 2026-12-07
 
-Status: **PARTIAL / BLOCKED_HOSTED_DATA_ACCESS**
+Status: **PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE**
 
 ## Deployment inspection
 
@@ -68,3 +68,37 @@ idempotent transaction only after review, deploy the release, then compare
 Production ML inference, customer prediction and external LLM providers remain
 disabled; forecast output remains fail-closed without trusted immutable
 provenance.
+
+## Post-deployment release evidence (2026-12-07)
+
+The owner-authorized deployment was completed manually from `main` after the
+commit push. Both services now serve the same verified revision:
+
+- API deployment `dep-dcar8au8bjmc73b57l0g`: **Deploy succeeded | Live**;
+  source `eb418b5645757d946a59c76dfa56b66d060be166`.
+- Frontend deployment `dep-dcarb8vlk1mc73ba5jqg`: **Deploy succeeded | Live**;
+  source `eb418b5645757d946a59c76dfa56b66d060be166`.
+- API `/version/` returned the matching API service and full SHA.
+- Frontend `/version.json` returned the matching frontend service and full SHA.
+  The first cache-warm request returned the SPA fallback; a cache-busting
+  request and the subsequent direct request both returned the JSON artifact.
+- API `/health/` and `/ready/` returned HTTP 200; readiness reported both app
+  and database checks as `ok`. The public frontend root rendered the SellerOS
+  shell and correctly showed `Sign in required` without a session.
+
+The API startup log also records the configured guarded seed path executing
+against the hosted service after migrations. It reported the following
+synthetic-demo totals: `products=81`, `variants=120`, `customers=401`,
+`orders=2000`, `items=4000`, `expenses=250`, `movements=3760`, and
+`notifications=6`. This is deployment-log evidence only, not an independent
+PostgreSQL query or a claim that every row belongs to the requested account;
+the missing least-privilege database/operator session means hosted store
+identity, row-level reconciliation, media hashes, authenticated workflows and
+post-redeploy persistence are still not independently verified.
+
+The hosted service ran the existing migrations (including
+`catalog.0003_productimage`) and started Gunicorn successfully. No production
+ML qualification, external LLM provider, or forecast safety restriction was
+changed. The remaining acceptance blocker is an owner-authenticated session
+and protected database/operator access for independent DB/API/UI checks; no
+credentials were guessed or exposed.

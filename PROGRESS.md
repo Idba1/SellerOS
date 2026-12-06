@@ -263,3 +263,11 @@ tree clean.
 - Local verification: focused Django core `35/35 PASS`, frontend typecheck PASS, production build PASS, and `git diff --check` PASS.
 - No hosted database, media, migration, seed, secret, or deployment hook was changed. A least-privilege hosted PostgreSQL/operator connection, recoverable backup, Rupkotha UUID manifest and owner-authenticated test session remain required before hosted synchronization and live acceptance can be claimed.
 - Report: `docs/testing/production-recovery-release-report.md`.
+
+## Final production recovery deployment evidence (2026-12-07)
+Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE
+- Owner-authorized manual deployments completed successfully for API `dep-dcar8au8bjmc73b57l0g` and frontend `dep-dcarb8vlk1mc73ba5jqg`, both serving `eb418b5645757d946a59c76dfa56b66d060be166`.
+- Live `/version/` and `/version.json` now match exactly. API `/health/` and `/ready/` are HTTP 200 with app/database checks `ok`; the unauthenticated frontend shell renders and correctly requires sign-in for protected data.
+- Render API startup logs show migrations and the guarded synthetic seed path reporting `81` products, `120` variants, `401` customers, `2,000` orders, `4,000` items, `250` expenses, `3,760` movements and `6` notifications. These are log totals only, not an independent hosted DB reconciliation or proof of account ownership.
+- Hosted account login, store-level isolation, media persistence, authenticated feature workflows and DB/API/UI reconciliation remain unverified because no owner session or protected database/operator connection was available. No credentials were guessed; ML/provider restrictions remain unchanged.
+- Evidence: `docs/testing/production-recovery-release-report.md`.

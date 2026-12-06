@@ -237,3 +237,11 @@ Status: PARTIAL / BLOCKED_HOSTED_DATA_ACCESS
 - Local focused verification passed: Django core 35/35, frontend typecheck, frontend production build, and diff check.
 - Hosted data synchronization, backup, authenticated owner workflows and post-deploy reconciliation remain pending because no protected hosted PostgreSQL/operator connection, exact Rupkotha manifest or owner test session is available. No hosted state was mutated.
 - Evidence: `docs/testing/production-recovery-release-report.md`.
+
+## Final production recovery deployment verification (2026-12-07)
+Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE
+- Verified live API and static frontend deployments from commit `eb418b5645757d946a59c76dfa56b66d060be166` (Render deployment IDs `dep-dcar8au8bjmc73b57l0g` and `dep-dcarb8vlk1mc73ba5jqg`).
+- Verified matching `/version/` and `/version.json` identities, API health/readiness, and the public signed-out frontend shell.
+- Recorded the API startup seed log totals as deployment evidence only: 81 products, 120 variants, 401 customers, 2,000 orders, 4,000 items, 250 expenses, 3,760 movements, 6 notifications.
+- Independent hosted database counts, exact Rupkotha ownership, authenticated acceptance, media/hash reconciliation and persistence-after-redeploy remain blocked by missing protected operator/database access and owner session. No unsupported success claim is made.
+- Evidence: `docs/testing/production-recovery-release-report.md`.
