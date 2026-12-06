@@ -114,6 +114,10 @@ Status: VERIFIED_LOCAL (LOCAL_ONLY; implementation frozen after this handoff)
 - Updated Playwright evidence to wait for settled workspace identity, decoded/settled product media, complete detail content, and sanitized account headers.
 - Read-only synthetic catalogue audit: 80/80 products have images and 81 image records; 80 are generic deterministic PNG illustrations and one existing Aloe Vera WebP was preserved. Proposed category correction manifest: `docs/testing/synthetic-catalogue-image-audit.md`; no data changed.
 - Verification: frontend typecheck/build and authenticated Playwright PASS. No backend code changed; no Django rerun was necessary. No hosted database, Render deployment, migration, reseed, or `main` push.
+
+### Smart-search follow-up coverage
+- Orders and Inventory list search fields now use the shared cancellable autocomplete against store-scoped server queries.
+- Expense list API accepts a bounded `search` query matching description, category, vendor label or receipt reference; cross-store behavior is covered by focused tests.
 ## Complete demand intelligence, advisor and smart search (2026-12-06)
 Status: IMPLEMENTED_LOCAL; owner-authenticated browser evidence remains credential-dependent.
 - Added authenticated, store-scoped paginated catalogue forecasting with exact provenance/history checks, stock/image metadata, eligibility reasons, estimates and summary counts.

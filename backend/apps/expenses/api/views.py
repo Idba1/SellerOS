@@ -9,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.db.models import Avg, Sum
+from django.db.models import Q
 
 from apps.expenses.models import Expense
 from core.api.pagination import StandardPagination
@@ -19,6 +20,7 @@ from .serializers import ExpenseSerializer, ExpenseWriteSerializer
 
 
 EXPENSE_LIST_QUERY_PARAMETERS = {
+    "search",
     "category",
     "vendor",
     "payment_method",
@@ -42,6 +44,18 @@ class ExpenseListView(APIView):
     def get(self, request):
         validate_query_parameters(request.query_params, EXPENSE_LIST_QUERY_PARAMETERS)
         expenses = scope_to_authorized_store(Expense.objects.all(), request.user)
+
+        search = request.query_params.get("search")
+        if search is not None:
+            search = search.strip()
+            if not search:
+                raise ValidationError({"search": ["Use a non-blank expense search term."]})
+            expenses = expenses.filter(
+                Q(description__icontains=search)
+                | Q(category__icontains=search)
+                | Q(vendor_label__icontains=search)
+                | Q(receipt_reference__icontains=search)
+            )
 
         category = request.query_params.get("category")
         if category is not None:

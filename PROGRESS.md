@@ -133,3 +133,7 @@ Record exact evidence, not just a completion percentage. Do not store credential
 - Forecast page now separates catalogue planning from product detail. Advisor defaults to 12 months, adds reporting presets and deterministic guided questions. Shared cancellable keyboard Autocomplete is used by Products, Customers, Segments, Forecast and Simulator.
 - Tests: focused Django `apps.forecast apps.advisor` 40/40 PASS; frontend typecheck/build PASS; `git diff --check` PASS. Read-only authenticated catalogue API returned HTTP 200 with the counts above.
 - Owner-authenticated browser run remains blocked because no review credentials are available. No database rows, hosted services, Render, migrations, reseed or main branch changed.
+
+### Smart-search follow-up coverage (2026-12-06)
+- Orders and Inventory now show bounded, debounced, store-scoped suggestions while typing.
+- Expense list API search matches description/category/vendor/receipt and preserves existing filters; `apps.expenses` focused suite passed 10/10.

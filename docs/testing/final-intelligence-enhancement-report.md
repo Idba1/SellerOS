@@ -37,3 +37,6 @@ Read-only authenticated local reconciliation at cutoff `2026-08-23` returned 80 
 The forecast page now separates catalogue planning from product detail. Advisor defaults to a 12-month view with 30/90/365-day presets and deterministic guided questions. A shared debounced, cancellable, keyboard-accessible server autocomplete is used by Products, Customers, Segments, Forecast and Simulator.
 
 Verification: focused Django `apps.forecast apps.advisor` 40/40 PASS; frontend typecheck/build PASS; `git diff --check` PASS. Owner-authenticated browser screenshots remain credential-dependent and were not claimed. No persistent database rows, hosted services, migrations, reseed or main branch were changed.
+
+### Smart-search follow-up coverage
+Orders and Inventory list searches now use the shared bounded autocomplete component. The Expense list API also accepts a store-scoped `search` term matching description, category, vendor label or receipt reference, with cross-store regression coverage. `apps.expenses` passed 10/10; frontend typecheck/build and diff checks remain green. No persistent records were changed.

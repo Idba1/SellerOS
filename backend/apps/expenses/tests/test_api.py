@@ -67,6 +67,18 @@ class ExpenseApiTests(APITestCase):
         self.assertNotIn("store", row)
         self.assertNotIn(str(self.foreign.pk), str(response.data))
 
+    def test_search_matches_description_category_and_vendor_with_store_scope(self):
+        self.authenticate(self.graph_a.owner)
+
+        response = self.client.get(f"{self.list_url}?search=promotion")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["id"], str(self.marketing.pk))
+
+        response = self.client.get(f"{self.list_url}?search=foreign")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 0)
+
     def test_staff_can_create_and_update_same_store_expense(self):
         self.authenticate(self.graph_a.staff)
         create_response = self.client.post(

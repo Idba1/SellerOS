@@ -111,3 +111,8 @@ Independent local reconciliation matched the API: all expenses 250 / BDT 2,275,8
 - Local authenticated API evidence for `2026-08-23`: 80 products, 70 available/eligible, 27 nonzero, 43 genuine zero, 10 unavailable, 30 stock-attention. `RUP-SYN-P-037` remains individually available with complete coverage.
 - Forecast UI exposes catalogue planning, historical-demo/current context, pagination, stock, coverage and seller-facing reasons. Advisor presets/guided questions and shared cancellable autocomplete improve usability without provider calls or autonomous actions.
 - Focused Django 40/40, frontend typecheck/build and diff checks pass. Browser owner verification is not claimed without credentials. LOCAL_ONLY, ML qualification and store isolation remain unchanged.
+
+### Smart-search follow-up coverage
+- Orders and Inventory now use the shared autocomplete for list search.
+- Expense API search supports description/category/vendor/receipt matching with store isolation; focused tests pass.
+- Owner-authenticated browser evidence remains unavailable without review credentials.
