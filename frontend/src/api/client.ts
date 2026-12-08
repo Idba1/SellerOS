@@ -41,6 +41,7 @@ export function createApiClient(options: ClientOptions) {
     return url
   }
   return {
+    baseUrl: options.baseUrl,
     async request<T>(path: string, request: RequestOptions<T>): Promise<T | undefined> {
       const url = resolve(path)
       for (const [key, value] of Object.entries(request.query ?? {})) {
