@@ -238,6 +238,12 @@ Status: PARTIAL / BLOCKED_HOSTED_DATA_ACCESS
 - Hosted data synchronization, backup, authenticated owner workflows and post-deploy reconciliation remain pending because no protected hosted PostgreSQL/operator connection, exact Rupkotha manifest or owner test session is available. No hosted state was mutated.
 - Evidence: `docs/testing/production-recovery-release-report.md`.
 
+## Final functional enhancement, regression testing and production release (2026-12-09)
+Status: READY_FOR_REVIEW (VERIFIED_LOCAL; hosted release BLOCKED)
+- FIN-01/02 dedicated product and order creation routes, FIN-03 detailed customer purchase history, FIN-04/05 store-scoped invoice preview/PDF, FIN-06 server-authoritative customer delivery calculations, and FIN-07 audited pre-shipment correction are implemented using existing permissions and services.
+- Local focused backend tests passed 48/48, including the isolated two-product reference calculation (BDT 2,900.00 subtotal, BDT 2,800.00 net merchandise, BDT 2,880.00 customer payable), authenticated invoice/PDF checks, exactly-once stock deduction and correction audit/stock restoration. Frontend API contracts 7/7, typecheck, build, Django check, migration check and diff check passed.
+- Local Rupkotha data was preserved; only the new nullable charge field and correction-audit table were migrated. Hosted synchronization and authenticated production acceptance remain blocked by missing protected operator/database access and owner browser credentials. See `docs/testing/final-functional-enhancement-and-release-report.md`.
+
 ## Final production recovery deployment verification (2026-12-07)
 Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE
 - Verified live API and static frontend deployments from commit `eb418b5645757d946a59c76dfa56b66d060be166` (Render deployment IDs `dep-dcar8au8bjmc73b57l0g` and `dep-dcarb8vlk1mc73ba5jqg`).

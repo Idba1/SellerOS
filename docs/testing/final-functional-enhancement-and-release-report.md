@@ -1,0 +1,110 @@
+# SellerOS final functional enhancement and release report
+
+Date: 2026-12-09 (Asia/Dhaka)  
+Execution mode: LOCAL_ONLY for implementation and verification
+
+## Release status
+
+**PARTIAL — VERIFIED_LOCAL, hosted release blocked.**
+
+The final functional enhancement batch is implemented locally. The hosted phase-2
+database synchronization and authenticated production acceptance were not claimed:
+no protected Render operator/database credential or owner-authenticated browser
+session is available in this environment. No hosted rows, secrets, migrations,
+or deployment hooks were changed during this batch.
+
+## Completed scope
+
+- **FIN-01 / FIN-02:** Dedicated `/products/new` and `/orders/new` routes reuse the
+  validated forms, preserve authenticated media and stock-aware selection, and
+  navigate to the server-confirmed detail record after creation.
+- **FIN-03:** Customer detail now exposes snapshot-derived purchased products and
+  related eligible order history through a store-scoped details endpoint.
+- **FIN-04 / FIN-05:** Store-scoped invoice JSON, preview, authenticated PDF
+  download and print actions use stable invoice numbers and customer-facing
+  snapshots only. Seller costs and internal notes are excluded.
+- **FIN-06:** Customer delivery charge is distinct from seller delivery cost. The
+  server derives merchandise subtotal, discount, net merchandise and customer
+  payable using Decimal values and immutable selling-price snapshots.
+- **FIN-07:** Confirmed/processing pre-shipment quantity and financial corrections
+  use row locks, net stock movements and an immutable correction audit record.
+  Shipment/delivery/return/refund lifecycle restrictions remain unchanged.
+- **FIN-08:** Existing request-state/stale-response protection and routed page
+  refresh behavior remain in place; no forced polling or browser reload was added.
+
+## Local data safety
+
+The local `selleros_dev` Rupkotha store was inspected read-only before and after
+the work. Current counts are unchanged: 80 products, 85 images, 120 variants,
+400 customers, 2,301 orders, 4,586 order items, 8,479 status events, 160 stock
+units, 4,320 inventory movements and 279 expenses. Order dates currently span
+2025-01-01 through 2026-12-06 UTC. The only local schema changes are the nullable
+customer-delivery-charge field and the new correction-audit table; no existing
+business rows were reseeded or rewritten.
+
+## Independent financial verification
+
+The isolated reference order used Product A (BDT 1,200 × 2) and Product B
+(BDT 500 × 1), discount BDT 100, customer delivery charge BDT 80 and seller
+delivery cost BDT 60. Independent expected values are:
+
+| Value | Expected | Verified |
+| --- | ---: | ---: |
+| Merchandise subtotal | BDT 2,900.00 | BDT 2,900.00 |
+| Net merchandise | BDT 2,800.00 | BDT 2,800.00 |
+| Customer payable | BDT 2,880.00 | BDT 2,880.00 |
+| Seller delivery cost | BDT 60.00 | retained separately; not exposed in invoice |
+
+The focused Django test also verified exactly-once stock deduction (A: 5→3,
+B: 5→4), invoice line totals summing to BDT 2,800.00, valid `%PDF-1.4` output,
+and a pre-shipment correction from quantity 2 to 1 restoring one stock unit and
+creating one audit record.
+
+The dependency-free PDF writer also produced a valid three-page `%PDF-1.4`
+document for a 60-line synthetic stress fixture, with page objects and repeated
+layout generation; no temporary file or private media was retained.
+
+## Tests actually executed
+
+- `backend\\.venv\\Scripts\\python.exe manage.py check` — PASS.
+- `backend\\.venv\\Scripts\\python.exe manage.py makemigrations --check --dry-run` — PASS.
+- `backend\\.venv\\Scripts\\python.exe manage.py test apps.orders apps.customers --keepdb` — **48/48 PASS**.
+- `backend\\.venv\\Scripts\\python.exe manage.py test apps.orders.tests.test_final_order_workflows --keepdb` — **2/2 PASS**.
+- `node frontend/tests/run-api-tests.cjs` — **7/7 PASS**.
+- `npm run typecheck --prefix frontend` — PASS.
+- `npm run build --prefix frontend` — PASS (Vite emitted only the existing large-chunk warning).
+- `git diff --check` — PASS (only Git's LF→CRLF conversion warnings).
+- Running local services returned frontend HTTP 200 and backend `/health/` HTTP
+  200 `{"status":"ok"}`.
+
+The legacy `shell-smoke.cjs` was attempted but is not counted: it expects the
+old unauthenticated demo fixture and timed out waiting for `.profile` against
+the current authenticated application shell. The authenticated review harness
+cannot run because `REVIEW_AUTH_TOKEN`, isolated fixture credentials and an
+owner-authenticated session are not present. This is an evidence limitation,
+not a suppressed browser failure.
+
+## Hosted release gate
+
+The public Render URLs remain the previously verified services:
+
+- Frontend: https://selleros-frontend.onrender.com/
+- Backend: https://selleros-api-kbc3.onrender.com/
+
+The live revision and phase-2 September–December 2026 hosted record counts were
+not rechecked or changed here. A protected operator/database session is still
+required for backup → dry-run mapping → idempotent synchronization → migration
+and deployment → authenticated DB/API/UI reconciliation. Production ML and
+external-provider restrictions remain fail-closed.
+
+## Git handoff
+
+Verified commits:
+
+- `f270803` — `feat(orders): add authoritative invoices and audited corrections`
+- `e8cf691` — `feat(customers): expose detailed purchase history`
+- `5f78d1a` — `feat(frontend): add dedicated creation and invoice workflows`
+
+The intended push target is `origin/main`; deployment status remains **not
+triggered by this local-only verification batch** until the hosted release gate
+is explicitly re-authorized with the required operator access.

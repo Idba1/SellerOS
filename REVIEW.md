@@ -269,3 +269,24 @@ walkthroughs and DB/API/UI reconciliation remain unverified until the protected
 database/operator session and owner-authenticated browser session are available.
 No credentials were guessed or exposed, and ML/provider restrictions remain
 unchanged.
+
+## Final functional enhancement, regression testing and production release (2026-12-09)
+
+Review status: **PARTIAL — local implementation verified; hosted release blocked**.
+
+The final local batch adds dedicated product/order creation pages, detailed
+customer purchase history, authenticated customer-facing invoice preview/PDF,
+server-derived delivery-charge totals, and an audited pre-shipment correction
+workflow that reconciles stock by net quantity difference. The isolated
+reference order reconciles independently at BDT 2,900.00 merchandise subtotal,
+BDT 2,800.00 net merchandise and BDT 2,880.00 customer payable; seller delivery
+cost remains a separate internal value. Existing Rupkotha rows and ML/provider
+restrictions remain unchanged.
+
+Evidence: Django orders/customers **48/48**, dedicated workflow **2/2**, frontend
+API contract **7/7**, Django check, migration check, frontend typecheck/build and
+diff check all pass. Local frontend/backend health checks are HTTP 200. The old
+shell smoke test is explicitly not counted because it targets a retired demo
+fixture; authenticated browser verification and hosted phase-2 synchronization
+remain blocked by missing owner/operator credentials. Full evidence is in
+`docs/testing/final-functional-enhancement-and-release-report.md`.

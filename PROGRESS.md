@@ -271,3 +271,10 @@ Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE
 - Render API startup logs show migrations and the guarded synthetic seed path reporting `81` products, `120` variants, `401` customers, `2,000` orders, `4,000` items, `250` expenses, `3,760` movements and `6` notifications. These are log totals only, not an independent hosted DB reconciliation or proof of account ownership.
 - Hosted account login, store-level isolation, media persistence, authenticated feature workflows and DB/API/UI reconciliation remain unverified because no owner session or protected database/operator connection was available. No credentials were guessed; ML/provider restrictions remain unchanged.
 - Evidence: `docs/testing/production-recovery-release-report.md`.
+
+## Final functional enhancement, regression testing and production release (2026-12-09)
+- Status: **PARTIAL / VERIFIED_LOCAL; HOSTED_RELEASE_BLOCKED**.
+- Implemented dedicated Add Product/Create Order routes, detailed customer purchase history, customer-facing store-branded invoice JSON/preview/PDF, separate customer delivery charge and seller delivery cost, and a transactional pre-shipment order-correction workflow with immutable audit evidence and net inventory movement.
+- Current local Rupkotha counts remain 80 products, 85 images, 120 variants, 400 customers, 2,301 orders, 4,586 order items, 8,479 status events, 160 stock units, 4,320 movements and 279 expenses. No existing business rows were reseeded or rewritten.
+- Evidence: Django `apps.orders apps.customers` **48/48 PASS**, isolated workflow **2/2 PASS**, frontend API contracts **7/7 PASS**, Django check/migration check/typecheck/build/diff check PASS, frontend HTTP 200, backend `/health/` HTTP 200. Legacy shell smoke is not counted because it expects a retired demo fixture; authenticated browser acceptance is unavailable without the owner review token/session and isolated fixture credentials.
+- Hosted phase-2 synchronization, deployment, and production DB/API/UI reconciliation remain unverified and were not attempted. Report: `docs/testing/final-functional-enhancement-and-release-report.md`.
