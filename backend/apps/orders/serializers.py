@@ -48,6 +48,14 @@ class OrderCreateSerializer(StrictPayloadSerializer):
         default=Decimal("0.00"),
         min_value=Decimal("0.00"),
     )
+    customer_delivery_charge = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        required=False,
+        allow_null=True,
+        default=None,
+        min_value=Decimal("0.00"),
+    )
     seller_delivery_cost = serializers.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -196,6 +204,25 @@ class OrderCreateSerializer(StrictPayloadSerializer):
             )
             line_grosses.append(line_gross)
         return resolved_items, item_errors, line_grosses
+
+
+class OrderCorrectionItemSerializer(StrictPayloadSerializer):
+    order_item_id = serializers.UUIDField()
+    quantity = serializers.IntegerField(min_value=1)
+
+
+class OrderCorrectionSerializer(StrictPayloadSerializer):
+    items = OrderCorrectionItemSerializer(many=True, min_length=1)
+    reason = serializers.CharField(max_length=240)
+    order_discount = serializers.DecimalField(max_digits=12, decimal_places=2, required=False, min_value=Decimal("0.00"))
+    customer_delivery_charge = serializers.DecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0.00"))
+    seller_delivery_cost = serializers.DecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0.00"))
+
+    def validate_reason(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("A correction reason is required.")
+        return value
 
 
 def allocate_discount(line_grosses: list[Decimal], order_discount: Decimal) -> list[Decimal]:

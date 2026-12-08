@@ -6,18 +6,21 @@ from django.db.models import Q
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
+from django.http import HttpResponse
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.orders.models import SalesOrder
-from apps.orders.serializers import OrderCreateSerializer
-from apps.orders.services import OrderConfirmationError, create_and_confirm_order
+from apps.orders.serializers import OrderCorrectionSerializer as OrderCorrectionInputSerializer, OrderCreateSerializer
+from apps.orders.services import OrderConfirmationError, create_and_confirm_order, correct_order
 from apps.orders.services import transition_order_status
+from apps.orders.invoice import build_invoice_pdf, invoice_payload
 from core.api.pagination import StandardPagination
 from core.api.query import validate_query_parameters
 from core.permissions import require_authorized_store, scope_to_authorized_store
 
 from .serializers import (
+    OrderCorrectionSerializer,
     OrderDetailSerializer,
     OrderSerializer,
     OrderStatusEventSerializer,
@@ -104,6 +107,63 @@ class OrderDetailView(APIView):
         )
         order = get_object_or_404(orders, pk=order_id)
         return Response(OrderDetailSerializer(order).data)
+
+
+class OrderInvoiceView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, order_id):
+        validate_query_parameters(request.query_params, set())
+        orders = scope_to_authorized_store(
+            SalesOrder.objects.select_related("customer", "store").prefetch_related("items"),
+            request.user,
+        )
+        order = get_object_or_404(orders, pk=order_id)
+        return Response(invoice_payload(order))
+
+
+class OrderInvoicePdfView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, order_id):
+        validate_query_parameters(request.query_params, set())
+        orders = scope_to_authorized_store(
+            SalesOrder.objects.select_related("customer", "store").prefetch_related("items"),
+            request.user,
+        )
+        order = get_object_or_404(orders, pk=order_id)
+        response = HttpResponse(
+            build_invoice_pdf(invoice_payload(order)),
+            content_type="application/pdf",
+        )
+        response["Content-Disposition"] = f'attachment; filename="{invoice_payload(order)["invoice_number"]}.pdf"'
+        return response
+
+
+class OrderCorrectionView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, order_id):
+        validate_query_parameters(request.query_params, set())
+        orders = scope_to_authorized_store(SalesOrder.objects.all(), request.user)
+        get_object_or_404(orders, pk=order_id)
+        serializer = OrderCorrectionInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        item_quantities = {item["order_item_id"]: item["quantity"] for item in serializer.validated_data["items"]}
+        try:
+            order, correction = correct_order(
+                order_id=order_id,
+                item_quantities=item_quantities,
+                order_discount=serializer.validated_data.get("order_discount"),
+                customer_delivery_charge=serializer.validated_data.get("customer_delivery_charge"),
+                seller_delivery_cost=serializer.validated_data.get("seller_delivery_cost"),
+                reason=serializer.validated_data["reason"],
+                corrected_by=request.user,
+            )
+        except DjangoValidationError as error:
+            raise ValidationError(error.message_dict) from error
+        order.refresh_from_db()
+        return Response({"order": OrderDetailSerializer(order).data, "correction": OrderCorrectionSerializer(correction).data})
 
 
 class OrderStatusUpdateView(APIView):

@@ -67,6 +67,14 @@ class SalesOrder(UUIDTimeStampedModel):
         default=Decimal("0.00"),
         validators=[MinValueValidator(Decimal("0.00"))],
     )
+    customer_delivery_charge = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        default=None,
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
     seller_delivery_cost = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -109,6 +117,11 @@ class SalesOrder(UUIDTimeStampedModel):
             models.CheckConstraint(
                 condition=models.Q(order_discount__gte=0),
                 name="orders_sales_order_discount_nonnegative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(customer_delivery_charge__gte=0)
+                | models.Q(customer_delivery_charge__isnull=True),
+                name="orders_sales_order_customer_charge_nonnegative_or_null",
             ),
             models.CheckConstraint(
                 condition=models.Q(seller_delivery_cost__gte=0)
@@ -256,6 +269,41 @@ class OrderItem(models.Model):
                 )
 
     def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+
+class OrderCorrection(UUIDTimeStampedModel):
+    """Immutable audit record for an authorized pre-shipment order correction."""
+
+    order = models.ForeignKey(SalesOrder, on_delete=models.PROTECT, related_name="corrections")
+    corrected_by = models.ForeignKey(
+        "accounts.Account", on_delete=models.PROTECT, related_name="order_corrections"
+    )
+    reason = models.CharField(max_length=240)
+    previous_snapshot = models.JSONField()
+    updated_snapshot = models.JSONField()
+    inventory_effects = models.JSONField(default=list)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+
+    def clean(self):
+        super().clean()
+        self.reason = self.reason.strip()
+        if not self.reason:
+            raise ValidationError({"reason": "A correction reason is required."})
+        if self.order_id and self.corrected_by_id and self.order.store.owner_id != self.corrected_by_id:
+            from apps.accounts.models import StoreMembership
+
+            if not StoreMembership.objects.filter(
+                store_id=self.order.store_id, account_id=self.corrected_by_id, is_active=True
+            ).exists():
+                raise ValidationError({"corrected_by": "Correction actor must have active order-store access."})
+
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exists() and not getattr(self, "_finalizing", False):
+            raise ValidationError({"non_field_errors": ["Order corrections are immutable."]})
         self.full_clean()
         return super().save(*args, **kwargs)
 
