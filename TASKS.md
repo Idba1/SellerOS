@@ -260,6 +260,12 @@ Status: VERIFIED_LOCAL (hosted release boundary unchanged)
 - Independent store-local summary for 2025-12-10 through 2026-12-09 now reports complete evidence: net revenue BDT 6,435,657.22, product costs BDT 2,598,766.82, delivery costs BDT 102,175.00, operating expenses BDT 1,260,116.00, estimated operational profit BDT 2,474,599.40 and margin 38.45%; missing orders/items are 0/0. Authenticated localhost UI matched these values with no console or HTTP errors.
 - Verification: `manage.py test apps.profit --keepdb` **11/11 PASS**, targeted repair dry-run/apply/idempotence PASS, frontend typecheck/build PASS, and `git diff --check` PASS. No hosted database or deployment was touched.
 
+## Business-standard invoice PDF format (2026-12-09)
+Status: VERIFIED_LOCAL (hosted release boundary unchanged)
+- Replaced the plain text PDF stream with a dependency-free A4 invoice layout: SellerOS/store header, invoice number/date/status, FROM and BILL TO blocks, structured description/quantity/unit/discount/amount table, totals and amount-due emphasis, payment status, customer-facing disclosure and page footer.
+- Preserved the existing immutable invoice payload, customer-facing fields, seller-cost exclusion, authenticated download route and store scoping. Long invoices paginate with repeated headers and continuation labels.
+- Verification: focused invoice workflow **2/2 PASS** including format markers (`INVOICE`, `AMOUNT DUE`, BDT total), rendered preview inspected as A4 (595×842 pt), five-page stress fixture rendered successfully, and authenticated localhost browser download returned a 4,129-byte PDF with no console or HTTP errors. Frontend typecheck/build and diff check PASS.
+
 ## Final production recovery deployment verification (2026-12-07)
 Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE
 - Verified live API and static frontend deployments from commit `eb418b5645757d946a59c76dfa56b66d060be166` (Render deployment IDs `dep-dcar8au8bjmc73b57l0g` and `dep-dcarb8vlk1mc73ba5jqg`).

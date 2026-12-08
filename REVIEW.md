@@ -337,3 +337,18 @@ delivery costs BDT 102,175.00, operating expenses BDT 1,260,116.00 and
 estimated operational profit BDT 2,474,599.40 (38.45% margin), with complete
 evidence and zero missing orders/items. Profit tests **11/11**, typecheck/build
 and diff checks pass; no hosted data or deployment configuration changed.
+
+## Business-standard invoice PDF format (2026-12-09)
+
+Review status: **VERIFIED_LOCAL**.
+
+The invoice PDF was upgraded from a plain text stream to a professional A4
+layout with branded header, invoice metadata, seller/customer blocks, an
+alternating-row item table, clear totals and amount due, payment status,
+customer-facing disclosure and repeated headers for long documents. Existing
+data semantics and authenticated store-scoped delivery remain unchanged.
+
+The focused invoice workflow **2/2** passes, including format markers. A local
+rendered preview is A4 (595x842 points), a 60-line stress fixture renders to
+five pages, and an authenticated localhost browser download returned a 4,129
+byte PDF with no console or HTTP errors.

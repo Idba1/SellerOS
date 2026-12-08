@@ -100,10 +100,14 @@ layout generation; no temporary file or private media was retained.
   the command's `finally` block and was never written to source or evidence.
 - Authenticated browser invoice check — **PASS**: an order invoice rendered, the
   PDF download returned HTTP 200 `application/pdf`, produced
-  `INV-0064C650DD2A.pdf` (997 bytes), and recorded no page or console errors.
+  `INV-0892FDA9503C.pdf` (4,129 bytes), and recorded no page or console errors.
 - The focused invoice workflow test now covers both the default request and an
   explicit `Accept: application/pdf` request; frontend binary-client coverage
   passes with authenticated headers preserved.
+- Invoice presentation verification — **PASS**: the generated PDF rendered as
+  A4 (595×842 pt) with branded header, seller/customer blocks, structured item
+  table, totals/amount-due block, status and footer. A 60-line stress fixture
+  rendered successfully across five pages with repeated headers.
 - Independent ORM summary and authenticated Profit Intelligence UI now reconcile
   for 2025-12-10 through 2026-12-09: net revenue BDT 6,435,657.22, product costs
   BDT 2,598,766.82, delivery costs BDT 102,175.00, operating expenses BDT

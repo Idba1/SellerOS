@@ -64,6 +64,9 @@ class FinalOrderWorkflowTests(APITestCase):
         self.assertEqual(pdf.status_code, 200)
         self.assertEqual(pdf["Content-Type"], "application/pdf")
         self.assertTrue(pdf.content.startswith(b"%PDF-1.4"))
+        self.assertIn(b"INVOICE", pdf.content)
+        self.assertIn(b"AMOUNT DUE", pdf.content)
+        self.assertIn(b"BDT 2,880.00", pdf.content)
         negotiated_pdf = self.client.get(
             reverse("order-invoice-pdf", args=[order_id]),
             HTTP_ACCEPT="application/pdf",
