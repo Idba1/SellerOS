@@ -270,6 +270,7 @@ tree clean.
 - The guarded hosted start command ran migrations and the authorized `seed_rupkotha_data --hosted-demo --confirm-rupkotha` path. Render startup logs reported the targeted persistent Rupkotha seed ready with **82 products, 120 variants, 401 customers, 2,000 orders, 4,008 items, 250 expenses, 3,760 movements and 6 notifications**. This is provider log evidence from the protected command, not a direct SQL export; no local database dump was uploaded.
 - Public release checks after the final redeploy: frontend `/` 200, frontend `/version.json` = `b659fef402367895507b3e1e995f146347c32c43`, API `/version/` = the same SHA, `/health/` 200 and `/ready/` 200 with `app=ok` and `database=ok`.
 - Local authenticated full-feature QA remains **309/309 Django business tests, 8/8 frontend API contracts, typecheck/build PASS, and Playwright PASS** for the supported core routes and responsive checks. Hosted authenticated feature acceptance, store isolation and DB/API/UI numerical reconciliation remain pending because the private SellerOS demo password/owner session was not available to this run. No credentials were guessed or exposed.
+- Final main-parity redeploys were then completed from docs commit `76329b1128b09e1c3b37b69a24e4eee695e8fa67`: API `dep-dcc6spek1f9s73bqacj0` and frontend `dep-dcc6su6tlv9c73brl9fg`. Both public release identity endpoints now report that SHA.
 
 ## Final production recovery deployment evidence (2026-12-07)
 Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE

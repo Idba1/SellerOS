@@ -217,3 +217,9 @@ API `/health/` HTTP 200; and `/ready/` HTTP 200 with `app=ok` and
 functional suite evidence. Hosted authenticated feature flows, cross-store
 isolation and numerical DB/API/UI reconciliation remain pending a private
 SellerOS owner session/password, which was not available to this run.
+
+The final main-parity redeploys from `76329b1128b09e1c3b37b69a24e4eee695e8fa67`
+completed as API `dep-dcc6spek1f9s73bqacj0` and frontend
+`dep-dcc6su6tlv9c73brl9fg`. The public release identity endpoints now match
+that SHA; the commit contains documentation-only changes after the verified
+feature release.

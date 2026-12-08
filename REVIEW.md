@@ -388,3 +388,7 @@ The authorized `main` release `b659fef402367895507b3e1e995f146347c32c43` is live
 The protected hosted start command ran migrations and the guarded Rupkotha seed. Provider logs report 82 products, 120 variants, 401 customers, 2,000 orders, 4,008 items, 250 expenses, 3,760 movements and 6 notifications. The temporary hosted-seed switch was returned to `false` and a clean redeploy completed without repeating the seed. These are provider-log counts, not a direct SQL export; no local DB dump was uploaded.
 
 Local full-feature QA remains independently verified. Hosted authenticated workflow, store-isolation and numerical DB/API/UI reconciliation remain unverified because the private SellerOS demo password/owner session was not available. This limitation is explicit and no credentials were guessed.
+
+Final main-parity redeploys from `76329b1128b09e1c3b37b69a24e4eee695e8fa67`
+completed as API `dep-dcc6spek1f9s73bqacj0` and frontend
+`dep-dcc6su6tlv9c73brl9fg`; both release identity endpoints now match.
