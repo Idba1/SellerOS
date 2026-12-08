@@ -271,7 +271,7 @@ Status: PARTIAL (local release verified; hosted DB synchronization blocked)
 - Authenticated browser regression passed all core business routes and responsive checks at 375px/1440px with August API/UI KPI reconciliation and honest latest-60-day coverage.
 - `manage.py test apps core --keepdb` passed **309/309**; the dedicated `.venv-ml` research smoke passed **1/1**. Full discovery's single pandas import error is an environment separation issue, not a runtime feature failure. Frontend API contracts **8/8**, typecheck, production build and diff checks passed.
 - Local `selleros_dev` Rupkotha evidence at verification: 81 products, 86 images, 120 variants, 400 customers, 2,302 orders, 4,587 items, 8,483 status events, 161 stock units, 4,323 movements, 279 expenses and 12 notifications.
-- The requested hosted DB upload and Render deployment were not claimed: no protected Render operator/database credential or authenticated Render session was available. No hosted rows, seed, migration, backup or secret was changed.
+- Verified code commit `e332753` was pushed to `origin/main`; both public release identity endpoints continued serving the prior `eb418b...` revision during bounded polling, so Render rollout completion is not claimed. Hosted DB upload remains blocked: no protected Render operator/database credential or authenticated Render session was available. No hosted rows, seed, migration, backup or secret was changed.
 
 ## Final production recovery deployment verification (2026-12-07)
 Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE

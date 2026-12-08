@@ -373,5 +373,8 @@ The local `selleros_dev` Rupkotha snapshot contained 81 products, 86 images,
 120 variants, 400 customers, 2,302 orders, 4,587 items, 8,483 status events,
 161 stock units, 4,323 movements, 279 expenses and 12 notification events.
 The Render dashboard reached its login page but no operator session, API key or
-hosted PostgreSQL credential was available. Therefore no hosted DB upload,
-backup, migration, seed or deployment verification is claimed.
+hosted PostgreSQL credential was available. Verified commit `e332753` was pushed
+to `origin/main`, but the public API/frontend release identities continued
+serving the prior `eb418b...` revision during bounded polling; rollout completion
+is therefore not claimed. No hosted DB upload, backup, migration or seed was
+performed.

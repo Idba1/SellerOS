@@ -186,7 +186,10 @@ The observed local `selleros_dev` Rupkotha snapshot was 81 products, 86 images,
 161 stock units, 4,323 movements, 279 expenses and 12 notification events.
 These counts are local-only and were not copied or written to Render.
 
-The requested hosted DB upload and frontend/backend deployment remain blocked:
-the Render operator page required sign-in, while no protected Render API key,
-operator session or hosted PostgreSQL connection was available to this run.
-No hosted row, backup, seed, migration, secret or deploy hook was changed.
+The requested hosted DB upload remains blocked: the Render operator page required
+sign-in, while no protected Render API key, operator session or hosted
+PostgreSQL connection was available. Verified commit `e332753` was pushed to
+`origin/main` as the requested deployment trigger, but both public release
+identity endpoints continued serving the prior `eb418b...` revision during
+bounded polling; rollout completion is not claimed. No hosted row, backup, seed,
+migration, secret or database write was performed.
