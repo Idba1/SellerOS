@@ -517,6 +517,28 @@ tbody tr:hover { background: #f8fcfd; }
   .dashboard-kpi:hover, .analytics-live-metric:hover, .profit-metric:hover, .segments-metric:hover { transform: none; }
 }
 
+/* The premium desktop shell is declared later in this file, so keep the
+   mobile drawer override at the end of the cascade.  The drawer is removed
+   from layout flow; the page body must therefore occupy the full viewport. */
+@media (max-width: 640px) {
+  .app-shell {
+    display: block;
+    grid-template-columns: none;
+    min-height: 100dvh;
+  }
+  .app-body {
+    display: flex;
+    min-height: 100dvh;
+    min-width: 0;
+    width: 100%;
+  }
+  main {
+    max-width: none;
+    min-width: 0;
+    width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nav-list a, .button, .input, .notification-bell, .profile, .dashboard-kpi, .analytics-live-metric, .profit-metric, .segments-metric, tbody tr { transition: none; }
 }

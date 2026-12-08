@@ -272,6 +272,13 @@ tree clean.
 - Local authenticated full-feature QA remains **309/309 Django business tests, 8/8 frontend API contracts, typecheck/build PASS, and Playwright PASS** for the supported core routes and responsive checks. Hosted authenticated feature acceptance, store isolation and DB/API/UI numerical reconciliation remain pending because the private SellerOS demo password/owner session was not available to this run. No credentials were guessed or exposed.
 - Final main-parity redeploys were then completed from docs commit `76329b1128b09e1c3b37b69a24e4eee695e8fa67`: API `dep-dcc6spek1f9s73bqacj0` and frontend `dep-dcc6su6tlv9c73brl9fg`. Both public release identity endpoints now report that SHA.
 
+## Responsive application shell correction (2026-12-09)
+Status: VERIFIED_LOCAL (awaiting hosted frontend rollout)
+- Root cause: the later premium-shell CSS reintroduced a `264px 1fr` grid after the original mobile drawer media query. At widths below 640px the fixed drawer was hidden, but `.app-body` remained in the second grid track, leaving the page compressed into the remaining pixels.
+- Fix: added a final mobile cascade that switches `.app-shell` to a block flow and makes `.app-body`/`main` full-width while preserving the existing fixed drawer, scrim, independent nav scroll and body-scroll lock.
+- Verification: authenticated-layout Playwright probe against localhost passed at 320, 375, 768, 1280, 1440 and 1920px. At 320/375px main width equals viewport, document overflow is 0, drawer opens and closes; all desktop/tablet widths have zero horizontal overflow. Frontend typecheck/build and `git diff --check` passed.
+- The existing products/shell smoke scripts were not used as pass evidence because they fail on pre-existing stale selectors (`Add product` and `.profile`) unrelated to this CSS correction. No database or business data changed.
+
 ## Final production recovery deployment evidence (2026-12-07)
 Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE
 - Owner-authorized manual deployments completed successfully for API `dep-dcar8au8bjmc73b57l0g` and frontend `dep-dcarb8vlk1mc73ba5jqg`, both serving `eb418b5645757d946a59c76dfa56b66d060be166`.

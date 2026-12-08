@@ -287,3 +287,9 @@ Status: DEPLOYED (hosted authenticated acceptance pending)
 - The guarded hosted seed path completed during the API startup and logged 82 products, 120 variants, 401 customers, 2,000 orders, 4,008 items, 250 expenses, 3,760 movements and 6 notifications for the persistent Rupkotha demo. `SELLEROS_RUN_HOSTED_SEED` was then reset to `false`; the cleanup startup ran migrations with no second seed log.
 - Public `/`, `/version.json`, `/version/`, `/health/` and `/ready/` checks passed. Local authenticated feature QA remains verified; hosted authenticated feature and DB/API/UI reconciliation are pending a private SellerOS owner session/password and are not claimed.
 - Final docs-parity redeploys from `76329b1128b09e1c3b37b69a24e4eee695e8fa67` completed: API `dep-dcc6spek1f9s73bqacj0`, frontend `dep-dcc6su6tlv9c73brl9fg`. Both public services now serve the same SHA.
+
+## Responsive shell regression (2026-12-09)
+Status: VERIFIED_LOCAL (hosted frontend rollout pending)
+- Corrected the mobile cascade so the fixed navigation drawer no longer leaves a 264px desktop grid track on 320–640px screens. Main content now uses the complete viewport while the drawer remains independently accessible.
+- Focused Playwright viewport probe passed at 320/375/768/1280/1440/1920px with zero horizontal overflow; mobile open/close interaction passed. Frontend typecheck, production build and diff check passed.
+- No APIs, database rows, product records or business calculations changed.

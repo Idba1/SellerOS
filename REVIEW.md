@@ -392,3 +392,18 @@ Local full-feature QA remains independently verified. Hosted authenticated workf
 Final main-parity redeploys from `76329b1128b09e1c3b37b69a24e4eee695e8fa67`
 completed as API `dep-dcc6spek1f9s73bqacj0` and frontend
 `dep-dcc6su6tlv9c73brl9fg`; both release identity endpoints now match.
+
+## Responsive application shell correction (2026-12-09)
+
+Review status: **VERIFIED_LOCAL — HOSTED FRONTEND ROLLOUT PENDING**.
+
+The owner screenshot exposed a cascade regression: the premium desktop shell
+declared its two-column grid after the mobile drawer rules. The fix restores a
+single full-width mobile flow at `max-width: 640px`; the existing fixed drawer,
+scrim, close control and scroll lock remain intact. Local Playwright geometry
+and interaction checks passed at 320, 375, 768, 1280, 1440 and 1920px with no
+horizontal overflow. Typecheck, production build and diff check passed.
+
+The legacy product/shell smoke scripts still contain stale selectors and were
+not counted as responsive evidence. No business data or backend behavior was
+changed.
