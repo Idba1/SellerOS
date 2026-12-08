@@ -34,6 +34,10 @@ or deployment hooks were changed during this batch.
 - **Verification correction:** the dashboard trend axis now de-duplicates repeated
   single-period labels, eliminating the React duplicate-key warning observed by
   the authenticated browser run.
+- **Invoice PDF correction:** binary requests now negotiate PDF responses without
+  sending an image-only `Accept` header; the PDF endpoint also explicitly accepts
+  `application/pdf` content negotiation while remaining authenticated and
+  store-scoped.
 
 ## Local data safety
 
@@ -73,7 +77,7 @@ layout generation; no temporary file or private media was retained.
 - `backend\\.venv\\Scripts\\python.exe manage.py makemigrations --check --dry-run` — PASS.
 - `backend\\.venv\\Scripts\\python.exe manage.py test apps.inventory apps.orders apps.customers --keepdb` — **74/74 PASS** (including the 48 orders/customers tests).
 - `backend\\.venv\\Scripts\\python.exe manage.py test apps.orders.tests.test_final_order_workflows --keepdb` — **2/2 PASS**.
-- `node frontend/tests/run-api-tests.cjs` — **7/7 PASS**.
+- `node frontend/tests/run-api-tests.cjs` — **8/8 PASS**.
 - `npm run typecheck --prefix frontend` — PASS.
 - `npm run build --prefix frontend` — PASS (Vite emitted only the existing large-chunk warning).
 - `git diff --check` — PASS (only Git's LF→CRLF conversion warnings).
@@ -88,6 +92,12 @@ layout generation; no temporary file or private media was retained.
   chart controls/donut geometry and horizontal-overflow checks passed; no page
   errors or unexpected HTTP responses were recorded. The token was deleted in
   the command's `finally` block and was never written to source or evidence.
+- Authenticated browser invoice check — **PASS**: an order invoice rendered, the
+  PDF download returned HTTP 200 `application/pdf`, produced
+  `INV-0064C650DD2A.pdf` (997 bytes), and recorded no page or console errors.
+- The focused invoice workflow test now covers both the default request and an
+  explicit `Accept: application/pdf` request; frontend binary-client coverage
+  passes with authenticated headers preserved.
 - Completed evidence screenshots were refreshed at
   `docs/testing/review-03-dashboard-375.png`,
   `docs/testing/review-03-dashboard-1440.png`,
@@ -124,9 +134,10 @@ Verified commits:
 - `e8cf691` — `feat(customers): expose detailed purchase history`
 - `5f78d1a` — `feat(frontend): add dedicated creation and invoice workflows`
 - `47dd6e0` — `docs(release): record complete regression suite`
+- `ac1a67b` — `fix(invoices): restore authenticated PDF downloads`
 
 The verified commits were pushed to `origin/codex/sup-01-04-local-only`.
-Local `main` remains five commits ahead of `origin/main`; it was intentionally
+Local `main` remains ahead of `origin/main`; it was intentionally
 not pushed because Render is configured for on-commit deployment and the hosted
 release gate still lacks the protected operator/database session and owner
 authenticated acceptance. No deployment was triggered.

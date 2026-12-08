@@ -297,3 +297,18 @@ fixture-gated cross-store and temporary mutation branches were not run without
 isolated credentials. Hosted phase-2 synchronization and production acceptance
 remain blocked by missing owner/operator access. Full evidence is in
 `docs/testing/final-functional-enhancement-and-release-report.md`.
+
+## Invoice PDF download regression (2026-12-09)
+
+Review status: **VERIFIED_LOCAL**.
+
+The invoice download failure was reproduced against localhost as HTTP 406: the
+shared binary client sent `Accept: image/*`, which is incompatible with the PDF
+renderer. The client now defaults binary requests to `*/*` with an optional
+override, and the invoice PDF view explicitly supports `application/pdf` while
+preserving authenticated store scoping.
+
+Focused invoice tests **2/2**, frontend API contracts **8/8**, typecheck/build and
+diff checks pass. An authenticated browser download returned
+`INV-0064C650DD2A.pdf` with HTTP 200, 997 bytes and no console/page errors. No
+business data, hosted database or deployment configuration changed.

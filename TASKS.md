@@ -246,6 +246,12 @@ Status: VERIFIED_LOCAL (hosted release BLOCKED)
 - Completed evidence screenshots were refreshed and sanitized under `docs/testing/review-03-*.png`. Fixture-gated cross-store and temporary mutation branches were not run without isolated fixture credentials and are not claimed as browser evidence.
 - Local Rupkotha data was preserved; only the new nullable charge field and correction-audit table were migrated. Verified commits are on `origin/codex/sup-01-04-local-only`; local `main` was not pushed because Render is on-commit and hosted operator/database access remains unavailable. See `docs/testing/final-functional-enhancement-and-release-report.md`.
 
+## Invoice PDF download regression (2026-12-09)
+Status: VERIFIED_LOCAL (hosted release boundary unchanged)
+- Root cause: `requestBlob` sent `Accept: image/*` for every binary endpoint, so Django REST Framework rejected the PDF invoice with HTTP 406 before the browser could download it.
+- Fix: binary requests now default to `Accept: */*` with an optional caller override; the invoice PDF view explicitly negotiates `application/pdf` while retaining authentication and store scoping.
+- Verification: focused invoice workflow **2/2 PASS**, frontend API contract suite **8/8 PASS**, typecheck/build/diff check PASS, and authenticated localhost browser download PASS (`INV-0064C650DD2A.pdf`, HTTP 200, 997 bytes, no console errors). No business records changed.
+
 ## Final production recovery deployment verification (2026-12-07)
 Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE
 - Verified live API and static frontend deployments from commit `eb418b5645757d946a59c76dfa56b66d060be166` (Render deployment IDs `dep-dcar8au8bjmc73b57l0g` and `dep-dcarb8vlk1mc73ba5jqg`).
