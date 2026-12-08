@@ -68,7 +68,7 @@ layout generation; no temporary file or private media was retained.
 
 - `backend\\.venv\\Scripts\\python.exe manage.py check` — PASS.
 - `backend\\.venv\\Scripts\\python.exe manage.py makemigrations --check --dry-run` — PASS.
-- `backend\\.venv\\Scripts\\python.exe manage.py test apps.orders apps.customers --keepdb` — **48/48 PASS**.
+- `backend\\.venv\\Scripts\\python.exe manage.py test apps.inventory apps.orders apps.customers --keepdb` — **74/74 PASS** (including the 48 orders/customers tests).
 - `backend\\.venv\\Scripts\\python.exe manage.py test apps.orders.tests.test_final_order_workflows --keepdb` — **2/2 PASS**.
 - `node frontend/tests/run-api-tests.cjs` — **7/7 PASS**.
 - `npm run typecheck --prefix frontend` — PASS.
