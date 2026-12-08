@@ -38,6 +38,10 @@ or deployment hooks were changed during this batch.
   sending an image-only `Accept` header; the PDF endpoint also explicitly accepts
   `application/pdf` content negotiation while remaining authenticated and
   store-scoped.
+- **Profit completeness correction:** the four reviewed synthetic products with
+  intentionally omitted costs were repaired locally from the deterministic seed
+  formula. Their 61 null `RUP-SYN-ORD-` item snapshots were filled without
+  rewriting prices, orders or known costs; future seeds now assign all costs.
 
 ## Local data safety
 
@@ -78,6 +82,8 @@ layout generation; no temporary file or private media was retained.
 - `backend\\.venv\\Scripts\\python.exe manage.py test apps.inventory apps.orders apps.customers --keepdb` — **74/74 PASS** (including the 48 orders/customers tests).
 - `backend\\.venv\\Scripts\\python.exe manage.py test apps.orders.tests.test_final_order_workflows --keepdb` — **2/2 PASS**.
 - `node frontend/tests/run-api-tests.cjs` — **8/8 PASS**.
+- `backend\\.venv\\Scripts\\python.exe manage.py test apps.profit --keepdb` — **11/11 PASS**.
+- `backend\\.venv\\Scripts\\python.exe manage.py repair_rupkotha_profit_costs --dry-run` — PASS before repair (4 catalogue costs, 61 snapshots); post-apply dry-run PASS with 0/0 remaining.
 - `npm run typecheck --prefix frontend` — PASS.
 - `npm run build --prefix frontend` — PASS (Vite emitted only the existing large-chunk warning).
 - `git diff --check` — PASS (only Git's LF→CRLF conversion warnings).
@@ -98,6 +104,11 @@ layout generation; no temporary file or private media was retained.
 - The focused invoice workflow test now covers both the default request and an
   explicit `Accept: application/pdf` request; frontend binary-client coverage
   passes with authenticated headers preserved.
+- Independent ORM summary and authenticated Profit Intelligence UI now reconcile
+  for 2025-12-10 through 2026-12-09: net revenue BDT 6,435,657.22, product costs
+  BDT 2,598,766.82, delivery costs BDT 102,175.00, operating expenses BDT
+  1,260,116.00, estimated operational profit BDT 2,474,599.40 and margin 38.45%;
+  completeness is `complete` with 0 missing orders/items.
 - Completed evidence screenshots were refreshed at
   `docs/testing/review-03-dashboard-375.png`,
   `docs/testing/review-03-dashboard-1440.png`,

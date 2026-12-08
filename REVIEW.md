@@ -312,3 +312,28 @@ Focused invoice tests **2/2**, frontend API contracts **8/8**, typecheck/build a
 diff checks pass. An authenticated browser download returned
 `INV-0064C650DD2A.pdf` with HTTP 200, 997 bytes and no console/page errors. No
 business data, hosted database or deployment configuration changed.
+
+## Estimated profit completeness correction (2026-12-09)
+
+Review status: **VERIFIED_LOCAL**.
+
+The owner screenshot showed the expected incomplete-profit disclosure from four
+deliberately incomplete synthetic products. Read-only inspection identified 4
+null catalogue costs, 61 null synthetic order-item cost snapshots and 36
+affected delivered orders across Phone Cover 4 (`RUP-SYN-P-075`), Kitchen
+Accessories 4 (`RUP-SYN-P-077`), Eid Gift Box 4 (`RUP-SYN-P-079`) and Desk
+Organizer 4 (`RUP-SYN-P-080`).
+
+The owner-requested local repair used the reviewed seed formula and the exact
+`selleros_dev`/Rupkotha target. It changed only those four null product costs
+and 61 null `RUP-SYN-ORD-` snapshots; known costs, prices, orders, inventory
+and non-synthetic rows were preserved. The idempotent command's post-apply
+dry-run reports zero remaining missing costs, and future synthetic seeds no
+longer omit these costs. A private rollback manifest is ignored by Git.
+
+ORM and authenticated localhost UI values now reconcile for the default
+2025-12-10 through 2026-12-09 period: product costs BDT 2,598,766.82,
+delivery costs BDT 102,175.00, operating expenses BDT 1,260,116.00 and
+estimated operational profit BDT 2,474,599.40 (38.45% margin), with complete
+evidence and zero missing orders/items. Profit tests **11/11**, typecheck/build
+and diff checks pass; no hosted data or deployment configuration changed.

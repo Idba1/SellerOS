@@ -252,6 +252,14 @@ Status: VERIFIED_LOCAL (hosted release boundary unchanged)
 - Fix: binary requests now default to `Accept: */*` with an optional caller override; the invoice PDF view explicitly negotiates `application/pdf` while retaining authentication and store scoping.
 - Verification: focused invoice workflow **2/2 PASS**, frontend API contract suite **8/8 PASS**, typecheck/build/diff check PASS, and authenticated localhost browser download PASS (`INV-0064C650DD2A.pdf`, HTTP 200, 997 bytes, no console errors). No business records changed.
 
+## Profit completeness correction (2026-12-09)
+Status: VERIFIED_LOCAL (hosted release boundary unchanged)
+- Confirmed the screenshot's unavailable state was caused by four intentionally incomplete seed products: Phone Cover 4 (`RUP-SYN-P-075`), Kitchen Accessories 4 (`RUP-SYN-P-077`), Eid Gift Box 4 (`RUP-SYN-P-079`) and Desk Organizer 4 (`RUP-SYN-P-080`). Before repair: 4 missing catalogue costs, 61 missing synthetic order-item snapshots, and 36 affected delivered orders.
+- Added the idempotent `repair_rupkotha_profit_costs` command. It requires the exact local `selleros_dev`/Rupkotha target and `--confirm-local`, checks reviewed seed prices/names, changes only null costs on the four synthetic products and their `RUP-SYN-ORD-` items, and writes an ignored private rollback manifest. Known costs, prices, orders, inventory and non-synthetic records are not rewritten.
+- Applied the authorized local repair: 4 product costs and 61 snapshots. A post-apply dry-run reports zero remaining missing catalogue costs and zero missing snapshots. The seed generator now assigns the deterministic cost formula to every future synthetic product.
+- Independent store-local summary for 2025-12-10 through 2026-12-09 now reports complete evidence: net revenue BDT 6,435,657.22, product costs BDT 2,598,766.82, delivery costs BDT 102,175.00, operating expenses BDT 1,260,116.00, estimated operational profit BDT 2,474,599.40 and margin 38.45%; missing orders/items are 0/0. Authenticated localhost UI matched these values with no console or HTTP errors.
+- Verification: `manage.py test apps.profit --keepdb` **11/11 PASS**, targeted repair dry-run/apply/idempotence PASS, frontend typecheck/build PASS, and `git diff --check` PASS. No hosted database or deployment was touched.
+
 ## Final production recovery deployment verification (2026-12-07)
 Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE
 - Verified live API and static frontend deployments from commit `eb418b5645757d946a59c76dfa56b66d060be166` (Render deployment IDs `dep-dcar8au8bjmc73b57l0g` and `dep-dcarb8vlk1mc73ba5jqg`).

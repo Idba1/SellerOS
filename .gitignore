@@ -46,6 +46,7 @@ backend/ml_research/outputs/
 backend/var/ml-artifacts/
 backend/var/catalogue-correction/
 backend/var/recent-dataset-extension/
+backend/var/profit-cost-correction/
 
 # Operating-system and private editor files.
 .DS_Store

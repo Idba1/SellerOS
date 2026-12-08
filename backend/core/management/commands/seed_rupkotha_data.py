@@ -169,7 +169,9 @@ class Command(BaseCommand):
                 base_name = PRODUCT_NAMES[index % len(PRODUCT_NAMES)]
                 suffix = f" {index // len(PRODUCT_NAMES) + 1}" if index >= len(PRODUCT_NAMES) else ""
                 price = money(Decimal(350 + ((index * 137) % 2850)))
-                unit_cost = None if index in {74, 76, 78, 79} else money(price * Decimal("0.38") + Decimal((index % 5) * 17))
+                # Every synthetic product has a deterministic cost so delivered
+                # order snapshots remain complete for profit intelligence.
+                unit_cost = money(price * Decimal("0.38") + Decimal((index % 5) * 17))
                 product = Product.objects.create(
                     store=store,
                     name=f"{base_name}{suffix}",
