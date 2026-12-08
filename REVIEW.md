@@ -437,3 +437,22 @@ operator/database credential or owner session was available; database upload
 and hosted authenticated reconciliation are therefore not claimed.
 
 Evidence: `docs/testing/full-stack-release-qa-2026-12-09.md`.
+
+## Final main deployment and guarded hosted synchronization (2026-12-09)
+
+Review status: **DEPLOYED — HOSTED AUTHENTICATED ACCEPTANCE PENDING**.
+
+Release `7522adaf8c4d847ec884256a950355aded72ff28` is live on both public
+services. API `/health/` and `/ready/` are 200 and the frontend/API release
+identity endpoints match. The authorized guarded seed deployment
+`dep-dcc82bifngtc73dr4eg0` logged 82 products, 120 variants, 401 customers,
+2,000 orders, 4,008 items, 250 expenses, 3,760 movements and 6 notifications
+for Rupkotha. No raw PostgreSQL dump was uploaded.
+
+The temporary `SELLEROS_RUN_HOSTED_SEED` switch is now `false`. Final cleanup
+deployment `dep-dcc85s6tlv9c73bvv430` completed with migrations and Gunicorn
+startup but no seed output. A prior masked-value cleanup attempt repeated the
+idempotent seed (`dep-dcc83tnlk1mc73906d20`); no out-of-scope store or destructive
+operation was involved. Direct hosted SQL and authenticated owner UI
+reconciliation remain unverified because the private session/database console
+was unavailable.

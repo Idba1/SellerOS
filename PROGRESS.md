@@ -328,3 +328,10 @@ Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE
 - Read-only local identity: database `selleros_dev`; account `moniraislam793@gmail.com`; Rupkotha UUID `174435ed-28a8-4a96-ae4b-a049e21d5875`. Counts: 82 products, 87 images, 120 variants, 401 customers, 2,303 orders, 4,588 items, 8,487 status events, 162 stock units, 4,326 movements, 280 expenses and 16 notifications. No local rows changed in this run.
 - Public Render checks before this source handoff: frontend `/version.json` and API `/version/` reported `89cd3659d1fd9ec151c690e0055a031fc12b3543`; `/health/` and `/ready/` returned 200 with database readiness. No protected hosted DB/operator session was available, so no raw DB upload or unverified hosted sync was attempted; hosted authenticated reconciliation is not claimed.
 - Report: `docs/testing/full-stack-release-qa-2026-12-09.md`.
+
+## Final main deployment and guarded hosted synchronization (2026-12-09)
+- Status: **DEPLOYED; HOSTED AUTHENTICATED ACCEPTANCE PENDING**.
+- `7522adaf8c4d847ec884256a950355aded72ff28` is live on the public frontend and API. Final public checks report matching release identities, API `/health/` 200 and `/ready/` 200 (`app=ok`, `database=ok`).
+- Authorized guarded Render seed deployment `dep-dcc82bifngtc73dr4eg0` logged 82 products, 120 variants, 401 customers, 2,000 orders, 4,008 items, 250 expenses, 3,760 movements and 6 notifications for Rupkotha. No raw local DB dump was uploaded.
+- Environment cleanup deployment `dep-dcc85s6tlv9c73bvv430` completed with `SELLEROS_RUN_HOSTED_SEED=false`; its startup log contains migrations and Gunicorn startup but no seed output. The earlier masked-value cleanup attempt (`dep-dcc83tnlk1mc73906d20`) repeated the idempotent seed and did not alter the target scope.
+- Local QA remains 309/309 Django, 1/1 ML research smoke, 8/8 API contracts, 10/10 browser smoke, typecheck/build/diff checks PASS. Direct hosted SQL and authenticated owner UI reconciliation remain pending because the private demo password/DB console was unavailable.

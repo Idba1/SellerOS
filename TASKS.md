@@ -302,3 +302,9 @@ Status: READY_FOR_REVIEW (local QA complete; hosted DB sync not claimed)
 - Read-only local Rupkotha snapshot: 82 products, 87 images, 120 variants, 401 customers, 2,303 orders, 4,588 items, 8,487 events, 162 stock units, 4,326 movements, 280 expenses, 16 notifications. No persistent data mutation occurred.
 - Render health/readiness and release identity were checked before handoff. Hosted authenticated DB/API/UI reconciliation and database upload remain unverified because no protected operator/database credential or owner session was available; no unsafe sync was attempted.
 - Report: `docs/testing/full-stack-release-qa-2026-12-09.md`.
+
+## Final main deployment and guarded hosted synchronization (2026-12-09)
+Status: DEPLOYED (hosted authenticated acceptance pending)
+- Pushed `7522adaf8c4d847ec884256a950355aded72ff28` to `origin/main`; frontend `/version.json` and API `/version/` match, and API health/readiness are 200 with database readiness.
+- Ran the explicitly authorized guarded hosted Rupkotha sync. Provider logs from `dep-dcc82bifngtc73dr4eg0` report 82 products, 120 variants, 401 customers, 2,000 orders, 4,008 items, 250 expenses, 3,760 movements and 6 notifications. This was application-level idempotent seeding, not a raw DB upload.
+- Reset `SELLEROS_RUN_HOSTED_SEED` to `false` and completed clean deployment `dep-dcc85s6tlv9c73bvv430`; no seed output appeared in its startup log. Authenticated hosted DB/API/UI reconciliation is not claimed without the private owner session/database console.

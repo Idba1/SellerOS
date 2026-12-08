@@ -58,3 +58,26 @@ hosted DB/API/UI numerical reconciliation is therefore not claimed.
 - `docs/testing/full-stack-release-qa-2026-12-09.md` (this report)
 - `frontend/tests/*-smoke.cjs`
 - `frontend/src/forecast/Forecast.tsx`
+
+## Final main deployment and guarded hosted synchronization
+
+After the local QA evidence above, `7522adaf8c4d847ec884256a950355aded72ff28`
+was deployed to both public Render services. The API's guarded deployment
+`dep-dcc82bifngtc73dr4eg0` ran the authorized hosted command and provider logs
+reported: **82 products, 120 variants, 401 customers, 2,000 orders, 4,008
+items, 250 expenses, 3,760 movements and 6 notifications** for the targeted
+Rupkotha demo. This was an idempotent application-level seed; no PostgreSQL
+dump was uploaded and no unrelated store was targeted.
+
+The first environment cleanup attempt (`dep-dcc83tnlk1mc73906d20`) retained the
+masked switch value and therefore repeated the same idempotent seed. The value
+was then explicitly revealed, changed to `false`, and saved. Final cleanup
+deployment `dep-dcc85s6tlv9c73bvv430` succeeded; its startup log shows
+migrations with **no seed output**, followed by Gunicorn becoming live.
+
+Final public checks: frontend `version.json` and API `/version/` both report
+`7522adaf8c4d847ec884256a950355aded72ff28`; API `/health/` and `/ready/`
+return HTTP 200, with readiness `app=ok` and `database=ok`. Direct hosted SQL
+reconciliation and authenticated owner UI workflows remain unclaimed because
+the private demo password/DB console was not available. The provider seed log
+is the only hosted data evidence.
