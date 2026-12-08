@@ -45,11 +45,11 @@ const product = {
     assert.equal(await page.getByText('Standalone product').count(), 1)
     await page.goto(`http://127.0.0.1:${port}/products`)
     await page.getByRole('heading', { name: '1 product' }).waitFor()
-    await page.getByRole('button', { name: 'Add product' }).first().click()
+    await page.getByRole('link', { name: 'Add product' }).first().click()
     await page.getByLabel('Product name').fill('New tote')
     await page.getByLabel('Selling price (BDT)').fill('200')
     await page.getByRole('button', { name: 'Create product' }).click()
-    await page.getByRole('heading', { name: '1 product' }).waitFor()
+    await page.getByRole('heading', { name: 'Canvas tote' }).last().waitFor()
     for (const width of [375, 1280]) { await page.setViewportSize({ width, height: 800 }); await page.goto(`http://127.0.0.1:${port}/products`); await page.getByRole('heading', { name: '1 product' }).waitFor(); const layout = await page.evaluate(() => { const main = document.querySelector('main'); const table = document.querySelector('.products-table-card .table-wrap'); return { mainFits: main?.scrollWidth === main?.clientWidth, tableHasContainedOverflow: table !== null && table.scrollWidth >= table.clientWidth } }); assert.equal(layout.mainFits, true, `App layout fits at ${width}px`); assert.equal(layout.tableHasContainedOverflow, true, `Table stays inside its horizontal-scroll container at ${width}px`) }
     assert.deepEqual(errors, [])
     console.log('PASS: products signed-out, live list, detail, create, and responsive states')

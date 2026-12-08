@@ -294,3 +294,11 @@ Status: VERIFIED_AND_DEPLOYED
 - Focused Playwright viewport probe passed at 320/375/768/1280/1440/1920px with zero horizontal overflow; mobile open/close interaction passed. Frontend typecheck, production build and diff check passed.
 - No APIs, database rows, product records or business calculations changed.
 - `origin/main` commit `89cd365` is live on Render after API deployment `dep-dcc73s7avr4c738ai4hg` and frontend deployment `dep-dcc745m7bikc73e9idt0`; release identity, health and readiness checks passed.
+
+## Full-stack QA correction and release handoff (2026-12-09)
+Status: READY_FOR_REVIEW (local QA complete; hosted DB sync not claimed)
+- Corrected the only runtime defect found by the current smoke pass: Forecast diagnostic list items could share React keys when a reason was present in both eligibility and warnings. Stable reason-plus-index keys now prevent reconciliation warnings without changing calculations or eligibility.
+- Current checks: Django `check` PASS, migration plan empty, `apps core` **309/309 PASS**, ML research smoke **1/1 PASS**, frontend API contracts **8/8 PASS**, typecheck/build/diff check PASS, and **10/10** current browser smoke scripts PASS across core routes, responsive widths and shell interactions.
+- Read-only local Rupkotha snapshot: 82 products, 87 images, 120 variants, 401 customers, 2,303 orders, 4,588 items, 8,487 events, 162 stock units, 4,326 movements, 280 expenses, 16 notifications. No persistent data mutation occurred.
+- Render health/readiness and release identity were checked before handoff. Hosted authenticated DB/API/UI reconciliation and database upload remain unverified because no protected operator/database credential or owner session was available; no unsafe sync was attempted.
+- Report: `docs/testing/full-stack-release-qa-2026-12-09.md`.

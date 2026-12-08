@@ -410,3 +410,30 @@ changed. Commit `89cd3659d1fd9ec151c690e0055a031fc12b3543` is live on the
 authorized Render services (`dep-dcc73s7avr4c738ai4hg` API and
 `dep-dcc745m7bikc73e9idt0` frontend); cache-bypassed release identity checks,
 health and readiness all pass.
+
+## Full-stack QA correction and release handoff (2026-12-09)
+
+Review status: **LOCAL QA VERIFIED — HOSTED DB SYNC UNVERIFIED**.
+
+The current full browser smoke set found and corrected one genuine Forecast
+presentation defect: duplicate React keys in the combined diagnostics list.
+The fix uses reason-plus-index keys and does not alter forecast eligibility,
+provenance or ML policy.
+
+`manage.py check`, migration plan, Django business suite **309/309**, ML
+research smoke **1/1**, frontend API contracts **8/8**, typecheck, production
+build and diff checks pass. Current browser smoke is **10/10 PASS** across auth,
+Dashboard, Customers, Expenses, Forecast, Inventory, Orders, Products, the
+application shell and Store Profile, including responsive and browser-history
+checks. Expected authorization responses are filtered explicitly; unexpected
+console errors are not suppressed.
+
+Read-only local verification selected `selleros_dev` / Rupkotha
+(`174435ed-28a8-4a96-ae4b-a049e21d5875`) and observed 82 products, 87 images,
+120 variants, 401 customers, 2,303 orders, 4,588 items, 8,487 status events,
+162 stock units, 4,326 movements, 280 expenses and 16 notifications. No rows
+were changed. Public Render health/readiness passed, but no protected hosted
+operator/database credential or owner session was available; database upload
+and hosted authenticated reconciliation are therefore not claimed.
+
+Evidence: `docs/testing/full-stack-release-qa-2026-12-09.md`.
