@@ -273,11 +273,12 @@ tree clean.
 - Final main-parity redeploys were then completed from docs commit `76329b1128b09e1c3b37b69a24e4eee695e8fa67`: API `dep-dcc6spek1f9s73bqacj0` and frontend `dep-dcc6su6tlv9c73brl9fg`. Both public release identity endpoints now report that SHA.
 
 ## Responsive application shell correction (2026-12-09)
-Status: VERIFIED_LOCAL (awaiting hosted frontend rollout)
+Status: VERIFIED_LOCAL_AND_DEPLOYED
 - Root cause: the later premium-shell CSS reintroduced a `264px 1fr` grid after the original mobile drawer media query. At widths below 640px the fixed drawer was hidden, but `.app-body` remained in the second grid track, leaving the page compressed into the remaining pixels.
 - Fix: added a final mobile cascade that switches `.app-shell` to a block flow and makes `.app-body`/`main` full-width while preserving the existing fixed drawer, scrim, independent nav scroll and body-scroll lock.
 - Verification: authenticated-layout Playwright probe against localhost passed at 320, 375, 768, 1280, 1440 and 1920px. At 320/375px main width equals viewport, document overflow is 0, drawer opens and closes; all desktop/tablet widths have zero horizontal overflow. Frontend typecheck/build and `git diff --check` passed.
 - The existing products/shell smoke scripts were not used as pass evidence because they fail on pre-existing stale selectors (`Add product` and `.profile`) unrelated to this CSS correction. No database or business data changed.
+- Deployment: commit `89cd3659d1fd9ec151c690e0055a031fc12b3543` was pushed to `origin/main` and manually deployed through the authorized Render dashboard. API deployment `dep-dcc73s7avr4c738ai4hg` and frontend deployment `dep-dcc745m7bikc73e9idt0` succeeded. Cache-bypassed `/version/` and `/version.json` both report the new SHA; `/health/` and `/ready/` return 200 with app/database ready.
 
 ## Final production recovery deployment evidence (2026-12-07)
 Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE

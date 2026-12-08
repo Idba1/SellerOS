@@ -395,7 +395,7 @@ completed as API `dep-dcc6spek1f9s73bqacj0` and frontend
 
 ## Responsive application shell correction (2026-12-09)
 
-Review status: **VERIFIED_LOCAL — HOSTED FRONTEND ROLLOUT PENDING**.
+Review status: **VERIFIED_AND_DEPLOYED**.
 
 The owner screenshot exposed a cascade regression: the premium desktop shell
 declared its two-column grid after the mobile drawer rules. The fix restores a
@@ -406,4 +406,7 @@ horizontal overflow. Typecheck, production build and diff check passed.
 
 The legacy product/shell smoke scripts still contain stale selectors and were
 not counted as responsive evidence. No business data or backend behavior was
-changed.
+changed. Commit `89cd3659d1fd9ec151c690e0055a031fc12b3543` is live on the
+authorized Render services (`dep-dcc73s7avr4c738ai4hg` API and
+`dep-dcc745m7bikc73e9idt0` frontend); cache-bypassed release identity checks,
+health and readiness all pass.
