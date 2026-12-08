@@ -280,3 +280,9 @@ Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE
 - Recorded the API startup seed log totals as deployment evidence only: 81 products, 120 variants, 401 customers, 2,000 orders, 4,000 items, 250 expenses, 3,760 movements, 6 notifications.
 - Independent hosted database counts, exact Rupkotha ownership, authenticated acceptance, media/hash reconciliation and persistence-after-redeploy remain blocked by missing protected operator/database access and owner session. No unsupported success claim is made.
 - Evidence: `docs/testing/production-recovery-release-report.md`.
+
+## Final full-stack deployment and hosted synthetic seed (2026-12-09)
+Status: DEPLOYED (hosted authenticated acceptance pending)
+- `origin/main` and both Render services now serve commit `b659fef402367895507b3e1e995f146347c32c43`. API deployment `dep-dcc6nv6q1p3s738imam0` and frontend deployment `dep-dcc6o86tlv9c73br6p90` completed; the follow-up environment cleanup deployment `dep-dcc6q86tlv9c73brdhk0` also completed.
+- The guarded hosted seed path completed during the API startup and logged 82 products, 120 variants, 401 customers, 2,000 orders, 4,008 items, 250 expenses, 3,760 movements and 6 notifications for the persistent Rupkotha demo. `SELLEROS_RUN_HOSTED_SEED` was then reset to `false`; the cleanup startup ran migrations with no second seed log.
+- Public `/`, `/version.json`, `/version/`, `/health/` and `/ready/` checks passed. Local authenticated feature QA remains verified; hosted authenticated feature and DB/API/UI reconciliation are pending a private SellerOS owner session/password and are not claimed.

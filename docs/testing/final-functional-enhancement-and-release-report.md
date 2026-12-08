@@ -193,3 +193,27 @@ PostgreSQL connection was available. Verified commit `e332753` was pushed to
 identity endpoints continued serving the prior `eb418b...` revision during
 bounded polling; rollout completion is not claimed. No hosted row, backup, seed,
 migration, secret or database write was performed.
+
+## Final full-stack deployment and hosted synthetic seed (2026-12-09)
+
+The owner-authorized release was pushed to `origin/main` at
+`b659fef402367895507b3e1e995f146347c32c43` and deployed through Render. The
+API deployment `dep-dcc6nv6q1p3s738imam0` and frontend deployment
+`dep-dcc6o86tlv9c73br6p90` completed. A follow-up environment update deployment
+`dep-dcc6q86tlv9c73brdhk0` reset the temporary `SELLEROS_RUN_HOSTED_SEED` flag
+to `false`; its startup ran migrations with no second seed message.
+
+During the first API startup, the protected hosted seed command completed and
+Render logs reported: 82 products, 120 variants, 401 customers, 2,000 orders,
+4,008 order items, 250 expenses, 3,760 inventory movements and 6
+notifications. This is exact provider-log evidence from the guarded
+`--hosted-demo --confirm-rupkotha` path, not a claim of direct SQL access or a
+local database dump upload.
+
+Final public checks passed: frontend `/` HTTP 200; frontend `/version.json` and
+API `/version/` both identify `b659fef402367895507b3e1e995f146347c32c43`;
+API `/health/` HTTP 200; and `/ready/` HTTP 200 with `app=ok` and
+`database=ok`. Local authenticated feature QA remains the source of the full
+functional suite evidence. Hosted authenticated feature flows, cross-store
+isolation and numerical DB/API/UI reconciliation remain pending a private
+SellerOS owner session/password, which was not available to this run.

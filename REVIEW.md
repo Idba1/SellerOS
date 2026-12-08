@@ -378,3 +378,13 @@ to `origin/main`, but the public API/frontend release identities continued
 serving the prior `eb418b...` revision during bounded polling; rollout completion
 is therefore not claimed. No hosted DB upload, backup, migration or seed was
 performed.
+
+## Final full-stack deployment and hosted synthetic seed (2026-12-09)
+
+Review status: **DEPLOYED — HOSTED AUTHENTICATED ACCEPTANCE PENDING**.
+
+The authorized `main` release `b659fef402367895507b3e1e995f146347c32c43` is live on both public services. Render deployment IDs are API `dep-dcc6nv6q1p3s738imam0`, frontend `dep-dcc6o86tlv9c73br6p90`, and environment-cleanup redeploy `dep-dcc6q86tlv9c73brdhk0`. Release identity, frontend shell, health and readiness checks all passed.
+
+The protected hosted start command ran migrations and the guarded Rupkotha seed. Provider logs report 82 products, 120 variants, 401 customers, 2,000 orders, 4,008 items, 250 expenses, 3,760 movements and 6 notifications. The temporary hosted-seed switch was returned to `false` and a clean redeploy completed without repeating the seed. These are provider-log counts, not a direct SQL export; no local DB dump was uploaded.
+
+Local full-feature QA remains independently verified. Hosted authenticated workflow, store-isolation and numerical DB/API/UI reconciliation remain unverified because the private SellerOS demo password/owner session was not available. This limitation is explicit and no credentials were guessed.

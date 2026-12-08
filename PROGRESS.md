@@ -264,6 +264,13 @@ tree clean.
 - No hosted database, media, migration, seed, secret, or deployment hook was changed. A least-privilege hosted PostgreSQL/operator connection, recoverable backup, Rupkotha UUID manifest and owner-authenticated test session remain required before hosted synchronization and live acceptance can be claimed.
 - Report: `docs/testing/production-recovery-release-report.md`.
 
+## Final full-stack deployment and hosted synthetic seed (2026-12-09)
+- Status: **DEPLOYED; HOSTED_AUTH_ACCEPTANCE_PENDING**.
+- `origin/main` is at `b659fef402367895507b3e1e995f146347c32c43`. Render API deployment `dep-dcc6nv6q1p3s738imam0` and frontend deployment `dep-dcc6o86tlv9c73br6p90` completed from this commit. A follow-up environment update deployment `dep-dcc6q86tlv9c73brdhk0` reset `SELLEROS_RUN_HOSTED_SEED` to `false` and also completed successfully.
+- The guarded hosted start command ran migrations and the authorized `seed_rupkotha_data --hosted-demo --confirm-rupkotha` path. Render startup logs reported the targeted persistent Rupkotha seed ready with **82 products, 120 variants, 401 customers, 2,000 orders, 4,008 items, 250 expenses, 3,760 movements and 6 notifications**. This is provider log evidence from the protected command, not a direct SQL export; no local database dump was uploaded.
+- Public release checks after the final redeploy: frontend `/` 200, frontend `/version.json` = `b659fef402367895507b3e1e995f146347c32c43`, API `/version/` = the same SHA, `/health/` 200 and `/ready/` 200 with `app=ok` and `database=ok`.
+- Local authenticated full-feature QA remains **309/309 Django business tests, 8/8 frontend API contracts, typecheck/build PASS, and Playwright PASS** for the supported core routes and responsive checks. Hosted authenticated feature acceptance, store isolation and DB/API/UI numerical reconciliation remain pending because the private SellerOS demo password/owner session was not available to this run. No credentials were guessed or exposed.
+
 ## Final production recovery deployment evidence (2026-12-07)
 Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE
 - Owner-authorized manual deployments completed successfully for API `dep-dcar8au8bjmc73b57l0g` and frontend `dep-dcarb8vlk1mc73ba5jqg`, both serving `eb418b5645757d946a59c76dfa56b66d060be166`.
