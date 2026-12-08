@@ -8,12 +8,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.customers.models import Customer
-from apps.customers.services import get_customer_purchase_history
+from apps.customers.services import get_customer_purchase_history, get_customer_purchase_history_detail
 from core.api.pagination import StandardPagination
 from core.api.query import validate_query_parameters
 from core.permissions import require_authorized_store, scope_to_authorized_store
 
 from .serializers import (
+    CustomerPurchaseHistoryDetailSerializer,
     CustomerPurchaseHistorySerializer,
     CustomerSerializer,
     CustomerWriteSerializer,
@@ -78,3 +79,14 @@ class CustomerPurchaseHistoryView(APIView):
         customer = get_object_or_404(customers, pk=customer_id)
         history = get_customer_purchase_history(customer)
         return Response(CustomerPurchaseHistorySerializer(history).data)
+
+
+class CustomerPurchaseHistoryDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, customer_id):
+        validate_query_parameters(request.query_params, set())
+        customers = scope_to_authorized_store(Customer.objects.all(), request.user)
+        customer = get_object_or_404(customers, pk=customer_id)
+        history = get_customer_purchase_history_detail(customer)
+        return Response(CustomerPurchaseHistoryDetailSerializer(history).data)

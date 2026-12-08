@@ -5,7 +5,7 @@ from django.db.models import Q
 
 from apps.accounts.models import Store
 from apps.customers.models import Customer
-from apps.customers.services import CustomerPurchaseHistory
+from apps.customers.services import CustomerPurchaseHistory, CustomerPurchaseHistoryDetail
 
 
 class StrictCustomerPayloadSerializer(serializers.ModelSerializer):
@@ -116,3 +116,40 @@ class CustomerPurchaseHistorySerializer(serializers.Serializer):
 
     def get_total_spend(self, history: CustomerPurchaseHistory):
         return f"{history.total_spend:.2f}"
+
+
+class CustomerPurchaseHistoryDetailSerializer(serializers.Serializer):
+    """Detailed snapshot-derived history for the dedicated customer page."""
+
+    purchase_count = serializers.IntegerField(source="summary.purchase_count", read_only=True)
+    last_purchase_at = serializers.DateTimeField(source="summary.last_purchase_at", read_only=True, allow_null=True)
+    total_spend = serializers.SerializerMethodField()
+    products = serializers.SerializerMethodField()
+    orders = serializers.SerializerMethodField()
+
+    def get_total_spend(self, history: CustomerPurchaseHistoryDetail):
+        return f"{history.summary.total_spend:.2f}"
+
+    def get_products(self, history: CustomerPurchaseHistoryDetail):
+        return [
+            {
+                "product_id": item.product_id,
+                "product_name": item.product_name,
+                "sku": item.sku,
+                "quantity": item.quantity,
+                "merchandise_spend": f"{item.merchandise_spend:.2f}",
+            }
+            for item in history.products
+        ]
+
+    def get_orders(self, history: CustomerPurchaseHistoryDetail):
+        return [
+            {
+                "order_id": order.order_id,
+                "status": order.status,
+                "delivered_at": order.delivered_at,
+                "merchandise_spend": f"{order.merchandise_spend:.2f}",
+                "items": self.get_products(type("History", (), {"products": order.items})()),
+            }
+            for order in history.orders
+        ]

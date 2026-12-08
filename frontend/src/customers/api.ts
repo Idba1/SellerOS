@@ -15,7 +15,11 @@ export type CustomerHistory = {
   purchase_count: number
   last_purchase_at: string | null
   total_spend: string
+  products?: CustomerHistoryProduct[]
+  orders?: CustomerHistoryOrder[]
 }
+export type CustomerHistoryProduct = { product_id: string; product_name: string; sku: string | null; quantity: number; merchandise_spend: string }
+export type CustomerHistoryOrder = { order_id: string; status: string; delivered_at: string; merchandise_spend: string; items: CustomerHistoryProduct[] }
 
 export type CustomerPayload = Pick<Customer, 'display_name' | 'phone' | 'email' | 'acquisition_channel'>
 
@@ -77,6 +81,21 @@ export function decodeCustomerHistory(value: unknown): CustomerHistory {
   if (value === null || typeof value !== 'object' || !('purchase_count' in value) || typeof value.purchase_count !== 'number'
     || !('last_purchase_at' in value) || (typeof value.last_purchase_at !== 'string' && value.last_purchase_at !== null)
     || !('total_spend' in value) || typeof value.total_spend !== 'string') throw new Error('Invalid customer purchase history response.')
+  return value as CustomerHistory
+}
+export function decodeCustomerHistoryDetail(value: unknown): CustomerHistory {
+  if (value === null || typeof value !== 'object' || !('purchase_count' in value) || typeof value.purchase_count !== 'number'
+    || !('last_purchase_at' in value) || (typeof value.last_purchase_at !== 'string' && value.last_purchase_at !== null)
+    || !('total_spend' in value) || typeof value.total_spend !== 'string'
+    || !('products' in value) || !Array.isArray(value.products) || !('orders' in value) || !Array.isArray(value.orders)) throw new Error('Invalid detailed customer history response.')
+  const isProduct = (item: unknown): item is CustomerHistoryProduct => item !== null && typeof item === 'object'
+    && 'product_id' in item && typeof item.product_id === 'string' && 'product_name' in item && typeof item.product_name === 'string'
+    && 'sku' in item && (typeof item.sku === 'string' || item.sku === null) && 'quantity' in item && typeof item.quantity === 'number'
+    && 'merchandise_spend' in item && typeof item.merchandise_spend === 'string'
+  if (!value.products.every(isProduct)) throw new Error('Invalid detailed customer products response.')
+  for (const order of value.orders) {
+    if (order === null || typeof order !== 'object' || !('order_id' in order) || typeof order.order_id !== 'string' || !('status' in order) || typeof order.status !== 'string' || !('delivered_at' in order) || typeof order.delivered_at !== 'string' || !('merchandise_spend' in order) || typeof order.merchandise_spend !== 'string' || !('items' in order) || !Array.isArray(order.items) || !order.items.every(isProduct)) throw new Error('Invalid detailed customer orders response.')
+  }
   return value as CustomerHistory
 }
 export function decodeCustomerPredictionResearchDemo(value: unknown): CustomerPredictionResearchDemo {
