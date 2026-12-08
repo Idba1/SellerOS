@@ -266,6 +266,13 @@ Status: VERIFIED_LOCAL (hosted release boundary unchanged)
 - Preserved the existing immutable invoice payload, customer-facing fields, seller-cost exclusion, authenticated download route and store scoping. Long invoices paginate with repeated headers and continuation labels.
 - Verification: focused invoice workflow **2/2 PASS** including format markers (`INVOICE`, `AMOUNT DUE`, BDT total), rendered preview inspected as A4 (595×842 pt), five-page stress fixture rendered successfully, and authenticated localhost browser download returned a 4,129-byte PDF with no console or HTTP errors. Frontend typecheck/build and diff check PASS.
 
+## Full local release verification and hosted deployment gate (2026-12-09)
+Status: PARTIAL (local release verified; hosted DB synchronization blocked)
+- Authenticated browser regression passed all core business routes and responsive checks at 375px/1440px with August API/UI KPI reconciliation and honest latest-60-day coverage.
+- `manage.py test apps core --keepdb` passed **309/309**; the dedicated `.venv-ml` research smoke passed **1/1**. Full discovery's single pandas import error is an environment separation issue, not a runtime feature failure. Frontend API contracts **8/8**, typecheck, production build and diff checks passed.
+- Local `selleros_dev` Rupkotha evidence at verification: 81 products, 86 images, 120 variants, 400 customers, 2,302 orders, 4,587 items, 8,483 status events, 161 stock units, 4,323 movements, 279 expenses and 12 notifications.
+- The requested hosted DB upload and Render deployment were not claimed: no protected Render operator/database credential or authenticated Render session was available. No hosted rows, seed, migration, backup or secret was changed.
+
 ## Final production recovery deployment verification (2026-12-07)
 Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE
 - Verified live API and static frontend deployments from commit `eb418b5645757d946a59c76dfa56b66d060be166` (Render deployment IDs `dep-dcar8au8bjmc73b57l0g` and `dep-dcarb8vlk1mc73ba5jqg`).

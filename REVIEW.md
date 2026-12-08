@@ -352,3 +352,26 @@ The focused invoice workflow **2/2** passes, including format markers. A local
 rendered preview is A4 (595x842 points), a 60-line stress fixture renders to
 five pages, and an authenticated localhost browser download returned a 4,129
 byte PDF with no console or HTTP errors.
+
+## Full local release verification and hosted deployment gate (2026-12-09)
+
+Review status: **VERIFIED_LOCAL — HOSTED_SYNC_BLOCKED**.
+
+Authenticated local browser evidence passed Dashboard, Analytics, Products and
+media details, Orders and order details, Customers, Inventory, Expenses,
+Settings, Notifications and Forecast at 375px and 1440px. August values matched
+the API (BDT 509,935.32 delivered net sales, 86 delivered orders, 324 units and
+BDT 207,952.22 estimated profit), and the latest-60-day unknown-coverage state
+remained honest. No unexpected page errors or HTTP responses were recorded.
+
+The business suite passed 309/309 and the separate ML research smoke passed
+1/1 in `.venv-ml`; the undifferentiated 427-test discovery has one expected
+environment error because pandas is not in the application venv. Frontend API
+contracts 8/8, typecheck, production build and diff checks passed.
+
+The local `selleros_dev` Rupkotha snapshot contained 81 products, 86 images,
+120 variants, 400 customers, 2,302 orders, 4,587 items, 8,483 status events,
+161 stock units, 4,323 movements, 279 expenses and 12 notification events.
+The Render dashboard reached its login page but no operator session, API key or
+hosted PostgreSQL credential was available. Therefore no hosted DB upload,
+backup, migration, seed or deployment verification is claimed.

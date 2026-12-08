@@ -156,3 +156,37 @@ Local `main` remains ahead of `origin/main`; it was intentionally
 not pushed because Render is configured for on-commit deployment and the hosted
 release gate still lacks the protected operator/database session and owner
 authenticated acceptance. No deployment was triggered.
+
+## Full local release verification and hosted deployment gate (2026-12-09)
+
+The current local release was verified against the authenticated localhost
+application. Dashboard, Analytics, Products/product detail, Orders/order detail,
+Customers/customer detail, Inventory, Expenses, Settings, Notifications and
+Forecast all rendered successfully at 375px and 1440px. August API/UI values
+remained 86 delivered orders, 324 units, BDT 509,935.32 delivered net sales and
+BDT 207,952.22 estimated profit; latest-60-day coverage remained explicitly
+unknown. No unexpected console/page errors or HTTP responses were recorded.
+
+Verification commands and results:
+
+- `manage.py test apps core --keepdb`: **309/309 PASS**.
+- `.venv-ml\\Scripts\\python.exe -m unittest ml_research.tests.test_environment_smoke`: **1/1 PASS**.
+- `node frontend/tests/run-api-tests.cjs`: **8/8 PASS**.
+- `npm run typecheck --prefix frontend`: **PASS**.
+- `npm run build --prefix frontend`: **PASS**.
+- `git diff --check`: **PASS**.
+
+The full undifferentiated Django discovery reported one `ModuleNotFoundError:
+pandas` in `ml_research.tests.test_environment_smoke`; the test passes in the
+dedicated `.venv-ml` environment required by the repository policy. This is not
+a SellerOS business-runtime failure.
+
+The observed local `selleros_dev` Rupkotha snapshot was 81 products, 86 images,
+120 variants, 400 customers, 2,302 orders, 4,587 items, 8,483 status events,
+161 stock units, 4,323 movements, 279 expenses and 12 notification events.
+These counts are local-only and were not copied or written to Render.
+
+The requested hosted DB upload and frontend/backend deployment remain blocked:
+the Render operator page required sign-in, while no protected Render API key,
+operator session or hosted PostgreSQL connection was available to this run.
+No hosted row, backup, seed, migration, secret or deploy hook was changed.
