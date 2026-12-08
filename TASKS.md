@@ -239,10 +239,12 @@ Status: PARTIAL / BLOCKED_HOSTED_DATA_ACCESS
 - Evidence: `docs/testing/production-recovery-release-report.md`.
 
 ## Final functional enhancement, regression testing and production release (2026-12-09)
-Status: READY_FOR_REVIEW (VERIFIED_LOCAL; hosted release BLOCKED)
+Status: VERIFIED_LOCAL (hosted release BLOCKED)
 - FIN-01/02 dedicated product and order creation routes, FIN-03 detailed customer purchase history, FIN-04/05 store-scoped invoice preview/PDF, FIN-06 server-authoritative customer delivery calculations, and FIN-07 audited pre-shipment correction are implemented using existing permissions and services.
-- Local focused backend tests passed 48/48, including the isolated two-product reference calculation (BDT 2,900.00 subtotal, BDT 2,800.00 net merchandise, BDT 2,880.00 customer payable), authenticated invoice/PDF checks, exactly-once stock deduction and correction audit/stock restoration. Frontend API contracts 7/7, typecheck, build, Django check, migration check and diff check passed.
-- Local Rupkotha data was preserved; only the new nullable charge field and correction-audit table were migrated. Hosted synchronization and authenticated production acceptance remain blocked by missing protected operator/database access and owner browser credentials. See `docs/testing/final-functional-enhancement-and-release-report.md`.
+- Local focused backend tests passed 74/74 (including the isolated two-product reference calculation: BDT 2,900.00 subtotal, BDT 2,800.00 net merchandise, BDT 2,880.00 customer payable), with a dedicated workflow rerun at 2/2. Frontend API contracts 7/7, typecheck, build, Django check, migration check and diff check passed.
+- Authenticated localhost Playwright passed across dashboard, analytics, products, product detail, orders, customers, inventory, expenses, settings, notifications and forecast. August KPI labels matched the API, daily/weekly chart interactions worked, the explicit empty period disclosed unknown coverage, 375px/1440px geometry checks passed, and no page errors or unexpected HTTP responses were observed. A duplicate monthly axis key found by this run was fixed and retested.
+- Completed evidence screenshots were refreshed and sanitized under `docs/testing/review-03-*.png`. Fixture-gated cross-store and temporary mutation branches were not run without isolated fixture credentials and are not claimed as browser evidence.
+- Local Rupkotha data was preserved; only the new nullable charge field and correction-audit table were migrated. Verified commits are on `origin/codex/sup-01-04-local-only`; local `main` was not pushed because Render is on-commit and hosted operator/database access remains unavailable. See `docs/testing/final-functional-enhancement-and-release-report.md`.
 
 ## Final production recovery deployment verification (2026-12-07)
 Status: PARTIAL / BLOCKED_AUTHENTICATED_HOSTED_ACCEPTANCE

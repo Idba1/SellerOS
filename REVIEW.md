@@ -272,7 +272,7 @@ unchanged.
 
 ## Final functional enhancement, regression testing and production release (2026-12-09)
 
-Review status: **PARTIAL — local implementation verified; hosted release blocked**.
+Review status: **VERIFIED_LOCAL — hosted release blocked**.
 
 The final local batch adds dedicated product/order creation pages, detailed
 customer purchase history, authenticated customer-facing invoice preview/PDF,
@@ -283,10 +283,17 @@ BDT 2,800.00 net merchandise and BDT 2,880.00 customer payable; seller delivery
 cost remains a separate internal value. Existing Rupkotha rows and ML/provider
 restrictions remain unchanged.
 
-Evidence: Django orders/customers **48/48**, dedicated workflow **2/2**, frontend
-API contract **7/7**, Django check, migration check, frontend typecheck/build and
-diff check all pass. Local frontend/backend health checks are HTTP 200. The old
-shell smoke test is explicitly not counted because it targets a retired demo
-fixture; authenticated browser verification and hosted phase-2 synchronization
-remain blocked by missing owner/operator credentials. Full evidence is in
+Evidence: Django inventory/orders/customers **74/74**, dedicated workflow **2/2**,
+frontend API contract **7/7**, Django check, migration check, frontend
+typecheck/build and diff check all pass. Authenticated localhost Playwright passed
+the core dashboard, analytics, catalogue, detail, operations, settings,
+notifications and forecast routes with August API/UI KPI reconciliation, chart
+interactions, explicit empty-period unknown coverage, and 375px/1440px geometry
+checks. The run found and the implementation fixed a duplicate monthly axis key
+warning; the rerun recorded no page errors or unexpected HTTP responses. Evidence
+screenshots were refreshed and sanitized under `docs/testing/review-03-*.png`.
+The old shell smoke test remains uncounted because it targets a retired fixture;
+fixture-gated cross-store and temporary mutation branches were not run without
+isolated credentials. Hosted phase-2 synchronization and production acceptance
+remain blocked by missing owner/operator access. Full evidence is in
 `docs/testing/final-functional-enhancement-and-release-report.md`.

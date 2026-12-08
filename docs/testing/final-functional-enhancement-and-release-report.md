@@ -31,6 +31,9 @@ or deployment hooks were changed during this batch.
   Shipment/delivery/return/refund lifecycle restrictions remain unchanged.
 - **FIN-08:** Existing request-state/stale-response protection and routed page
   refresh behavior remain in place; no forced polling or browser reload was added.
+- **Verification correction:** the dashboard trend axis now de-duplicates repeated
+  single-period labels, eliminating the React duplicate-key warning observed by
+  the authenticated browser run.
 
 ## Local data safety
 
@@ -76,13 +79,29 @@ layout generation; no temporary file or private media was retained.
 - `git diff --check` — PASS (only Git's LF→CRLF conversion warnings).
 - Running local services returned frontend HTTP 200 and backend `/health/` HTTP
   200 `{"status":"ok"}`.
+- `node frontend/tests/review-authenticated.cjs` — **PASS** with a protected
+  temporary local token: authenticated dashboard, analytics, products, product
+  detail, orders, customers, inventory, expenses, settings, notifications and
+  forecast all rendered completed content; August 2026 KPI labels matched the
+  API payload; daily/weekly controls and keyboard tooltip worked; the explicit
+  2030 empty window disclosed unknown historical coverage; 375px and 1440px
+  chart controls/donut geometry and horizontal-overflow checks passed; no page
+  errors or unexpected HTTP responses were recorded. The token was deleted in
+  the command's `finally` block and was never written to source or evidence.
+- Completed evidence screenshots were refreshed at
+  `docs/testing/review-03-dashboard-375.png`,
+  `docs/testing/review-03-dashboard-1440.png`,
+  `docs/testing/review-03-analytics-1440.png`,
+  `docs/testing/review-03-products-1440.png`,
+  `docs/testing/review-03-product-detail-1440.png`,
+  `docs/testing/review-03-order-detail-1440.png` and
+  `docs/testing/review-03-settings-1440.png`; account email values are redacted.
 
-The legacy `shell-smoke.cjs` was attempted but is not counted: it expects the
-old unauthenticated demo fixture and timed out waiting for `.profile` against
-the current authenticated application shell. The authenticated review harness
-cannot run because `REVIEW_AUTH_TOKEN`, isolated fixture credentials and an
-owner-authenticated session are not present. This is an evidence limitation,
-not a suppressed browser failure.
+The legacy `shell-smoke.cjs` remains uncounted because it targets a retired
+unauthenticated `.profile` fixture. Fixture-gated cross-store and temporary
+mutation branches were not run because isolated fixture credentials were not
+provided; they remain covered by focused backend tests and are not silently
+claimed as browser evidence.
 
 ## Hosted release gate
 
@@ -104,7 +123,10 @@ Verified commits:
 - `f270803` — `feat(orders): add authoritative invoices and audited corrections`
 - `e8cf691` — `feat(customers): expose detailed purchase history`
 - `5f78d1a` — `feat(frontend): add dedicated creation and invoice workflows`
+- `47dd6e0` — `docs(release): record complete regression suite`
 
-The intended push target is `origin/main`; deployment status remains **not
-triggered by this local-only verification batch** until the hosted release gate
-is explicitly re-authorized with the required operator access.
+The verified commits were pushed to `origin/codex/sup-01-04-local-only`.
+Local `main` remains five commits ahead of `origin/main`; it was intentionally
+not pushed because Render is configured for on-commit deployment and the hosted
+release gate still lacks the protected operator/database session and owner
+authenticated acceptance. No deployment was triggered.
