@@ -64,6 +64,12 @@ class FinalOrderWorkflowTests(APITestCase):
         self.assertEqual(pdf.status_code, 200)
         self.assertEqual(pdf["Content-Type"], "application/pdf")
         self.assertTrue(pdf.content.startswith(b"%PDF-1.4"))
+        negotiated_pdf = self.client.get(
+            reverse("order-invoice-pdf", args=[order_id]),
+            HTTP_ACCEPT="application/pdf",
+        )
+        self.assertEqual(negotiated_pdf.status_code, 200)
+        self.assertTrue(negotiated_pdf.content.startswith(b"%PDF-1.4"))
 
     def test_confirmed_quantity_correction_reconciles_stock_and_audit(self):
         order = SalesOrder.objects.create(store=self.graph.store, status=SalesOrder.Status.CONFIRMED)

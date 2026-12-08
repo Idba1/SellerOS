@@ -6,6 +6,7 @@ from django.db.models import Q
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.renderers import BaseRenderer
 from django.http import HttpResponse
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -30,6 +31,17 @@ from .serializers import (
 
 ORDER_LIST_QUERY_PARAMETERS = {"status", "created_from", "created_to", "search", "page", "page_size"}
 ORDER_STATUSES = {choice for choice, _ in SalesOrder.Status.choices}
+
+
+class InvoicePdfRenderer(BaseRenderer):
+    """Allow PDF Accept headers while the view returns a binary response."""
+
+    media_type = "application/pdf"
+    format = "pdf"
+    charset = None
+
+    def render(self, data, accepted_media_type=None, renderer_context=None):
+        return data
 
 
 def parse_iso_date(value, field):
@@ -124,6 +136,7 @@ class OrderInvoiceView(APIView):
 
 class OrderInvoicePdfView(APIView):
     permission_classes = [IsAuthenticated]
+    renderer_classes = [InvoicePdfRenderer]
 
     def get(self, request, order_id):
         validate_query_parameters(request.query_params, set())

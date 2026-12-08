@@ -55,6 +55,16 @@ test('204 and malformed/HTML/incorrect success payloads', async () => {
     await assert.rejects(clientFor(response).request('fixture/', { decode }), e => e instanceof ApiClientError && e.kind === 'protocol' && JSON.stringify(e.details) === '{}')
   }
 })
+test('binary requests negotiate PDFs without dropping auth headers', async () => {
+  const client = createApiClient({ baseUrl, authHeaders: () => ({ Authorization: 'Token synthetic' }), fetch: async (_url, options) => {
+    assert.equal(new Headers(options?.headers).get('Accept'), '*/*')
+    assert.equal(new Headers(options?.headers).get('Authorization'), 'Token synthetic')
+    return new Response(new Uint8Array([37, 80, 68, 70]), { status: 200, headers: { 'Content-Type': 'application/pdf' } })
+  } })
+  const blob = await client.requestBlob('orders/synthetic/invoice.pdf/')
+  assert.equal(blob.type, 'application/pdf')
+  assert.equal(await blob.arrayBuffer().then(value => new Uint8Array(value)[0]), 37)
+})
 test('request state transitions and stale completions', async () => {
   const state = createRequestState<string>()
   assert.equal(state.getSnapshot().status, 'idle')
